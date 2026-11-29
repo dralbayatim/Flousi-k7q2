@@ -29,15 +29,16 @@ const FM = (() => {
     out.gold = Math.round(out.gold); out.silver = Math.round(out.silver); out.total = out.gold + out.silver; out.at = g.data_time; return out;
   }
   // ---- توزيع الأصول (بالدينار) ----
+  // f1-v4.16 (E): الذهب والفضة بقيمتهما الحالية بسعر الأونصة المعتمد بلا مصنعية (theo)، لا بنبض السوق. نبض السوق يُعرض للمقارنة فقط في الواجهة
   function alloc(S) {
     const A = L.accountsView(S).filter(a => a.kind === 'asset' && !S.acc[a.id].hidden).map(a => ({ ...a, type: S.acc[a.id].type })), V = {}; L.valuations(S).forEach(v => { if (v.last && v.book !== 0) V[v.id] = v.value; });
     const sum = f => A.filter(f).reduce((t, a) => t + (a.cur === 'USD' ? a.iqd : V[a.id] != null ? V[a.id] : a.bal), 0);
     const P = L.pieces(S).filter(p => p.held), mn = metalsNow(S);
     const parts = [['نقد وحسابات', sum(a => a.liquid && a.cur === 'IQD'), '#5fc4bb'], ['دولار', sum(a => a.cur === 'USD'), '#7cc4f0'],
-      ['ذهب', mn ? mn.gold : P.filter(p => p.metal === 'G').reduce((t, p) => t + p.theo, 0), '#c9a227'], ['فضة', mn ? mn.silver : P.filter(p => p.metal === 'S').reduce((t, p) => t + p.theo, 0), '#9aa7ad'],
+      ['ذهب', P.filter(p => p.metal === 'G').reduce((t, p) => t + p.theo, 0), '#c9a227'], ['فضة', P.filter(p => p.metal === 'S').reduce((t, p) => t + p.theo, 0), '#9aa7ad'],
       ['أسهم', typeof FSK !== 'undefined' ? FSK.view(S).filter(x => !x.hidden).reduce((t, x) => t + x.mkt, 0) : 0, '#e08a5f'], ['عقار وأصول أخرى', sum(a => !a.liquid && a.cur === 'IQD' && a.type !== 'stock'), '#a78bda']].filter(p => p[1] > 0);
     const total = parts.reduce((t, p) => t + p[1], 0);
-    return { parts: parts.map(([n, v, c]) => ({ n, v, c, p: total ? r1(v / total * 100) : 0 })), total, metalsLive: !!mn };
+    return { parts: parts.map(([n, v, c]) => ({ n, v, c, p: total ? r1(v / total * 100) : 0 })), total, metalsLive: !!mn, metalsTheo: P.reduce((t, p) => t + p.theo, 0) };
   }
   // ---- هدف المدخرات (يحدده المستخدم: هدف من أهدافه يُعلَّم «مدخرات») ----
   function savings(S) {
