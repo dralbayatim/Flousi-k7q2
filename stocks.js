@@ -4,7 +4,8 @@
 // • الشراء تحويل من حساب دفع إلى السهم (ليس مصروفاً). البيع: التكلفة تخرج بالمتوسط المرجّح، والفرق ربح/خسارة محققة في حساب 'pnls' (نوع pnlm).
 // • القيمة السوقية = العدد × سعر اليوم اليدوي (× سعر الصرف للسهم الدولاري)، تُكتب في سلسلة التقييم اليدوي S.x.vals نفسها المعتمدة للعقار،
 //   فتظهر في صافي الثروة السوقي والفرق «غير محقق»، وتبقى الأشهر السابقة صحيحة لأن السلسلة تُعاد بناؤها كاملة من العمليات والأسعار.
-// • العدد بالألف من السهم (3 منازل)، السعر بأصغر وحدة: دينار أو سنت. التوزيعات مؤجلة.
+// • العدد بالألف من السهم (3 منازل)، السعر بأصغر وحدة: دينار أو سنت.
+// • f1-v4.16 (D): التوزيعات دخل عادي (L.income) من مصدر «توزيعات الأسهم» إلى حساب سيولة، موسوم بالسهم في meta.div. لا تغيّر العدد ولا التكلفة ولا التقييم.
 const FSK = (() => {
   const E = FE, L = FL, PNL = 'pnls', MAX = '9999-12-31';
   const ensure = S => { if (!S.acc[PNL]) { E.addAcc(S, PNL, 'pnlm'); S.acc[PNL].name = 'أرباح وخسائر الأسهم المحققة'; } if (!Array.isArray(S.x.stocks)) S.x.stocks = []; };
@@ -56,12 +57,20 @@ const FSK = (() => {
     return list(S).map(st => { const a = S.acc[st.id], q = qtyAt(S, st.id), cost = E.bal(S, st.id), last = st.prices[st.prices.length - 1] || null, mkt = q > 0 && cost !== 0 && V[st.id] != null ? V[st.id] : cost;
       return { id: st.id, name: a.name, cur: st.cur, hidden: !!a.hidden, qty: q, cost, avg: q > 0 ? Number(E.rd(BigInt(cost) * 1000n, BigInt(q))) : 0, price: last ? last.p : null, priceDate: last ? last.d : null,
         mktNative: q > 0 && last ? native(q, last.p) : 0, mkt, unreal: mkt - cost,
-        realized: ops(S, st.id).filter(t => t.type === 'sell_stock').reduce((s, t) => s + (t.meta.realized || 0), 0) }; }); }
+        realized: ops(S, st.id).filter(t => t.type === 'sell_stock').reduce((s, t) => s + (t.meta.realized || 0), 0), divs: divs(S, st.id).reduce((s, d) => s + d.iqd, 0) }; }); }
   const realized = S => S.acc[PNL] ? -E.bal(S, PNL) : 0;
+  const DIV = 'inc_div', ensureDiv = S => { if (!S.acc[DIV]) { E.addAcc(S, DIV, 'income'); S.acc[DIV].name = 'توزيعات الأسهم'; } };
+  function dividend(S, o) { const st = get(S, o.id), a = payAcc(S, o.acct); if (!E.okDate(o.date)) throw new Error('تاريخ غير صالح'); if (S.x.openDate && o.date < S.x.openDate) throw new Error('التاريخ قبل بدء التسجيل (' + S.x.openDate + ')');
+    if (!Number.isSafeInteger(o.amount) || o.amount <= 0) throw new Error('مبلغ التوزيع يجب أن يكون موجباً'); if (a.cur === 'USD' && !S.x.rates.length) throw new Error('أدخل سعر صرف الدولار أولاً');
+    return E.atomic(S, () => { ensureDiv(S); const tid = L.income(S, { date: o.date, acct: o.acct, src: DIV, amount: o.amount, r: a.cur === 'USD' ? (o.r || L.rateAt(S, o.date)) : undefined, note: o.note || ('توزيع: ' + S.acc[st.id].name) });
+      S.tx.find(t => t.id === tid).meta = { div: st.id }; return tid; }); }
+  const divs = (S, id) => S.tx.filter(t => !t.voided && !t.reverses && t.meta && t.meta.div && (!id || t.meta.div === id)).map(t => { const ps = S.post.filter(p => p.tx === t.id), c = ps.find(p => p.a !== DIV) || {};
+    return { tx: t.id, date: t.date, stock: t.meta.div, name: (S.acc[t.meta.div] || {}).name || '—', acct: c.a, acctName: (S.acc[c.a] || {}).name || '', cur: (S.acc[c.a] || {}).cur || 'IQD', native: c.n || 0, iqd: c.iqd || 0, note: t.note }; })
+    .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.tx - a.tx);
   // سعر الصرف يغيّر قيمة السهم الدولاري، والتراجع عن عملية سهم يغيّر عدده: يُعاد بناء السلسلة تلقائياً
   const setRate0 = L.setRate; L.setRate = function (S, d, r) { const out = setRate0(S, d, r); regenAll(S, s => s.cur === 'USD'); return out; };
   const undo0 = L.undo; L.undo = function (S, id, d) { const t = S.tx.find(x => x.id === id), out = undo0(S, id, d); if (t && t.meta && t.meta.stock && list(S).some(s => s.id === t.meta.stock)) { const st = get(S, t.meta.stock);
     // سعر يوم العملية المعكوسة يُحذف إن لم تبقَ عملية أخرى في اليوم نفسه، فلا يبقى سعر عملية ملغاة معتمداً
     if (!ops(S, st.id).some(x => x.date === t.date)) st.prices = st.prices.filter(p => !(p.d === t.date && p.p === t.meta.price)); regen(S, st.id); } return out; };
-  return { PNL, ensure, list, add, buy, addOld, sell, setPrice, view, qtyAt, realized, regen, regenAll, native };
+  return { PNL, DIV, ensure, list, add, buy, addOld, sell, setPrice, view, qtyAt, realized, regen, regenAll, native, dividend, divs };
 })();

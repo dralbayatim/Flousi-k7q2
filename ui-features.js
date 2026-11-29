@@ -2,11 +2,11 @@
 // ===== f1-v4.5 (المرحلة 2): الأسهم في «الأصول» (12، 13) — الحساب في stocks.js =====
 const qTxt = q => (q / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }), pTxt = (p, cur) => cur === 'USD' ? L.fmtUsd(p) : money(p), pAmt = (s, cur) => L.parseAmount(s, cur === 'USD' ? 2 : 0);
 function stocksBlock() { const X = FSK.view(S).filter(x => !x.hidden), live = X.filter(x => x.qty > 0), tm = live.reduce((a, x) => a + x.mkt, 0), tu = live.reduce((a, x) => a + x.unreal, 0), rz = FSK.realized(S);
-  return sect('الأسهم', h('p', { class: 'mut' }, 'الأسعار يدوية تحدّثها أنت. الشراء تحويل من حسابك وليس مصروفاً.'), btn('+ سهم جديد', () => go('assets', 'stock', { mode: 'new' })),
+  return sect('الأسهم', h('p', { class: 'mut' }, 'الأسعار يدوية تحدّثها أنت. الشراء تحويل من حسابك وليس مصروفاً.'), btn('+ سهم جديد', () => go('assets', 'stock', { mode: 'new' })), X.length ? btn('💰 توزيعات الأسهم', () => go('assets', 'stock', { mode: 'divs' }), 'alt') : null,
     X.length ? X.map(x => h('div', { class: 'tx', 'data-stock': x.id }, h('div', {}, h('b', {}, x.name), ' · ' + (x.cur === 'USD' ? 'بالدولار' : 'بالدينار')),
       row('العدد', qTxt(x.qty)), x.qty > 0 ? row('متوسط الشراء للسهم', money(x.avg)) : null, x.price != null ? row('آخر سعر · ' + nWhen(x.priceDate), pTxt(x.price, x.cur)) : null,
       x.qty > 0 ? row('القيمة الحالية', money(x.mkt) + (x.cur === 'USD' ? ' (' + L.fmtUsd(x.mktNative) + ')' : '')) : null, x.qty > 0 ? row('التكلفة', money(x.cost)) : null,
-      x.qty > 0 ? row(ti('غير محقق'), sgn(x.unreal), x.unreal < 0 ? 'bad' : '') : null, x.realized ? row(ti('محقق من البيع', 'محقق'), sgn(x.realized), x.realized < 0 ? 'bad' : '') : null,
+      x.qty > 0 ? row(ti('غير محقق'), sgn(x.unreal), x.unreal < 0 ? 'bad' : '') : null, x.realized ? row(ti('محقق من البيع', 'محقق'), sgn(x.realized), x.realized < 0 ? 'bad' : '') : null, x.divs ? row('توزيعات مستلمة', money(x.divs)) : null,
       h('div', { class: 'quick' }, btn('شراء', () => go('assets', 'stock', { mode: 'buy', id: x.id }), 'mini'), x.qty > 0 ? btn('بيع', () => go('assets', 'stock', { mode: 'sell', id: x.id }), 'mini') : null,
         x.qty > 0 ? btn('حدّث السعر', () => go('assets', 'stock', { mode: 'price', id: x.id }), 'mini alt') : null,
         x.qty === 0 && !S.tx.some(t => t.meta && t.meta.stock === x.id && !t.voided && !t.reverses) ? btn('إخفاء', () => act(() => { S.acc[x.id].hidden = true; }, 'أُخفي السهم'), 'mini alt') : null)))
@@ -28,6 +28,14 @@ function stockScreen(mode, id) { const st = id ? FSK.list(S).find(x => x.id === 
     v => act(() => { const nid = FSK.add(S, { name: v.name, cur: v.cur }), q = L.parseAmount(v.qty, 3), p = pAmt(v.price, v.cur);
       if (v.how === 'old') FSK.addOld(S, { id: nid, qty: q, avg: p }); else FSK.buy(S, { id: nid, date: v.date, qty: q, price: p, from: v.from, paid: amtOf(v, 'paid', 'from', v.cur), r: rt(v, 'from') });
       if (String(v.today || '').trim()) FSK.setPrice(S, nid, L.today(), pAmt(v.today, v.cur)); return nid; }, 'أُضيف السهم').then(done), 'أضف السهم'));
+  if (mode === 'divs') { const X = FSK.list(S).filter(x => !S.acc[x.id].hidden), D = FSK.divs(S), tot = D.reduce((a, d) => a + d.iqd, 0); // f1-v4.16 (D)
+    if (!X.length) return h('div', {}, back, h('p', { class: 'mut' }, 'أضف سهماً أولاً.'));
+    return h('div', {}, back, h('h1', {}, 'توزيعات الأسهم'), h('p', { class: 'mut' }, 'التوزيع دخل عادي يدخل حسابك، موسوم بالسهم. لا يغيّر عدد الأسهم ولا تكلفتها.'),
+      sect('توزيع جديد', buildForm([{ k: 'stock', l: 'السهم', t: 'select', opts: X.map(x => [x.id, S.acc[x.id].name]), v: id || X[0].id }, { k: 'amount', l: 'المبلغ المستلم', t: 'num', req: true, dyn: (c, v) => { c.parentNode.firstChild.textContent = 'المبلغ المستلم ' + (isUsd(v.acct) ? '(دولار)' : '(دينار)'); } },
+        dt(), { k: 'acct', l: 'الحساب', t: 'select', opts: pay }, rateDyn('date', v => isUsd(v.acct)), { k: 'note', l: 'ملاحظة', t: 'text' }],
+        v => act(() => FSK.dividend(S, { id: v.stock, date: v.date, amount: L.parseAmount(v.amount, isUsd(v.acct) ? 2 : 0), acct: v.acct, r: rt(v, 'acct'), note: v.note }), 'سُجّل التوزيع').then(r => { if (r) go('assets', 'stock', { mode: 'divs' }); }), 'سجّل التوزيع')),
+      sect('السجل', D.length ? [row('المجموع', money(tot)), ...D.map(d => h('div', { class: 'tx', 'data-div': d.tx }, row(d.name + ' · ' + d.date, d.cur === 'USD' ? L.fmtUsd(d.native) + ' (' + money(d.iqd) + ')' : money(d.iqd)), h('div', { class: 'mut' }, 'إلى ' + d.acctName + (d.note ? ' · ' + d.note : '')),
+        btn('تراجع', () => { if (confirm('عكس هذا التوزيع؟ يبقى ظاهراً في السجل.')) act(undoTx(d.tx), 'عُكس التوزيع'); }, 'mini alt')))] : emptyState('💰', 'لا توزيعات بعد', 'سجّل ما يصلك من أرباح أسهمك هنا، فيُحسب دخلاً ويظهر تحت كل سهم.'))); }
   if (!st) return h('div', {}, back, h('p', {}, 'السهم غير موجود.'));
   const cur = st.cur, held = FSK.qtyAt(S, id), head = h('p', { class: 'mut' }, 'تملك ' + qTxt(held) + ' سهماً · العملة: ' + (cur === 'USD' ? 'دولار' : 'دينار'));
   if (mode === 'price') return h('div', {}, back, h('h1', {}, 'سعر «' + nm + '»'), head, buildForm([dt(), { k: 'price', l: 'سعر السهم (بعملة السعر)', t: 'num', req: true }],
