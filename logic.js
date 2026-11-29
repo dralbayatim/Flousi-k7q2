@@ -83,7 +83,9 @@ const FL = {};
   function reconcile(S, o) { assetAcc(S, o.acct); if (S.acc[o.acct].cur !== 'IQD') throw new Error('المطابقة بالدينار فقط'); if (!Number.isSafeInteger(o.counted) || o.counted < 0) throw new Error('المبلغ غير صالح');
     if (o.counted === E.bal(S, o.acct)) throw new Error('الرصيد مطابق، لا حاجة لتسوية'); return E.reconcile(S, o.date, o.acct, o.counted, 'recon'); }
   const audit = (S, action, id) => { S.x.audit.push({ t: Date.now(), action, id }); if (S.x.audit.length > 500) S.x.audit.shift(); };
-  const undo = (S, id, date) => { E.reverse(S, id, date); audit(S, 'reverse', id); };
+  const badAfterUndo = (S, txid) => [...new Set(S.post.filter(p => p.tx === txid).map(p => p.a))].map(id => S.acc[id]).some(a => a && (a.debt || a.jam) && (a.kind === 'asset' ? E.bal(S, a.id) < 0 : a.kind === 'liab' && E.bal(S, a.id) > 0)); // الحسابات التي تمسها العملية المعكوسة فقط
+  const undo = (S, id, date) => E.atomic(S, () => { E.reverse(S, id, date); // f1-v4.16: تراجع يجعل ديناً أو جمعية سالبة يُرفض بلا أثر
+    if (badAfterUndo(S, id)) throw new Error('لا يمكن التراجع: سُجّلت بعدها عمليات على الدين أو الجمعية نفسها. تراجع عنها أولاً.'); audit(S, 'reverse', id); });
 
   const LABEL = { opening: 'رصيد افتتاحي', income: 'دخل', expense: 'مصروف', transfer: 'تحويل', convert: 'تحويل عملة', buy_metal: 'شراء معدن', sell_metal: 'بيع معدن', lend: 'إقراض', borrow: 'اقتراض',
     repay_in: 'سداد لي', repay_out: 'سداد مني', debt_fee: 'فائدة/رسوم دين', jam_pay: 'قسط جمعية', jam_receive: 'قبض جمعية', reconcile: 'مطابقة', reversal: 'عكس', buy_usd: 'شراء دولار', opening_fix: 'تصحيح افتتاحي', buy_stock: 'شراء أسهم', sell_stock: 'بيع أسهم' };
@@ -148,7 +150,7 @@ const FL = {};
   function pieces(S) { return Object.entries(S.pieces).map(([id, p]) => { const cost = E.pieceCost(S, id), held = cost !== 0, theo = held ? E.metalIqd(p.mg, p.fine, S.price[p.metal], S.rate) : 0;
     return { id, ...p, held, cost, theo, unreal: held ? theo - cost : 0 }; }); }
   function usdInfo(S) { const d = E.derive(S);
-    return Object.values(S.acc).filter(a => a.cur === 'USD' && a.kind === 'asset').map(a => { const w = d.usd[a.id] || { B: 0n, C: 0n }, bal = E.bal(S, a.id), mkt = E.usdToIqd(bal, S.rate), cost = Number(w.C);
+    return Object.values(S.acc).filter(a => a.cur === 'USD' && a.kind === 'asset' && !a.debt).map(a => { const w = d.usd[a.id] || { B: 0n, C: 0n }, bal = E.bal(S, a.id), mkt = E.usdToIqd(bal, S.rate), cost = Number(w.C);
       return { id: a.id, name: a.name, bal, cost, mkt, avg: bal > 0 ? Number(E.rd(w.C * 1000000n, w.B)) : 0, unreal: mkt - cost }; }); }
   Object.assign(FL, { fineKarat, fineMille, setPrices, buyPiece, addPiece, sellPiece, saleReport, pieces, usdInfo });
 })();
@@ -157,26 +159,35 @@ const FL = {};
   const E = typeof FE !== 'undefined' ? FE : require('./engine.js');
   const posInt = (n, m) => { if (!Number.isSafeInteger(n) || n <= 0) throw new Error(m || 'المبلغ يجب أن يكون موجباً'); return n; };
   const iqAsset = (S, id) => { const a = S.acc[id]; if (!a || a.kind !== 'asset' || a.cur !== 'IQD' || a.metal || a.debt || a.jam) throw new Error('اختر حساباً بالدينار'); return a; };
-  const newAcc = (S, prefix, kind, name, tag) => { const id = prefix + S.x.seq++; E.addAcc(S, id, kind, 'IQD', false); S.acc[id].name = name; Object.assign(S.acc[id], tag); return id; };
+  const cashAcc = (S, id) => { const a = S.acc[id]; if (!a || a.kind !== 'asset' || a.metal || a.debt || a.jam || a.type === 'stock' || (a.cur !== 'IQD' && a.cur !== 'USD')) throw new Error('اختر حساباً بالدينار أو بالدولار'); return a; };
+  // f1-v4.16: رجل الحساب بمبلغ الدين (بعملة الدين) محوّلاً بسعرك المعتمد r عند اختلاف العملة. dc عملة الدين، n موقّع بعملة الدين
+  const accLeg = (S, acct, dc, n, r) => { const a = S.acc[acct], s = Math.sign(n), m = Math.abs(n);
+    if (a.cur === dc) return dc === 'USD' ? { a: acct, n, r } : { a: acct, n };
+    if (dc === 'USD') return { a: acct, n: s * E.usdToIqd(m, r) }; // دين بالدولار من/إلى حساب دينار
+    const c = Number(E.rd(BigInt(m) * 1000000n, BigInt(r))); if (c <= 0) throw new Error('المبلغ أصغر من سنت بسعر الصرف'); return { a: acct, n: s * c, r, iqd: s * m }; }; // دين بالدينار من/إلى حساب دولار
+  const newAcc = (S, prefix, kind, name, tag, cur = 'IQD') => { const id = prefix + S.x.seq++; E.addAcc(S, id, kind, cur, false); S.acc[id].name = name; Object.assign(S.acc[id], tag); return id; };
   const need = (v, m) => { v = String(v || '').trim(); if (!v) throw new Error(m); return v; };
   const date = d => { if (!E.okDate(d)) throw new Error('تاريخ غير صالح'); return d; };
 
-  // ---------- الديون (بالدينار فقط) ----------
+  // ---------- الديون (بالدينار أو بالدولار، من وإلى حساب دينار أو دولار بسعرك المعتمد) ----------
   const debtRem = (S, d) => d.dir === 'lent' ? E.bal(S, d.acct) : -E.bal(S, d.acct);
   function debtNew(S, o) {
-    const person = need(o.person, 'اسم الشخص مطلوب'); posInt(o.amount); date(o.date); iqAsset(S, o.acct); if (o.dir !== 'lent' && o.dir !== 'borrowed') throw new Error('نوع الدين غير صالح'); if (o.due) date(o.due);
-    return E.atomic(S, () => { const lent = o.dir === 'lent', id = newAcc(S, 'd', lent ? 'asset' : 'liab', (lent ? 'ذمة لي: ' : 'التزام: ') + person, { debt: true });
-      E.post(S, o.date, lent ? 'lend' : 'borrow', lent ? [{ a: id, n: o.amount }, { a: o.acct, n: -o.amount }] : [{ a: o.acct, n: o.amount }, { a: id, n: -o.amount }], o.note || '', { debt: id });
-      S.x.debts.push({ id, acct: id, person, dir: o.dir, amount: o.amount, date: o.date, due: o.due || null }); return id; });
+    const person = need(o.person, 'اسم الشخص مطلوب'); posInt(o.amount); date(o.date); const usd = o.cur === 'USD'; if (o.cur && !usd && o.cur !== 'IQD') throw new Error('عملة غير صالحة'); const acc = cashAcc(S, o.acct), needR = usd || acc.cur === 'USD'; if (needR && !S.x.rates.length) throw new Error('أدخل سعر صرف الدولار أولاً («نبض السوق» ← «أسعارك المعتمدة»)'); const r = needR ? FL.rateAt(S, o.date) : undefined, dc = usd ? 'USD' : 'IQD'; if (o.dir !== 'lent' && o.dir !== 'borrowed') throw new Error('نوع الدين غير صالح'); if (o.due) date(o.due);
+    return E.atomic(S, () => { const lent = o.dir === 'lent', id = newAcc(S, 'd', lent ? 'asset' : 'liab', (lent ? 'ذمة لي: ' : 'التزام: ') + person, { debt: true }, usd ? 'USD' : 'IQD');
+      E.post(S, o.date, lent ? 'lend' : 'borrow', lent ? [usd ? { a: id, n: o.amount, r } : { a: id, n: o.amount }, accLeg(S, o.acct, dc, -o.amount, r)] : [accLeg(S, o.acct, dc, o.amount, r), usd ? { a: id, n: -o.amount, r } : { a: id, n: -o.amount }], o.note || '', { debt: id, rate: needR ? r : null });
+      S.x.debts.push({ id, acct: id, person, dir: o.dir, amount: o.amount, date: o.date, due: o.due || null, ...(usd ? { cur: 'USD' } : {}) }); return id; });
   }
   function debtRepay(S, o) {
-    const d = S.x.debts.find(x => x.id === o.id); if (!d) throw new Error('دين غير معروف'); date(o.date); iqAsset(S, o.acct); posInt(o.amount); const rem = debtRem(S, d);
-    if (o.amount > rem) throw new Error('المبلغ أكبر من المتبقي (' + FL.fmt(rem) + ')'); if (o.fee) { posInt(o.fee, 'الرسوم يجب أن تكون موجبة'); if (d.dir === 'lent') throw new Error('الرسوم تُسجَّل على ما اقترضته فقط'); }
+    const d = S.x.debts.find(x => x.id === o.id); if (!d) throw new Error('دين غير معروف'); date(o.date); const usd = d.cur === 'USD', acc = cashAcc(S, o.acct), needR = usd || acc.cur === 'USD'; posInt(o.amount); if (needR && !S.x.rates.length) throw new Error('أدخل سعر صرف الدولار أولاً'); const rem = debtRem(S, d), r = needR ? FL.rateAt(S, o.date) : undefined, dc = usd ? 'USD' : 'IQD';
+    if (o.amount > rem) throw new Error('المبلغ أكبر من المتبقي (' + (usd ? FL.fmtUsd(rem) : FL.fmt(rem)) + ')'); if (o.fee) { posInt(o.fee, 'الرسوم يجب أن تكون موجبة'); if (d.dir === 'lent') throw new Error('الرسوم تُسجَّل على ما اقترضته فقط'); }
     return E.atomic(S, () => { const lent = d.dir === 'lent';
-      E.post(S, o.date, lent ? 'repay_in' : 'repay_out', lent ? [{ a: o.acct, n: o.amount }, { a: d.acct, n: -o.amount }] : [{ a: d.acct, n: o.amount }, { a: o.acct, n: -o.amount }], o.note || '', { debt: d.id });
-      if (o.fee) E.post(S, o.date, 'debt_fee', [{ a: 'c_fee', n: o.fee }, { a: o.acct, n: -o.fee }], 'رسوم/فائدة: ' + d.person, { debt: d.id }); });
+      E.post(S, o.date, lent ? 'repay_in' : 'repay_out', lent ? [accLeg(S, o.acct, dc, o.amount, r), usd ? { a: d.acct, n: -o.amount, r } : { a: d.acct, n: -o.amount }] : [usd ? { a: d.acct, n: o.amount, r } : { a: d.acct, n: o.amount }, accLeg(S, o.acct, dc, -o.amount, r)], o.note || '', { debt: d.id, rate: needR ? r : null });
+      if (o.fee) E.post(S, o.date, 'debt_fee', [{ a: 'c_fee', n: acc.cur === 'USD' ? E.usdToIqd(o.fee, r) : o.fee }, acc.cur === 'USD' ? { a: o.acct, n: -o.fee, r } : { a: o.acct, n: -o.fee }], 'رسوم/فائدة: ' + d.person, { debt: d.id }); }); // الرسوم بعملة الحساب
   }
-  const debts = (S, today = FL.today()) => S.x.debts.map(d => { const rem = debtRem(S, d); return { ...d, remaining: rem, paid: d.amount - rem, settled: rem === 0, overdue: rem > 0 && !!d.due && d.due < today }; });
+  // f1-v4.16: دين بالدولار: remN/amtN/paidN بالسنت، وremaining/paid/amount بالدينار بسعر اليوم (لتبقى المجاميع بالدينار صحيحة)
+  const usdDebtNet = S => S.x.debts.filter(d => d.cur === 'USD').reduce((t, d) => t + (d.dir === 'lent' ? 1 : -1) * debtRem(S, d), 0); // سنت: لك − عليك
+  const debts = (S, today = FL.today()) => S.x.debts.map(d => { const rem = debtRem(S, d), usd = d.cur === 'USD', q = n => usd ? E.usdToIqd(n, S.rate) : n;
+    return { ...d, cur: usd ? 'USD' : 'IQD', remN: rem, amtN: d.amount, paidN: d.amount - rem, remaining: q(rem), paid: q(d.amount - rem), amount: q(d.amount), settled: rem === 0, overdue: rem > 0 && !!d.due && d.due < today }; });
 
   // ---------- الجمعيات ----------
   const jamReceived = (S, j) => S.tx.some(t => t.type === 'jam_receive' && !t.voided && t.meta && t.meta.jam === j.id);
@@ -246,7 +257,7 @@ const FL = {};
   const recurToggle = (S, id) => { const r = S.x.recur.find(x => x.id === id); if (!r) throw new Error('بند غير معروف'); r.active = !r.active; };
   const recurDelete = (S, id) => { S.x.recur = S.x.recur.filter(x => x.id !== id); };
 
-  Object.assign(FL, { debtNew, debtRepay, debts, jamNew, jamState, jamPay, jamReceive, goalNew, goalMove, goalSkip, goalView, goalAdvice, goalFmt, recurNew, recurDue, recurConfirm, recurSkip, recurToggle, recurDelete });
+  Object.assign(FL, { debtNew, debtRepay, debts, usdDebtNet, jamNew, jamState, jamPay, jamReceive, goalNew, goalMove, goalSkip, goalView, goalAdvice, goalFmt, recurNew, recurDue, recurConfirm, recurSkip, recurToggle, recurDelete });
 })();
 // ===== المرحلة 6: التقارير الشهرية والسنوية، حدود التنبيه، التنبيهات، اللقطات الشهرية، شاشة الحالة =====
 (() => {

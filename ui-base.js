@@ -333,6 +333,7 @@ function valsBlock() { const V = L.valuations(S).filter(v => !v.hidden && (v.boo
       v => act(() => L.setValuation(S, { acct: v.acct, date: v.date, value: L.parseAmount(v.value, 0) }), 'سُجّل التقييم'), 'سجّل التقييم') : null); }
 // ===== المرحلة 5: الديون، الجمعيات، الأهداف، المتكررات =====
 const iqOpts = () => accOpts(a => a.cur === 'IQD' && a.kind === 'asset');
+const usdOpts = () => accOpts(a => a.cur === 'USD' && a.kind === 'asset' && !a.debt);
 const n0 = s => L.parseAmount(s, 0), dt = (k = 'date', l = 'التاريخ') => ({ k, l, t: 'date', v: L.today(), req: true });
 const needAcct = () => iqOpts().length ? null : h('p', { class: 'mut' }, 'أنشئ حساباً بالدينار أولاً.');
 function dueBlock() { const D = L.recurDue(S); if (!D.length) return null;
@@ -340,13 +341,24 @@ function dueBlock() { const D = L.recurDue(S); if (!D.length) return null;
     btn(x.r.salary ? 'نعم، استلمت' : 'سجّل', () => go('more', 'recurring', { confirm: x.r.id }), 'mini')))); }
 // ---- الديون ----
 MORE.push(['debts', 'الديون', () => { const p = view.p, D = L.debts(S), cur = p.id && D.find(d => d.id === p.id);
-  if (needAcct()) return needAcct();
-  const list = sect('الديون', D.length ? D.map(d => h('div', { class: 'tx' }, row((d.dir === 'lent' ? 'لي عند ' : 'عليّ لـ ') + d.person, d.settled ? 'مسدّد' : money(d.remaining), d.overdue ? 'bad' : ''), h('div', { class: 'mut' }, `الأصل ${L.fmt(d.amount)} · المسدّد ${L.fmt(d.paid)}` + (d.due ? ' · الاستحقاق ' + d.due : '') + (d.overdue ? ' (متأخر)' : '')),
+  if (needAcct()) return needAcct(); // f1-v4.16 (B): الدين بالدينار أو بالدولار، من وإلى أي حساب نقدي. عند اختلاف العملة يُحوَّل بسعرك المعتمد يوم العملية
+  const U = d => d.cur === 'USD', amt = (d, n, q) => U(d) ? L.fmtUsd(n) + ' ≈ ' + money(q) : money(q), hasUsd = usdOpts().length > 0, allOpts = () => [...iqOpts(), ...usdOpts()];
+  const isU = id => !!(S.acc[id] && S.acc[id].cur === 'USD'), rateTxt = d => { if (!S.x.rates.length) return '⚠ أدخل سعر الصرف أولاً («نبض السوق» ← «أسعارك المعتمدة»)'; const r = L.rateAt(S, E.okDate(d) ? d : L.today()); return 'بسعرك المعتمد: 100$ = ' + L.fmtRate(r) + ' د.ع'; };
+  const rateNote = (curOf, dateK = 'date', acctK = 'acct') => ({ k: 'rnote', l: '', t: 'text', show: v => curOf(v) !== (isU(v[acctK]) ? 'USD' : 'IQD'), dyn: (c, v) => { c.readOnly = true; c.tabIndex = -1; c.value = 'يُحوَّل ' + rateTxt(v[dateK]); } });
+  const list = sect('الديون', D.length ? D.map(d => h('div', { class: 'tx', 'data-debt': d.id }, row((d.dir === 'lent' ? 'لي عند ' : 'عليّ لـ ') + d.person + (U(d) ? ' ($)' : ''), d.settled ? 'مسدّد' : amt(d, d.remN, d.remaining), d.overdue ? 'bad' : ''),
+    h('div', { class: 'mut' }, (U(d) ? `الأصل ${L.fmtUsd(d.amtN)} · المسدّد ${L.fmtUsd(d.paidN)}` : `الأصل ${L.fmt(d.amount)} · المسدّد ${L.fmt(d.paid)}`) + (d.due ? ' · الاستحقاق ' + d.due : '') + (d.overdue ? ' (متأخر)' : '')),
     d.settled ? null : btn('سداد', () => go('more', 'debts', { id: d.id }), 'mini'))) : emptyState('🤝', 'لا ديون مسجّلة', 'سجّل ما أقرضته أو اقترضته من الأسفل، فيذكّرك التطبيق بالمتبقي وموعده.'));
-  const repay = cur && !cur.settled ? sect('سداد: ' + cur.person, h('p', { class: 'mut' }, 'المتبقي ' + money(cur.remaining)), buildForm([dt(), { k: 'amount', l: 'المبلغ', t: 'num', v: String(cur.remaining), req: true }, { k: 'acct', l: cur.dir === 'lent' ? 'يدخل إلى' : 'يُدفع من', t: 'select', opts: iqOpts() },
-      { k: 'fee', l: 'فائدة/رسوم إضافية (اختياري)', t: 'num', show: () => cur.dir === 'borrowed' }], v => act(() => L.debtRepay(S, { id: cur.id, date: v.date, amount: n0(v.amount), acct: v.acct, fee: v.fee && v.fee.trim() ? n0(v.fee) : 0 }), 'سُجّل السداد').then(() => go('more', 'debts')), 'سجّل السداد')) : null;
-  const add = sect('دين جديد', h('p', { class: 'mut' }, 'الدين بالدينار. للدولار حوّله إلى دينار أولاً.'), buildForm([dt(), { k: 'dir', l: 'النوع', t: 'select', opts: [['lent', 'أقرضتُ شخصاً'], ['borrowed', 'اقترضتُ من شخص']] }, { k: 'person', l: 'الشخص', t: 'text', req: true }, { k: 'amount', l: 'المبلغ', t: 'num', req: true },
-    { k: 'acct', l: 'الحساب', t: 'select', opts: iqOpts() }, { k: 'due', l: 'تاريخ الاستحقاق (اختياري)', t: 'date', future: true }, { k: 'note', l: 'ملاحظة', t: 'text' }], v => act(() => L.debtNew(S, { date: v.date, dir: v.dir, person: v.person, amount: n0(v.amount), acct: v.acct, due: v.due || null, note: v.note }), 'سُجّل الدين'), 'سجّل'));
+  const repay = cur && !cur.settled ? sect('سداد: ' + cur.person, h('p', { class: 'mut' }, 'المتبقي ' + amt(cur, cur.remN, cur.remaining)),
+    buildForm([dt(), { k: 'amount', l: 'المبلغ' + (U(cur) ? ' (دولار)' : ' (دينار)'), t: 'num', v: U(cur) ? String(cur.remN / 100) : String(cur.remaining), req: true },
+      { k: 'acct', l: cur.dir === 'lent' ? 'يدخل إلى' : 'يُدفع من', t: 'select', opts: allOpts() }, rateNote(() => cur.cur),
+      { k: 'fee', l: 'فائدة/رسوم إضافية (اختياري، بعملة الحساب)', t: 'num', show: () => cur.dir === 'borrowed' }],
+      v => { const fee = v.fee && v.fee.trim() ? L.parseAmount(v.fee, isU(v.acct) ? 2 : 0) : 0; return act(() => L.debtRepay(S, { id: cur.id, date: v.date, amount: L.parseAmount(v.amount, U(cur) ? 2 : 0), acct: v.acct, fee }), 'سُجّل السداد').then(() => go('more', 'debts')); }, 'سجّل السداد')) : null;
+  const add = sect('دين جديد', h('p', { class: 'mut' }, 'بالدينار أو بالدولار، من أي حساب أو إليه. إن اختلفت عملة الحساب عن عملة الدين يُحوَّل بسعرك المعتمد يوم العملية. المتبقي يظهر بعملة الدين ومقابله بالدينار.'),
+    buildForm([dt(), { k: 'dir', l: 'النوع', t: 'select', opts: [['lent', 'أقرضتُ شخصاً'], ['borrowed', 'اقترضتُ من شخص']] }, { k: 'person', l: 'الشخص', t: 'text', req: true },
+      { k: 'cur', l: 'عملة الدين', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار']] }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, dyn: (c, v) => { c.parentNode.firstChild.textContent = v.cur === 'USD' ? 'المبلغ (دولار)' : 'المبلغ (دينار)'; } },
+      { k: 'acct', l: 'الحساب', t: 'select', opts: allOpts(), dyn: (c, v) => { c.parentNode.firstChild.textContent = v.dir === 'lent' ? 'يُدفع من' : 'يدخل إلى'; } }, rateNote(v => v.cur),
+      { k: 'due', l: 'تاريخ الاستحقاق (اختياري)', t: 'date', future: true }, { k: 'note', l: 'ملاحظة', t: 'text' }],
+    v => act(() => L.debtNew(S, { date: v.date, dir: v.dir, person: v.person, cur: v.cur === 'USD' ? 'USD' : 'IQD', amount: L.parseAmount(v.amount, v.cur === 'USD' ? 2 : 0), acct: v.acct, due: v.due || null, note: v.note }), 'سُجّل الدين'), 'سجّل'));
   return h('div', {}, list, repay, add); }]);
 // ---- الجمعيات ----
 MORE.push(['jams', 'الجمعيات', () => { const p = view.p, J = S.x.jams.map(j => L.jamState(S, j)), cur = p.id && J.find(j => j.id === p.id);

@@ -20,7 +20,7 @@ const FE = (() => {
     const a = S.acc[l.a]; if (!a) throw new Error('حساب غير معروف: ' + l.a);
     if (!Number.isSafeInteger(l.n)) throw new Error('المبلغ يجب أن يكون عدداً صحيحاً');
     if (a.cur === 'IQD') return l.n;
-    if (a.kind === 'liab') throw new Error('الالتزام بالدولار غير مدعوم في هذه المرحلة');
+    if (a.kind !== 'asset' && a.kind !== 'liab') throw new Error('حساب الدولار يجب أن يكون أصلاً أو التزاماً'); // f1-v4.16: الالتزام بالدولار
     if (!l.r) throw new Error('سعر الصرف مطلوب لحساب الدولار');
     if (l.iqd !== undefined) { if (!Number.isSafeInteger(l.iqd) || Math.sign(l.iqd) !== Math.sign(l.n)) throw new Error('القيمة الفعلية بالدينار غير صالحة'); return l.iqd; }
     return usdToIqd(l.n, l.r);
@@ -29,7 +29,8 @@ const FE = (() => {
     return S.post.filter(p => ok.has(p.tx)).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : x.tx - y.tx); };
 
   // إعادة احتساب حتمية للحقول المشتقة (متوسط التكلفة المرجّح للدولار والمحقق منه) بترتيب (التاريخ، التسلسل)
-  const isUsdTransfer = (S, t, ps) => t.type === 'transfer' && ps.length === 2 && ps.every(p => S.acc[p.a].cur === 'USD') && ps[0].n === -ps[1].n && ps[0].n !== 0 && ps[0].a !== ps[1].a;
+  // f1-v4.16: إقراض الدولار من حسابك واسترداده إلى حساب دولار ينقل الكلفة كما هي (ليس بيعاً)، كالتحويل بين حسابيك
+  const isUsdTransfer = (S, t, ps) => (t.type === 'transfer' || ((t.type === 'lend' || t.type === 'repay_in') && t.meta && t.meta.debt)) && ps.length === 2 && ps.every(p => S.acc[p.a].cur === 'USD' && S.acc[p.a].kind === 'asset') && ps[0].n === -ps[1].n && ps[0].n !== 0 && ps[0].a !== ps[1].a;
   function derive(S) {
     const u = {}; let fx = 0n; const by = new Map(), tm = new Map(S.tx.map(t => [t.id, t]));
     act(S).forEach(p => { if (!by.has(p.tx)) by.set(p.tx, []); by.get(p.tx).push(p); }); // الترتيب: (التاريخ، التسلسل)
@@ -43,6 +44,10 @@ const FE = (() => {
       for (const p of ps) {
         if (S.acc[p.a].cur !== 'USD') continue;
         const w = W(p.a), n = BigInt(p.n);
+        if (S.acc[p.a].kind === 'liab') { // n سالب = اقتراض، n موجب = سداد؛ الفرق بين الكلفة وقيمة السداد فرق صرف محقق
+          if (n < 0n) { w.B += -n; w.C += BigInt(-p.iqd); }
+          else if (n > 0n) { if (n > w.B) throw new Error('السداد أكبر من الدين بالدولار'); const used = rd(w.C * n, w.B); fx += used - BigInt(p.iqd); w.B -= n; w.C -= used; }
+          continue; }
         if (n > 0n) { w.B += n; w.C += BigInt(p.iqd); }
         else if (n < 0n) {
           const x = -n; if (x > w.B) throw new Error('رصيد الدولار لا يكفي');
@@ -70,7 +75,8 @@ const FE = (() => {
     if (date < t.date) throw new Error('تاريخ العكس قبل تاريخ العملية');
     const id = S.tx.length + 1; t.voided = true;
     S.tx.push({ id, date, type: 'reversal', note: 'عكس ' + txid, voided: false, reverses: txid });
-    S.post.filter(p => p.tx === txid).forEach(p => S.post.push({ ...p, tx: id, date, n: -p.n, iqd: -p.iqd }));
+    const np = S.post.length; S.post.filter(p => p.tx === txid).forEach(p => S.post.push({ ...p, tx: id, date, n: -p.n, iqd: -p.iqd }));
+    try { derive(S); } catch (e) { S.tx.pop(); S.post.length = np; t.voided = false; throw new Error('لا يمكن التراجع: ' + e.message + ' (المبلغ استُعمل في عمليات لاحقة؛ تراجع عنها أولاً)'); }
     return id;
   }
 
@@ -80,7 +86,7 @@ const FE = (() => {
 
   function snap(S) {
     const A = act(S), d = derive(S);
-    let am = 0n, ac = 0n, li = 0n, inc = 0n, exp = 0n, rm = 0n, adj = 0n, eq = 0n, liq = 0n, usdC = 0n;
+    let am = 0n, ac = 0n, li = 0n, lic = 0n, inc = 0n, exp = 0n, rm = 0n, adj = 0n, eq = 0n, liq = 0n, usdC = 0n;
     for (const id in S.acc) {
       const a = S.acc[id], ps = A.filter(p => p.a === id), nat = sum(ps, p => p.n), iq = sum(ps, p => p.iqd);
       if (a.kind === 'asset') {
@@ -89,7 +95,7 @@ const FE = (() => {
         else if (a.metal) { m = 0n; c = iq; }
         else { m = S.vals && S.vals[id] != null && iq !== 0n ? BigInt(S.vals[id]) : iq; c = iq; } // تقييم يدوي (عقار، سيارة): القيمة المقدّرة سوقياً والتكلفة كما هي، ويُهمَل إن صار الرصيد صفراً
         am += m; ac += c; if (a.liquid) liq += m;
-      } else if (a.kind === 'liab') li += -iq;
+      } else if (a.kind === 'liab') { if (a.cur === 'USD') { li += BigInt(usdToIqd(N(-nat), S.rate)); lic += d.usd[id] ? d.usd[id].C : 0n; } else { li += -iq; lic += -iq; } }
       else if (a.kind === 'income') inc += -iq;
       else if (a.kind === 'expense') exp += iq;
       else if (a.kind === 'pnlm') rm += -iq;
@@ -101,7 +107,7 @@ const FE = (() => {
     am += mv.G + mv.S;
     const alloc = S.goals.reduce((s, g) => s + g.amount, 0);
     const real = rm + d.fx;
-    return { assets: N(am), liab: N(li), nw: N(am - li), nwc: N(ac - li), U: N(am - ac), liq: N(liq), avail: N(liq) - alloc, inc: N(inc), exp: N(exp),
+    return { assets: N(am), liab: N(li), nw: N(am - li), nwc: N(ac - lic), U: N(am - ac - (li - lic)), liq: N(liq), avail: N(liq) - alloc, inc: N(inc), exp: N(exp),
       real: N(real), adj: N(adj), eq: N(eq), gold: N(mv.G), silver: N(mv.S), usdCost: N(usdC), fx: N(d.fx) };
   }
   // فحوصات: (1) الهوية الدفترية  (2) معادلة التسوية بين لقطتين
@@ -141,8 +147,8 @@ const FE = (() => {
     S.goals.push({ name, amount: -amount, date }); };
   const snapAt = (S, date, rate, price, vals) => snap({ acc: S.acc, tx: S.tx.filter(t => t.date <= date), post: S.post.filter(p => p.date <= date), pieces: S.pieces,
     goals: S.goals.filter(g => !g.date || g.date <= date), rate: rate || S.rate, price: price || S.price, vals: vals || S.vals });
-  const atomic = (S, fn) => { const n = S.tx.length, p = S.post.length, g = S.goals.length, v = S.tx.map(t => t.voided), pk = Object.keys(S.pieces);
-    try { return fn(); } catch (e) { S.tx.length = n; S.post.length = p; S.goals.length = g; S.tx.forEach((t, i) => { t.voided = v[i]; }); Object.keys(S.pieces).forEach(k => { if (!pk.includes(k)) delete S.pieces[k]; }); throw e; } };
+  const atomic = (S, fn) => { const n = S.tx.length, p = S.post.length, g = S.goals.length, v = S.tx.map(t => t.voided), pk = Object.keys(S.pieces), ak = new Set(Object.keys(S.acc)), sq = S.x ? S.x.seq : undefined;
+    try { return fn(); } catch (e) { S.tx.length = n; S.post.length = p; S.goals.length = g; S.tx.forEach((t, i) => { t.voided = v[i]; }); Object.keys(S.pieces).forEach(k => { if (!pk.includes(k)) delete S.pieces[k]; }); Object.keys(S.acc).forEach(k => { if (!ak.has(k)) delete S.acc[k]; }); if (sq !== undefined) S.x.seq = sq; throw e; } }; // f1-v4.16: لا حسابات يتيمة
 
   return { create, addAcc, post, reverse, bal, pieceCost, snap, identity, bridge, opening, buyMetal, sellMetal, reconcile, jamReceive,
     goalAlloc, goalRelease, snapAt, atomic, okDate, derive, usdToIqd, metalUsd, metalIqd, rd };

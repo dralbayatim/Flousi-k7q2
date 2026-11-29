@@ -554,14 +554,16 @@ function compactLog() {
   L.snapMonths(C); const bal = X => Object.fromEntries(Object.keys(X.acc).map(id => [id, E.bal(X, id)])), nw = X => L.nwv(X, E.snap(X)), b0 = bal(C), nw0 = nw(C), n0 = C.tx.length;
   const actv = new Set(C.tx.filter(t => !t.voided && !t.reverses).map(t => t.id)), keepIds = new Set(C.tx.filter(t => actv.has(t.id) && (t.meta && (t.meta.piece || t.meta.jam) || C.post.some(p => p.tx === t.id && p.piece))).map(t => t.id));
   const net = {}; C.post.filter(p => actv.has(p.tx) && !keepIds.has(p.tx)).forEach(p => { const a = C.acc[p.a]; if (!(a.kind === 'asset' || a.kind === 'liab')) return; const z = net[p.a] || (net[p.a] = { n: 0, iqd: 0 }); z.n += p.n; z.iqd += p.iqd; });
+  const DV = E.derive({ acc: C.acc, tx: C.tx.filter(t => !keepIds.has(t.id)), post: C.post.filter(p => !keepIds.has(p.tx)) }).usd, nwc0 = E.snap(C).nwc; // f1-v4.16: كلفة الدولار المحمولة
+  for (const id in net) if (C.acc[id].cur === 'USD' && net[id].n !== 0) { const w = DV[id]; if (!w || BigInt(Math.abs(net[id].n)) !== w.B) throw new Error('رصيد دولار غير متسق'); net[id].iqd = (C.acc[id].kind === 'liab' ? -1 : 1) * Number(w.C); }
   const od = new Date(C.x.openDate + 'T00:00:00Z'); od.setUTCDate(od.getUTCDate() - 1); const date = od.toISOString().slice(0, 10), ps = []; let sum = 0;
-  for (const id in net) { const z = net[id], a = C.acc[id]; if (a.cur === 'USD') { if (z.n === 0) continue; if (z.n < 0 || z.iqd <= 0) throw new Error('رصيد دولار غير متسق'); ps.push({ tx: 1, date, a: id, n: z.n, rate: Math.round(z.iqd * 1e6 / z.n), iqd: z.iqd, piece: null }); sum += z.iqd; } else { if (z.n === 0) continue; ps.push({ tx: 1, date, a: id, n: z.n, rate: null, iqd: z.iqd, piece: null }); sum += z.iqd; } }
+  for (const id in net) { const z = net[id], a = C.acc[id]; if (a.cur === 'USD') { if (z.n === 0) continue; if (a.kind === 'liab' ? (z.n > 0 || z.iqd >= 0) : (z.n < 0 || z.iqd <= 0)) throw new Error('رصيد دولار غير متسق'); ps.push({ tx: 1, date, a: id, n: z.n, rate: Math.round(z.iqd * 1e6 / z.n), iqd: z.iqd, piece: null }); sum += z.iqd; } else { if (z.n === 0) continue; ps.push({ tx: 1, date, a: id, n: z.n, rate: null, iqd: z.iqd, piece: null }); sum += z.iqd; } }
   const kept = C.tx.filter(t => keepIds.has(t.id)), idMap = new Map(kept.map((t, i) => [t.id, i + 2])), kp = C.post.filter(p => keepIds.has(p.tx)).map(p => ({ ...p, tx: idMap.get(p.tx) }));
   if (sum !== 0) ps.push({ tx: 1, date, a: 'eq_open', n: -sum, rate: null, iqd: -sum, piece: null });
   C.tx = [{ id: 1, date, type: 'opening', note: 'رصيد افتتاحي بعد حذف السجل', voided: false, reverses: null, meta: null }, ...kept.map(t => ({ ...t, id: idMap.get(t.id) }))]; C.post = [...ps, ...kp];
   for (const k in C.x.snaps) delete C.x.snaps[k].stale; E.derive(C);
   const b1 = bal(C); for (const id in b0) if (b0[id] !== b1[id] && ['asset', 'liab'].includes(C.acc[id].kind)) throw new Error('الأرصدة لم تتطابق، لم يتغير شيء');
-  if (nw(C) !== nw0) throw new Error('صافي الثروة لم يتطابق، لم يتغير شيء');
+  if (nw(C) !== nw0 || E.snap(C).nwc !== nwc0) throw new Error('صافي الثروة لم يتطابق، لم يتغير شيء');
   C.x.audit = [...(C.x.audit || []), { t: Date.now(), action: 'reset_log', n: n0 }].slice(-500); return { C, removed: n0 - C.tx.length };
 }
 const RESET_INFO = {

@@ -64,7 +64,7 @@ const FP = (() => {
   // ---- أثر السوق على أموالك اليوم (ذهبك وفضتك ودولارك وأسهمك الدولارية) مقارنة بإغلاق آخر يوم سابق في السجل ----
   function exposure(S) { if (typeof FL === 'undefined' || !S) return null; const o = { gPure: 0, sPure: 0, usdCents: 0 };
     FL.pieces(S).filter(p => p.held).forEach(p => { const pure = p.mg / 1000 * p.fine / 10000; if (p.metal === 'G') o.gPure += pure; else o.sPure += pure; });
-    FL.usdInfo(S).forEach(u => { o.usdCents += Math.max(0, u.bal); });
+    FL.usdInfo(S).forEach(u => { o.usdCents += Math.max(0, u.bal); }); if (FL.usdDebtNet) o.usdCents += FL.usdDebtNet(S); // f1-v4.16: لك بالدولار يزيد، وعليك يُنقص
     if (typeof FSK !== 'undefined') FSK.view(S).filter(x => x.cur === 'USD' && x.qty > 0 && !x.hidden).forEach(x => { o.usdCents += x.mktNative; });
     return o.gPure || o.sPure || o.usdCents ? o : null; }
   const valueOf = (e, gold, silver, ref) => ({ gold: toIqd(unitUsd(e.gPure, gold), ref), silver: toIqd(unitUsd(e.sPure, silver), ref), usd: Math.round(e.usdCents / 100 * ref / 100) });

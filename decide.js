@@ -67,7 +67,7 @@ const FD = (() => {
   function whatIfIncomeDrop(S, pct, today) { const b = baseline(S, today); if (!b) return null; const inc = Math.round(b.inc * (1 - pct / 100)), sav = inc - b.exp, liq = E.snap(S).liq;
     return { ...b, pct, newInc: inc, sav0: b.inc - b.exp, sav, rate: inc > 0 ? r1(sav / inc * 100) : null, months: sav < 0 ? r1(liq / -sav) : null, lv: verdict(sav, inc) }; }
   // أثر تغيّر سعر الدولار على ثروتك: الدولار، والأسهم الدولارية، والذهب والفضة (أسعارها بالدولار). الدينار لا يتغير
-  function usdExposure(S) { const s = E.snap(S), usd = L.usdInfo(S).reduce((a, u) => a + u.mkt, 0), st = typeof FSK !== 'undefined' ? FSK.view(S).filter(x => x.cur === 'USD' && x.qty > 0).reduce((a, x) => a + x.mkt, 0) : 0, met = s.gold + s.silver;
+  function usdExposure(S) { const s = E.snap(S), usd = L.usdInfo(S).reduce((a, u) => a + u.mkt, 0) + E.usdToIqd(L.usdDebtNet ? L.usdDebtNet(S) : 0, S.rate), st = typeof FSK !== 'undefined' ? FSK.view(S).filter(x => x.cur === 'USD' && x.qty > 0).reduce((a, x) => a + x.mkt, 0) : 0, met = s.gold + s.silver;
     return { usd, stocks: st, metals: met, total: usd + st + met }; }
   function whatIfUsd(S, pct) { const x = usdExposure(S), d = Math.round(x.total * pct / 100), nw = L.panel(S).nw; return { ...x, pct, delta: d, nw, nw2: nw + d, share: nw ? r1(x.total / nw * 100) : null }; }
   // ---- المسار المالي المستقبلي (38–41): صافي الثروة الآن + الادخار الشهري × الأشهر، مع نمو سنوي اختياري للأصول (افتراضياً 0%) ----

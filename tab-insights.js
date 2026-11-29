@@ -13,7 +13,7 @@ function wealthAt(d) { const S2 = { acc: S.acc, tx: S.tx.filter(t => t.date <= d
       if (a.cur === 'USD') out.usd += cost ? Number(dv.usd[id] ? dv.usd[id].C : 0n) : E.usdToIqd(nat, S2.rate);
       else if (a.metal) { if (cost) out.metals += iq; }
       else { const m = !cost && S2.vals && S2.vals[id] != null && iq !== 0 ? S2.vals[id] : iq; out[a.liquid ? 'cash' : a.type === 'stock' ? 'stocks' : 'other'] += m; }
-    } else if (a.kind === 'liab') out.liab += -iq; }
+    } else if (a.kind === 'liab') out.liab += a.cur === 'USD' ? (cost ? Number(dv.usd[id] ? dv.usd[id].C : 0n) : E.usdToIqd(-nat, S2.rate)) : -iq; } // f1-v4.16: الدين بالدولار بسعر يومه (أو بكلفته)
   if (!cost) for (const pid in S.pieces) { const p = S.pieces[pid]; if (E.pieceCost(S2, pid) !== 0) out.metals += E.metalIqd(p.mg, p.fine, S2.price[p.metal], S2.rate); }
   out.nw = out.cash + out.usd + out.metals + out.stocks + out.other - out.liab; return out; }
 // f1-v4.15: تُحسب الأشهر المطلوبة فقط (لا كل الأشهر ثم القص)، والأشهر المكتملة تُحفظ في الذاكرة حتى أي تعديل (DGEN)
