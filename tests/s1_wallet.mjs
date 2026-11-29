@@ -5,10 +5,10 @@ const { page, ev, W, txt, errs, close, boot } = await open(DIR, PORT);
 try {
   const id = await seed(ev);
   await ev(() => go('accts')); await W(); let t = await txt();
-  ok(t.includes('المال السائل') && t.includes('ما تملكه') && t.includes('الالتزامات'), 'wallet sections');
-  ok(await ev(() => !!document.querySelector('[data-gold]') && !document.querySelector('[data-stocks]')), 'gold card; stocks card hidden until first stock (v4.15)');
+  ok(t.includes('السيولة') && t.includes('ما تملكه') && t.includes('الالتزامات'), 'wallet sections (v4.16 vaults)');
+  ok(await ev(() => !!document.querySelector('[data-vault="gold"]') && !document.querySelector('[data-stocks]')), 'gold vault; stocks card hidden until first stock');
   ok(t.includes('الصندوق الذهبي') && t.includes('ذهب 21') && t.includes('فضة'), 'gold summary by karat');
-  ok(await ev(() => document.querySelectorAll('.wrow button.wcard').length) >= 4, 'account cards (liquid + liab)');
+  ok(await ev(() => document.querySelectorAll('button.wcard').length) >= 3, 'account cards in the liquidity vault');
   ok(t.includes('يحتاج متابعتك') && t.includes('الديون') && t.includes('الأهداف') && t.includes('المتكررات والراتب'), 'tiles shown when relevant');
   ok(!t.includes('الجمعيات'), 'jams tile hidden when none');
   ok(t.includes('بيت') && t.includes('95,000,000'), 'real estate card with valuation');
@@ -47,7 +47,7 @@ try {
   const bal3 = await ev(c => E.bal(S, c), id.c); await ev(c => go('accts', 'recon', { id: c }), id.c); await W(); await page.fill('#app input', String(bal3 + 7000)); await page.click('button.prim:has-text("طابق")'); await W();
   await page.click('button:has-text("سجّلها «مبلغ غير مسجّل»")'); await W(400); ok(await ev(([c, b]) => E.bal(S, c) === b + 7000, [id.c, bal3]), 'surplus recorded');
   // الصندوق الذهبي
-  await ev(() => go('accts')); await W(); await page.click('[data-gold]'); await W(); t = await txt();
+  await ev(() => go('accts')); await W(); await page.click('[data-vault="gold"] .vhead'); await W(); t = await txt();
   ok(t.includes('الصندوق الذهبي') && t.includes('قطعك') && t.includes('سوار') && t.includes('خاتم') && t.includes('سبيكة فضة') && t.includes('اشترِ') && t.includes('سجل الذهب'), 'gold box');
   await page.click('button.ptile:has-text("سوار")'); await W(); t = await txt();
   ok(t.includes('عيار 21') && t.includes('10.000 غ') && t.includes('تاريخ الشراء') && t.includes('2026-09-05') && t.includes('1,700,000') && t.includes('سجل القطعة'), 'piece detail: weight, karat, buy price, date', t.slice(0, 300));
@@ -62,14 +62,14 @@ try {
   await ev(() => go('accts', 'stocks')); await W(); ok((await txt()).includes('+ سهم جديد'), 'stocks screen'); await page.click('button:has-text("+ سهم جديد")'); await W(); await page.click('button.back'); await W();
   ok(await ev(() => view.sub === 'stocks'), 'stock back → stocks');
   // الأصول القديمة تفتح المحفظة
-  await ev(() => go('assets')); await W(); ok((await txt()).includes('المال السائل'), 'old assets route → wallet');
+  await ev(() => go('assets')); await W(); ok((await txt()).includes('السيولة'), 'old assets route → wallet');
   // المربعات والإضافة والإدارة
   await ev(() => go('accts')); await W(); await page.click('[data-tile="debts"]'); await W(); ok(await ev(() => view.sub === 'debts'), 'debts tile'); await page.click('button.back'); await W(); ok(await ev(() => view.tab === 'accts'), 'debts back → wallet');
   await ev(() => go('accts')); await W(); await page.click('summary:has-text("+ إضافة")'); await W(); t = await txt();
   ok(['حساب جديد', 'قطعة ذهب أو فضة', 'سهم', 'دين', 'جمعية', 'بند متكرر أو الراتب', 'هدف'].every(x => t.includes(x)), 'add menu covers all sections');
   await page.locator('label.f', { hasText: 'اسم الحساب' }).locator('input').fill('محفظة زين'); await page.click('button:has-text("أضف حساباً")'); await W();
   ok(await ev(() => Object.values(S.acc).some(a => a.name === 'محفظة زين')), 'new account');
-  await page.click('summary:has-text("⋯ إدارة")'); await W(); t = await txt(); ok(t.includes('إدارة الحسابات') && t.includes('تصحيح الرصيد الافتتاحي'), 'manage section');
+  await page.click('summary:has-text("⋯ إدارة")'); await W(); t = await txt(); ok(t.includes('إدارة الحسابات') && !t.includes('تصحيح الرصيد الافتتاحي'), 'manage section (opening fix hidden after 92 days, v4.16)', t.slice(-400));
   // أسعارك المعتمدة في نبض السوق
   await ev(() => go('nabd', null, { t: 'now' })); await W(); ok((await txt()).includes('أسعارك المعتمدة'), 'rates in nabd now');
   eq((await ev(() => L.integrity(S))).length, 0, 'integrity');

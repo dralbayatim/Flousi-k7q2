@@ -7,18 +7,14 @@ try {
   const { page, ev, W, txt } = A;
   await ev(() => { localStorage.removeItem('flousi-coach'); }); await A.boot(); await seed(ev); await ev(() => go('home')); await W(900);
   ok(await ev(() => !!document.getElementById('coach')), 'coach shows on opening home');
-  ok(await ev(() => { const s = (document.querySelector('#coach .cfoot small') || {}).textContent || '', m = s.match(/1 من (\d)/); return document.querySelectorAll('#coach .cbub').length === 1 && m && +m[1] >= 3 && +m[1] <= 5; }), 'coach stepper: one tip, 3–5 steps (v4.15)');
-  await page.mouse.click(200, 300); await W(); ok(await ev(() => !document.getElementById('coach')), 'tap anywhere closes');
-  await ev(() => go('ops')); await W(900); ok(await ev(() => !!document.getElementById('coach')), 'coach on ops');
-  await page.click('#coach button:has-text("لا تُظهر شروح هذه الشاشة مجدداً")'); await W();
-  await ev(() => go('home')); await W(900); ok(await ev(() => !!document.getElementById('coach')), 'home shows again (not skipped)'); await page.mouse.click(200, 300);
-  await ev(() => go('ops')); await W(900); ok(await ev(() => !document.getElementById('coach')), 'ops skipped forever');
-  await ev(() => go('accts')); await W(900); await page.click('#coach button:has-text("أوقف كل الشروح")'); await W();
-  await ev(() => go('home')); await W(900); ok(await ev(() => !document.getElementById('coach')), 'all coach stopped');
-  // الإعدادات تعيدها
+  const stp = () => ev(() => { const s = (document.querySelector('#coach .cstep') || {}).textContent || '', m = s.match(/(\d+) من (\d+)/); return m ? [+m[1], +m[2], document.querySelectorAll('#coach .cbub').length] : null; });
+  let c = await stp(); ok(c && c[0] === 1 && c[1] >= 3 && c[1] <= 6 && c[2] === 1, 'coach stepper: one tip, 3–6 steps (v4.16)', c);
+  await page.click('#coach button[data-c="skip"]'); await W(); c = await stp(); ok(c && c[0] === 2, 'skip moves to step 2', c);
+  await page.click('#coach button[data-c="off"]'); await W(); ok(await ev(() => !document.getElementById('coach')), 'stop all closes');
+  await ev(() => go('ops')); await W(900); ok(await ev(() => !document.getElementById('coach')), 'all coach stopped');
   await ev(() => go('more', 'set', { s: 'coach' })); await W(); ok((await txt()).includes('الشروح على الشاشات') && (await txt()).includes('متوقفة'), 'coach settings');
   await page.click('button:has-text("أظهر الشروح من جديد")'); await W(); await ev(() => go('ops')); await W(900); ok(await ev(() => !!document.getElementById('coach')), 'coach restored');
-  await page.mouse.click(200, 300);
+  await ev(() => { const b = document.querySelector('#coach button[data-c="off"]'); if (b) b.click(); }); await W(); await ev(() => { const s = JSON.parse(localStorage.getItem('flousi-coach') || '{}'); s.off = false; localStorage.setItem('flousi-coach', JSON.stringify(s)); });
   // شرح «لماذا قررت؟» مرة واحدة عند أول ظهور
   await ev(() => go('ops')); await W(900); await page.mouse.click(200, 300); await W();
   for (const ch of '400000') await page.click(`.qpad button[aria-label="${ch}"]`); await page.click('button.prim:has-text("تم")'); await W(900);
@@ -37,7 +33,7 @@ try {
   eq(fr.filter(k => !['home', 'ops'].includes(k)).length, 8, 'eight main switches visible');
   await page.click('summary:has-text("متقدم")'); await W(); ok(await ev(() => ['accts', 'assets', 'goals', 'recurring', 't_visa', 't_liab'].every(k => document.querySelector(`.frow[data-f="${k}"]`).checkVisibility())), 'advanced switches reachable');
   // مفتاح قديم «الأصول» = false يخفي الذهب والأسهم من المحفظة ويمكن إعادته
-  await ev(() => act(() => { S.x.set.feat = { assets: false }; })); await ev(() => go('accts')); await W(); ok(!(await ev(() => !!document.querySelector('[data-gold]'))), 'legacy assets:false hides gold card');
+  await ev(() => act(() => { S.x.set.feat = { assets: false }; })); await ev(() => go('accts')); await W(); ok(!(await ev(() => !!document.querySelector('[data-vault="gold"]'))), 'legacy assets:false hides gold card');
   await ev(() => go('more', 'set', { s: 'feat' })); await W(); await page.click('summary:has-text("متقدم")'); await page.click('.frow[data-f="assets"] button.swt'); await W(); ok(await ev(() => fOn('assets')), 'legacy key re-enabled from UI');
   // «world» القديم لا يكسر شيئاً، و«بسيط» يعمل
   await ev(() => act(() => { S.x.set.feat = { world: false }; })); ok(await ev(() => featPreset()) === 'full', 'legacy world key ignored');
@@ -47,9 +43,9 @@ try {
   ok(!(await txt()).includes('إنجازاتي'), 'badges row moved out of settings'); ok((await txt()).includes('الشروح على الشاشات'), 'coach row in settings');
   await ev(() => act(() => { delete S.x.set.start; }));
   // التعليمات: كل الأقسام تُفتح بلا خطأ
-  await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الخمسة') && ht.includes('🔔 مركز التنبيهات') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v4.15'), 'help sections');
+  await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الخمسة') && ht.includes('🔔 مركز التنبيهات') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v4.16'), 'help sections');
   // الإصدار
-  eq(await ev(() => VER), 'f1-v4.15', 'version');
+  eq(await ev(() => VER), 'f1-v4.16', 'version');
   for (const tb of ['home', 'ops', 'accts', 'nabd', 'insights']) { await ev(x => go(x), tb); await W(); ok(!(await txt()).includes('تعذّر عرض'), 'tab renders ' + tb); }
   eq((await ev(() => L.integrity(S))).length, 0, 'integrity'); ok(B.errs.length === 0, 'no page errors', B.errs.slice(0, 3));
 } catch (e) { ok(false, 'CRASH ' + (e.stack || e)); }

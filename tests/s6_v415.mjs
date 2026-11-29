@@ -80,18 +80,18 @@ try {
   ok(await ev(() => WCOMP.find(x => x[0] === 'other')[2] !== '#3a9d7a'), 'distinct real-estate color');
   // ---- ج11: الشروح واحداً تلو الآخر ----
   await ev(() => { localStorage.setItem('flousi-coach', JSON.stringify({ off: false, seen: {} })); coachLast = null; go('home'); }); await W(900);
-  const c1 = await ev(() => ({ b: document.querySelectorAll('#coach .cbub').length, step: (document.querySelector('#coach .cfoot small') || {}).textContent || '', next: !!document.querySelector('#coach .cnext') }));
-  ok(c1.b === 1 && /1 من \d/.test(c1.step) && c1.next, 'coach shows one tip with next', c1);
-  await ev(() => document.querySelector('#coach .cnext').click()); await W(200);
-  const c2 = await ev(() => ({ b: document.querySelectorAll('#coach .cbub').length, step: (document.querySelector('#coach .cfoot small') || {}).textContent || '' }));
-  ok(c2.b === 1 && /^2 من/.test(c2.step), 'next moves to tip 2', c2);
-  await ev(() => document.getElementById('coach').click()); await W(200);
-  ok(!(await ev(() => !!document.getElementById('coach'))), 'tap anywhere closes');
+  const c1 = await ev(() => ({ b: document.querySelectorAll('#coach .cbub').length, step: (document.querySelector('#coach .cstep') || {}).textContent || '', next: !!document.querySelector('#coach [data-c="skip"]') }));
+  ok(c1.b === 1 && /1 من \d/.test(c1.step) && c1.next, 'coach shows one tip with next (v4.16)', c1);
+  await ev(() => document.querySelector('#coach [data-c="skip"]').click()); await W(200);
+  const c2 = await ev(() => ({ b: document.querySelectorAll('#coach .cbub').length, step: (document.querySelector('#coach .cstep') || {}).textContent || '' }));
+  ok(c2.b === 1 && /2 من/.test(c2.step), 'next moves to tip 2', c2);
+  await ev(() => document.querySelector('#coach [data-c="off"]').click()); await W(200);
+  ok(!(await ev(() => !!document.getElementById('coach'))), 'stop closes');
   await ev(() => localStorage.setItem('flousi-coach', JSON.stringify({ off: true, seen: {} })));
   // ---- د21: خط ثروتك = حساب كل شهر من الصفر ----
   const eqw = await ev(() => { const a = wealthSeries(1200); DGEN++; const b = wealthSeries(1200), c = wealthSeries(12); return JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a.slice(-12)) === JSON.stringify(c) && a.every(m => m.nw === wealthAt(m.d).nw); });
   ok(eqw, 'wealth series memo/slice equals full recompute');
-  eq(await ev(() => VER), 'f1-v4.15', 'version');
+  eq(await ev(() => VER), 'f1-v4.16', 'version');
 } catch (e) { ok(false, 'exception', String(e).slice(0, 300)); }
 ok(errs.length === 0, 'no page errors', errs.slice(0, 3));
 await close(); process.exit(done() ? 1 : 0);

@@ -35,7 +35,7 @@ try {
   eq(await ev(() => S.x.prices.filter(x => x.G != null && x.S != null).length), 1, 'بلا أسعار (كما بعد «البدء من جديد»): يُملأ');
   // ---- «هل أشتري؟»: سعر أونصة الفضة ----
   await ev(() => act(() => L.setPrices(S, L.today(), { S: 4321 }))); await ev(() => { NB.buy = null; NB.buyIn = null; go('insights', 'buy'); }); await W(300);
-  const fld = () => ev(() => { const l = [...document.querySelectorAll('#app label.f')].find(x => x.textContent.includes('أونصة الفضة')); return l ? { hidden: l.hidden, v: l.querySelector('input').value, t: l.textContent } : null; });
+  const fld = () => ev(() => { const l = [...document.querySelectorAll('#app label.f')].find(x => x.textContent.includes('أونصة')); return l ? { hidden: l.hidden, v: l.querySelector('input').value, t: l.textContent } : null; });
   let f = await fld(); ok(f && f.hidden, 'الحقل مخفي لغير الفضة', f);
   await ev(() => { const s = [...document.querySelectorAll('#app select')].find(x => [...x.options].some(o => o.value === 'silver')); s.value = 'silver'; s.dispatchEvent(new Event('change')); }); await W(100);
   f = await fld(); ok(f && !f.hidden && f.v === '43.21' && f.t.includes('المعتمد'), 'الفضة: مملوء من السعر المعتمد', f);
@@ -53,7 +53,12 @@ try {
   await ev(() => { const s = [...document.querySelectorAll('#app select')].find(x => [...x.options].some(o => o.value === 'silver')); s.value = 'silver'; s.dispatchEvent(new Event('change')); }); await W(100);
   f = await fld(); ok(f && f.v === String(Math.round(mk.s.value * 100) / 100) && f.t.includes('نبض السوق'), 'بلا معتمد: من نبض السوق', [f, mk.s.value]);
   // الذهب لم يتغيّر سلوكه: لا حقل أونصة له
-  ok(await ev(() => ![...document.querySelectorAll('#app label.f')].some(x => x.textContent.includes('أونصة الذهب'))), 'الذهب كما هو');
+  await ev(() => act(() => L.setPrices(S, L.today(), { G: 412345 }))); await ev(() => { NB.buy = null; NB.buyIn = null; go('insights', 'buy'); }); await W(200);
+  await ev(() => { const s = [...document.querySelectorAll('#app select')].find(x => [...x.options].some(o => o.value === 'gold')); s.value = 'gold'; s.dispatchEvent(new Event('change')); }); await W(100);
+  const g = await ev(() => { const l = [...document.querySelectorAll('#app label.f')].find(x => x.textContent.includes('أونصة الذهب')); return l ? { h: l.hidden, v: l.querySelector('input').value, t: l.textContent } : null; });
+  ok(g && !g.h && g.v === '4123.45' && g.t.includes('المعتمد'), 'الذهب: سعر الأونصة من سعرك المعتمد', g);
+  await fill('المبلغ', '2000000'); await fill('الوزن', '10'); await ev(() => [...document.querySelectorAll('#app button')].find(b => b.textContent === 'افحص القرار').click()); await W(300);
+  r = await ev(() => NB.buy); ok(r.extra.some(t => t.includes('$4,123.45')), 'الذهب محسوب بسعرك المعتمد', r.extra);
 } catch (e) { ok(false, 'CRASH ' + e.message.slice(0, 200)); }
 ok(!errs.length, 'no JS errors', errs.slice(0, 3));
 await close(); process.exit(done() ? 1 : 0);

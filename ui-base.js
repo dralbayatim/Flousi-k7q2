@@ -342,18 +342,23 @@ function dueBlock() { const D = L.recurDue(S); if (!D.length) return null;
 // ---- الديون ----
 MORE.push(['debts', 'الديون', () => { const p = view.p, D = L.debts(S), cur = p.id && D.find(d => d.id === p.id);
   if (needAcct()) return needAcct(); // f1-v4.16 (B): الدين بالدينار أو بالدولار، من وإلى أي حساب نقدي. عند اختلاف العملة يُحوَّل بسعرك المعتمد يوم العملية
-  const U = d => d.cur === 'USD', amt = (d, n, q) => U(d) ? L.fmtUsd(n) + ' ≈ ' + money(q) : money(q), hasUsd = usdOpts().length > 0, allOpts = () => [...iqOpts(), ...usdOpts()];
+  // f1-v4.16: الدين ثابت بعملته حتى يُسدَّد؛ تحته سطر خفيف بمقابله في العملة الأخرى بسعرك المعتمد اليوم، وكم زاد أو قل عن سعر يوم الدين
+  const toUsd = (iqd, r) => Number(E.rd(BigInt(iqd) * 1000000n, BigInt(r)));
+  const eqLine = d => { if (!S.x.rates.length || !(d.remN > 0)) return null; const r1 = S.rate, r0 = d.rate0 || L.rateAt(S, d.date), u = U(d);
+    const now = u ? E.usdToIqd(d.remN, r1) : toUsd(d.remN, r1), then = u ? E.usdToIqd(d.remN, r0) : toUsd(d.remN, r0), df = now - then, f = u ? money : L.fmtUsd;
+    return h('div', { class: 'eqv' }, '≈ ' + f(now) + ' بسعرك المعتمد اليوم' + (df ? ' · ' + (df > 0 ? '▲ +' : '▼ −') + f(Math.abs(df)).replace('-', '') + ' عن يوم الدين' : '')); };
+  const U = d => d.cur === 'USD', amt = (d, n) => U(d) ? L.fmtUsd(n) : money(n), hasUsd = usdOpts().length > 0, allOpts = () => [...iqOpts(), ...usdOpts()];
   const isU = id => !!(S.acc[id] && S.acc[id].cur === 'USD'), rateTxt = d => { if (!S.x.rates.length) return '⚠ أدخل سعر الصرف أولاً («نبض السوق» ← «أسعارك المعتمدة»)'; const r = L.rateAt(S, E.okDate(d) ? d : L.today()); return 'بسعرك المعتمد: 100$ = ' + L.fmtRate(r) + ' د.ع'; };
   const rateNote = (curOf, dateK = 'date', acctK = 'acct') => ({ k: 'rnote', l: '', t: 'text', show: v => curOf(v) !== (isU(v[acctK]) ? 'USD' : 'IQD'), dyn: (c, v) => { c.readOnly = true; c.tabIndex = -1; c.value = 'يُحوَّل ' + rateTxt(v[dateK]); } });
-  const list = sect('الديون', D.length ? D.map(d => h('div', { class: 'tx', 'data-debt': d.id }, row((d.dir === 'lent' ? 'لي عند ' : 'عليّ لـ ') + d.person + (U(d) ? ' ($)' : ''), d.settled ? 'مسدّد' : amt(d, d.remN, d.remaining), d.overdue ? 'bad' : ''),
+  const list = sect('الديون', D.length ? D.map(d => h('div', { class: 'tx', 'data-debt': d.id }, row((d.dir === 'lent' ? 'لي عند ' : 'عليّ لـ ') + d.person + (U(d) ? ' ($)' : ''), d.settled ? 'مسدّد' : amt(d, d.remN), d.overdue ? 'bad' : ''), d.settled ? null : eqLine(d),
     h('div', { class: 'mut' }, (U(d) ? `الأصل ${L.fmtUsd(d.amtN)} · المسدّد ${L.fmtUsd(d.paidN)}` : `الأصل ${L.fmt(d.amount)} · المسدّد ${L.fmt(d.paid)}`) + (d.due ? ' · الاستحقاق ' + d.due : '') + (d.overdue ? ' (متأخر)' : '')),
     d.settled ? null : btn('سداد', () => go('more', 'debts', { id: d.id }), 'mini'))) : emptyState('🤝', 'لا ديون مسجّلة', 'سجّل ما أقرضته أو اقترضته من الأسفل، فيذكّرك التطبيق بالمتبقي وموعده.'));
-  const repay = cur && !cur.settled ? sect('سداد: ' + cur.person, h('p', { class: 'mut' }, 'المتبقي ' + amt(cur, cur.remN, cur.remaining)),
+  const repay = cur && !cur.settled ? sect('سداد: ' + cur.person, h('p', { class: 'mut' }, 'المتبقي ' + amt(cur, cur.remN)), eqLine(cur),
     buildForm([dt(), { k: 'amount', l: 'المبلغ' + (U(cur) ? ' (دولار)' : ' (دينار)'), t: 'num', v: U(cur) ? String(cur.remN / 100) : String(cur.remaining), req: true },
       { k: 'acct', l: cur.dir === 'lent' ? 'يدخل إلى' : 'يُدفع من', t: 'select', opts: allOpts() }, rateNote(() => cur.cur),
       { k: 'fee', l: 'فائدة/رسوم إضافية (اختياري، بعملة الحساب)', t: 'num', show: () => cur.dir === 'borrowed' }],
       v => { const fee = v.fee && v.fee.trim() ? L.parseAmount(v.fee, isU(v.acct) ? 2 : 0) : 0; return act(() => L.debtRepay(S, { id: cur.id, date: v.date, amount: L.parseAmount(v.amount, U(cur) ? 2 : 0), acct: v.acct, fee }), 'سُجّل السداد').then(() => go('more', 'debts')); }, 'سجّل السداد')) : null;
-  const add = sect('دين جديد', h('p', { class: 'mut' }, 'بالدينار أو بالدولار، من أي حساب أو إليه. إن اختلفت عملة الحساب عن عملة الدين يُحوَّل بسعرك المعتمد يوم العملية. المتبقي يظهر بعملة الدين ومقابله بالدينار.'),
+  const add = sect('دين جديد', h('p', { class: 'mut' }, 'بالدينار أو بالدولار، من أي حساب أو إليه. إن اختلفت عملة الحساب عن عملة الدين يُحوَّل بسعرك المعتمد يوم العملية. الدين يبقى بعملته وبمبلغه حتى يُسدَّد، وتحته مقابله بالعملة الأخرى بسعرك المعتمد اليوم.'),
     buildForm([dt(), { k: 'dir', l: 'النوع', t: 'select', opts: [['lent', 'أقرضتُ شخصاً'], ['borrowed', 'اقترضتُ من شخص']] }, { k: 'person', l: 'الشخص', t: 'text', req: true },
       { k: 'cur', l: 'عملة الدين', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار']] }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, dyn: (c, v) => { c.parentNode.firstChild.textContent = v.cur === 'USD' ? 'المبلغ (دولار)' : 'المبلغ (دينار)'; } },
       { k: 'acct', l: 'الحساب', t: 'select', opts: allOpts(), dyn: (c, v) => { c.parentNode.firstChild.textContent = v.dir === 'lent' ? 'يُدفع من' : 'يدخل إلى'; } }, rateNote(v => v.cur),

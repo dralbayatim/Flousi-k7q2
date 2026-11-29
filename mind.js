@@ -84,7 +84,7 @@ const FM = (() => {
     }
     if (t === 'gold' || t === 'silver') {
       const grams = Number(inp.grams) || 0, karat = t === 'gold' ? Number(inp.karat) || 21 : null;
-      const oz = t === 'silver' && Number.isSafeInteger(inp.oz) && inp.oz > 0 ? inp.oz : 0; // f1-v4.16 (C): سعر الأونصة الذي أدخلته (سنت)
+      const oz = (t === 'silver' || t === 'gold') && Number.isSafeInteger(inp.oz) && inp.oz > 0 ? inp.oz : 0; // f1-v4.16 (C): سعر الأونصة الذي أدخلته (سنت)
       const m = oz ? { value: oz / 100, live: 'current' } : mkt ? FN.ind(t === 'gold' ? 'xau_usd' : 'xag_usd') : null;
       let p = mkt ? (FN.ref ? FN.ref() : FN.ind('usd_iqd_parallel')) : null; if (oz && (!p || p.live === 'unavailable') && S.x.rates.length) p = { value: S.rate / 100, live: 'approved' };
       if (grams > 0 && m && p && m.live === 'current' && p.live !== 'unavailable') {

@@ -22,10 +22,14 @@ try {
   let s1 = await ev(u => ({ s: E.snap(S), u: E.bal(S, u) }), A.usd);
   eq(s1.u - s0.u, 30000, 'دخل 300$ حساب الدولار'); eq(s1.s.nw, s0.s.nw, 'صافي الثروة لا يتغير بالاقتراض'); eq(s1.s.liab - s0.s.liab, D.remaining, 'الالتزامات +المقابل');
   ok(await ev(() => E.identity(E.snap(S))), 'الهوية الدفترية');
-  const t = await txt(); ok(t.includes('عليّ لـ سامر ($)') && t.includes('$300.00 ≈'), 'العرض بالدولار ومقابله', t.slice(0, 400));
+  const t = await txt(); ok(t.includes('عليّ لـ سامر ($)') && t.includes('$300.00'), 'الدين بعملته', t.slice(0, 400));
+  const eqv = () => ev(id => { const e = document.querySelector('[data-debt="' + id + '"] .eqv'); return e ? e.textContent : null; }, D.id);
+  let q = await eqv(); ok(q && q.includes('≈') && q.includes('بسعرك المعتمد اليوم') && !q.includes('عن يوم الدين'), 'سطر المقابل بالدينار تحته', q);
   // ---- تغيّر سعر الصرف: الدين بالدولار بسعر اليوم، وصافي الثروة متوازن (الأصل والالتزام بالدولار نفسه) ----
   await ev(() => act(() => L.setRate(S, L.today(), 16000000))); let s2 = await ev(() => E.snap(S));
-  D = await ev(() => L.debts(S).find(d => d.person === 'سامر')); eq(D.remaining, 480000, 'المتبقي بالدينار بسعر 1600');
+  D = await ev(() => L.debts(S).find(d => d.person === 'سامر')); eq(D.remaining, 480000, 'المتبقي بالدينار بسعر 1600'); eq(D.remN, 30000, 'الدين نفسه لا يتغير: 300$');
+  await ev(() => go('more', 'debts')); await W(300); q = await eqv(); ok(q && q.includes('480,000') && q.includes('▲') && q.includes('عن يوم الدين'), 'السطر يبيّن الزيادة عن يوم الدين', q);
+  ok(await ev(id => document.querySelector('[data-debt="' + id + '"] .r').textContent.includes('$300.00'), D.id), 'الرقم الأساسي باقٍ $300.00');
   ok(await ev(() => E.identity(E.snap(S))), 'الهوية بعد تغيّر السعر');
   // ---- سداد جزئي 120$ من الواجهة ----
   await ev(id => go('more', 'debts', { id }), D.id); await W(300);
@@ -82,6 +86,8 @@ try {
   // ---- دين بالدينار كما كان ----
   const iq = await ev(async c => { let id; await act(() => { id = L.debtNew(S, { date: L.today(), dir: 'lent', person: 'قديم', amount: 50000, acct: c }); }); return L.debts(S).find(d => d.id === id); }, A.c);
   ok(iq.cur === 'IQD' && iq.remaining === 50000 && iq.remN === 50000, 'الدين بالدينار كما هو', iq);
+  await ev(() => go('more', 'debts')); await W(300);
+  const qi = await ev(id => { const e = document.querySelector('[data-debt="' + id + '"] .eqv'); return e ? e.textContent : null; }, iq.id); ok(qi && qi.includes('≈ $') && qi.includes('بسعرك المعتمد اليوم'), 'دين بالدينار: تحته مقابله بالدولار', qi);
   await ev(() => go('more', 'debts')); await W(300); ok((await txt()).includes('لي عند قديم'), 'يظهر في القائمة');
 } catch (e) { ok(false, 'CRASH ' + e.message.slice(0, 200)); }
 ok(!errs.length, 'no JS errors', errs.slice(0, 3));
