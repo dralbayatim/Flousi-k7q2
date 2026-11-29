@@ -435,3 +435,5 @@
 {"n":435,"id":"xau_usd","v":3668.5,"t":"2026-11-29T14:48:58.000Z","at":"2026-11-29T14:49:14.128Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":436,"id":"xag_usd","v":43.7,"t":"2026-11-29T14:48:57.000Z","at":"2026-11-29T14:49:14.128Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":437,"id":"usd_iqd_parallel","v":166350,"t":"2026-11-29T13:53:46.000Z","at":"2026-11-29T14:49:14.128Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/ar/Economy/US-dollar-rises-against-Iraqi-dinar-in-Baghdad-Erbil-3","kind":"obs"}
+{"n":438,"id":"xau_usd","v":3668.5,"t":"2026-11-29T15:43:58.000Z","at":"2026-11-29T15:44:02.136Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":439,"id":"xag_usd","v":43.7,"t":"2026-11-29T15:43:57.000Z","at":"2026-11-29T15:44:02.136Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
