@@ -1,6 +1,6 @@
 'use strict';
 // فلوسي — الأسهم (f1-v4.5، البندان 12 و13). اختيارية. لا تغيّر معادلات المحرك المعتمدة:
-// • كل سهم حساب أصل غير سائل (type: 'stock') تكلفته بالدينار في الدفتر.
+// • كل سهم حساب أصل ليس سيولة (type: 'stock') تكلفته بالدينار في الدفتر.
 // • الشراء تحويل من حساب دفع إلى السهم (ليس مصروفاً). البيع: التكلفة تخرج بالمتوسط المرجّح، والفرق ربح/خسارة محققة في حساب 'pnls' (نوع pnlm).
 // • القيمة السوقية = العدد × سعر اليوم اليدوي (× سعر الصرف للسهم الدولاري)، تُكتب في سلسلة التقييم اليدوي S.x.vals نفسها المعتمدة للعقار،
 //   فتظهر في صافي الثروة السوقي والفرق «غير محقق»، وتبقى الأشهر السابقة صحيحة لأن السلسلة تُعاد بناؤها كاملة من العمليات والأسعار.
@@ -27,7 +27,7 @@ const FSK = (() => {
   const okPrice = p => { if (!Number.isSafeInteger(p) || p <= 0) throw new Error('السعر يجب أن يكون موجباً'); return p; };
   const okDate = (S, id, d) => { if (!E.okDate(d)) throw new Error('تاريخ غير صالح'); if (S.x.openDate && d < S.x.openDate) throw new Error('التاريخ قبل بدء التسجيل (' + S.x.openDate + ')');
     const lo = lastOp(S, id); if (lo && d < lo) throw new Error('آخر عملية على هذا السهم بتاريخ ' + lo + '. سجّل بتاريخ مساوٍ أو بعده حتى يبقى متوسط التكلفة صحيحاً.'); };
-  const payAcc = (S, id) => { const a = S.acc[id]; if (!a || a.kind !== 'asset' || a.metal || a.type === 'stock' || !a.liquid) throw new Error('اختر حساباً سائلاً (نقد، فيزا، دولار...)'); return a; };
+  const payAcc = (S, id) => { const a = S.acc[id]; if (!a || a.kind !== 'asset' || a.metal || a.type === 'stock' || !a.liquid) throw new Error('اختر حساب سيولة (نقد، فيزا، دولار...)'); return a; };
   const needRate = (S, st) => { if (st.cur === 'USD' && !S.x.rates.length) throw new Error('أدخل سعر صرف الدولار أولاً («نبض السوق» ← «أسعارك المعتمدة»)'); };
   function setPrice(S, id, d, p) { const st = get(S, id); if (!E.okDate(d)) throw new Error('تاريخ غير صالح'); okPrice(p);
     st.prices = st.prices.filter(x => x.d !== d).concat([{ d, p }]).sort((a, b) => a.d < b.d ? -1 : 1); regen(S, id); }

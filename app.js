@@ -4,12 +4,16 @@ const $ = s => document.querySelector(s);
 const h = (t, a, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a || {})) { if (n === 'class') e.className = v; else if (n.startsWith('on')) e[n] = v; else if (v !== false && v != null) e.setAttribute(n, v === true ? '' : v); }
   k.flat(9).forEach(c => { if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(c)); }); return e; };
 // إن نقص ملف أو تلف فلا يتوقف هذا الملف هنا؛ الإقلاع في الأسفل يكشف ذلك ويعرض شاشة خطأ بدل «…»
-const L = (() => { try { return FL; } catch (e) { return null; } })(), E = (() => { try { return FE; } catch (e) { return null; } })(), VER = 'f1-v4.15'; // ارفع VER مع V في sw.js عند كل إصدار
+const L = (() => { try { return FL; } catch (e) { return null; } })(), E = (() => { try { return FE; } catch (e) { return null; } })(), VER = 'f1-v4.16'; // ارفع VER مع V في sw.js عند كل إصدار
+// سجل الإصدارات المنشورة (يظهر في ⚙ ← الإصدار). أضف السطر السابق أعلى القائمة عند كل إصدار
+const VERS = [['f1-v4.16', '23/11/2026', 'خزنة أموالي، نبض السوق برقم واحد، لوحة اعتماد الأسعار، الفئات والتصفير، ادفع لنفسك أولاً، ثيم الدينار'], ['f1-v4.15', '22/11/2026', 'إصلاحات المراجعة الشاملة'], ['f1-v4.14', '22/11/2026', 'إعادة الهيكلة: 5 تبويبات، المحفظة والصندوق الذهبي، يهمّك الآن، خط ثروتك، الشروح'], ['f1-v4.12', '21/11/2026', 'أرشيف السوق ومحرك الاكتشافات'], ['f1-v4.11', '21/11/2026', 'النقاط الـ41 ونبض السوق الجديد'], ['f1-v4.3', '21/11/2026', 'خمسة ثيمات نهاري وليلي'], ['f1-v4.1', '21/11/2026', 'الإصدار المستقر الأول'], ['f1-v3', '20/11/2026', 'نبض السوق وتحليلاتي والمستشار'], ['f1-v1', '19/11/2026', 'الإصدار الأول الكامل']];
 let S, BE, view = { tab: 'home', sub: null, p: {} }, sessionDismiss = false, integ = [], persist = null; // persist: نتيجة طلب التخزين الدائم (8.1): true مثبّت، false مرفوض، 'na' غير مدعوم، null لم يُعرف بعد // integ: نتيجة فحوصات السلامة (4.4) عند الفتح
 const money = n => L.fmt(n) + ' د.ع';
 const toast = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = bad ? 'bad on' : 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, bad ? 5000 : Math.max(2200, m.length * 70)); };
 const goFrom = (tab, sub) => go(tab, sub, { from: [view.tab, view.sub, view.p] }); // f1-v4.15: الرجوع إلى الصفحة التي فُتحت منها
-const go = (tab, sub, p) => { view = { tab, sub: sub || null, p: p || {} }; render(); window.scrollTo(0, 0); };
+// f1-v4.16: يُحفظ موضع التمرير لكل صفحة، ويُستعاد عند الرجوع (زر «رجوع» أو السحب من الحافة) بدل العودة إلى أعلاها
+const SCRY = {}, vkey = v => v.tab + '/' + (v.sub || ''); let BACKNAV = false;
+const go = (tab, sub, p) => { SCRY[vkey(view)] = window.scrollY; const back = BACKNAV; BACKNAV = false; view = { tab, sub: sub || null, p: p || {} }; render(); window.scrollTo(0, back ? (SCRY[vkey(view)] || 0) : 0); };
 // البند 9.2: لا عملية بتاريخ في المستقبل. يوم واحد سماحاً لفروق التوقيت. يُفحص داخل المعاملة فيُلغى كل شيء إن فشل
 const futureLim = () => L.iso(new Date(Date.now() + 864e5));
 function noFuture(n, g) { const lim = futureLim(), bad = [...S.tx.slice(n).map(t => t.date), ...S.goals.slice(g).map(x => x.date).filter(Boolean), ...S.x.rates.map(r => r.d), ...S.x.prices.map(r => r.d), ...(S.x.vals || []).map(r => r.d)].find(d => d > lim);
@@ -32,7 +36,9 @@ const ICO = { home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', salary: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', tag: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>', food: '<path d="M6 3v8a2 2 0 0 0 2 2v8M10 3v6M16 3c-2 2-2 6 0 8v10"/>', car: '<path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 19v-3M17 19v-3"/>', bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', down: '<path d="M12 4v14M6 12l6 6 6-6"/>' };
 const ico = n => { const s = h('span', { class: 'ic', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24">' + (ICO[n] || ICO.tag) + '</svg>'; return s; };
 const catIco = l => ico(/راتب|دخل/.test(l) ? 'down' : /تحويل|مطابقة/.test(l) ? 'ops' : /طعام|مطعم|مواد|غذاء/.test(l) ? 'food' : /سيارة|وقود|نقل|مواصلات/.test(l) ? 'car' : /فواتير|اتصالات|كهرباء|إنترنت/.test(l) ? 'bolt' : 'tag');
-const backBtn = f => { const b = h('button', { class: 'back', type: 'button', 'aria-label': 'رجوع', onclick: f }); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; b.append(h('span', {}, 'رجوع')); return b; };
+// f1-v4.16: زر الإعدادات الكبير بعنوانه، في ترويسة كل بوابة رئيسية
+const gearBtn = () => h('button', { class: 'gear', 'aria-label': 'الإعدادات والأدوات', onclick: () => go('more') }, h('span', { class: 'gi', 'aria-hidden': 'true' }, '⚙'), h('small', {}, 'الإعدادات'));
+const backBtn = f => { const b = h('button', { class: 'back', type: 'button', 'aria-label': 'رجوع', onclick: () => { BACKNAV = true; try { f(); } finally { BACKNAV = false; } } }); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; b.append(h('span', {}, 'رجوع')); return b; };
 const btn = (t, f, cls) => h('button', { class: cls || '', onclick: f }, t);
 // ===== f1-v3.2: شرح المصطلحات (ⓘ)، النسخ بضغطة، واعتماد سعر نبض السوق =====
 // GLOSS: شرح مختصر لكل مصطلح. لإضافة مصطلح جديد: أضفه هنا ثم استعمل ti('العنوان', 'المفتاح')
@@ -41,8 +47,8 @@ const GLOSS = {
   'الفجوة بين الرسمي والموازي': 'كم يزيد سعر الدولار في السوق عن السعر الرسمي للبنك المركزي. اتساعها يعني ضغطاً على الدينار.',
   'تفكيك الحركة': 'سعر المثقال بالدينار = الأونصة العالمية × سعر الدولار. لذلك تغيّره يساوي تغيّر الأونصة زائد تغيّر الدولار، فتعرف أيهما حرّكه.',
   'الذاكرة': 'أحداث مؤرخة (قرارات الدينار والفائدة الأمريكية) وما فعله سعر الذهب بعد 30 و90 يوماً منها، محسوباً من البيانات التاريخية.',
-  'المتاح للصرف': 'المال السائل عندك (نقد وبنك وفيزا) بعد طرح ما خصّصته للأهداف. هذا ما تستطيع صرفه دون أن تمس أهدافك.',
-  'السائل': 'مجموع ما يمكنك استعماله فوراً: النقد والحسابات المصرفية والفيزا والدولار بقيمته بالدينار. لا يشمل الذهب والعقار.',
+  'المتاح للصرف': 'السيولة عندك (نقد وبنك وفيزا) بعد طرح ما خصّصته للأهداف. هذا ما تستطيع صرفه دون أن تمس أهدافك.',
+  'السيولة': 'مجموع ما يمكنك استعماله فوراً: النقد والحسابات المصرفية والفيزا والدولار بقيمته بالدينار. لا يشمل الذهب والعقار.',
   'صافي الثروة': 'كل ما تملكه (نقد، دولار، ذهب، فضة، عقار...) ناقص ما عليك من التزامات وديون. يرتفع بالادخار وبارتفاع قيمة أصولك.',
   'غير محقق': 'ربح أو خسارة على الورق بسبب تغيّر الأسعار، ولا يصبح حقيقياً إلا عند البيع.',
   'محقق': 'ربح أو خسارة صار فعلياً لأنك بعت أو صرفت فعلاً بسعر مختلف عن سعر الشراء.',
@@ -73,8 +79,28 @@ const GLOSS = {
   'خصوصية الاستشارات': 'خيار مستقل عن إخفاء الثروة: يخفي بطاقات المستشار كلها أو يظهرها.'
 };
 const ti = (label, key) => { const k = key || label; return GLOSS[k] ? h('span', { class: 'ti' }, label, h('button', { class: 'ib', type: 'button', 'aria-label': 'شرح: ' + k, onclick: e => { e.stopPropagation(); showTip(k); } }, 'ⓘ')) : label; };
-function showTip(k) { let t = $('#tipbox'); if (!t) { t = h('div', { id: 'tipbox', role: 'dialog' }); t.onclick = () => { t.hidden = true; }; document.body.append(t); }
-  t.replaceChildren(h('b', {}, k), h('p', {}, GLOSS[k]), h('small', {}, 'اضغط للإغلاق')); t.hidden = false; }
+// f1-v4.16: لوحة شرح واحدة لكل الشروح الصغيرة (ⓘ، شارات نوع الرقم، NEW): في وسط الشاشة، ✕ كبيرة أعلاها، و«افتح التعليمات».
+// لمسة خارجها تغلقها ولا تصل إلى ما تحتها. onShown يُستدعى عند القراءة (لتخفيت علامة ⓘ)
+let tipOff = null;
+// f1-v4.16: «شيء واحد في كل مرة»: فتح لوحة يُغلق أي لوحة أخرى مفتوحة (الوسطية أو الشرح)، فلا تتكدس لوحتان
+function closeLayers(exceptId) { document.querySelectorAll('.cpanel').forEach(p => { if (p.id !== exceptId && p._close) p._close('replaced'); else if (p.id !== exceptId) p.remove(); }); const t = document.getElementById('tipbox'); if (t && !t.hidden && exceptId !== 'tipbox') { t.hidden = true; if (tipOff) { tipOff(); tipOff = null; } } }
+function tipPanel(title, parts, q) { closeLayers('tipbox'); let t = $('#tipbox'); if (!t) { t = h('div', { id: 'tipbox', role: 'dialog', 'aria-modal': 'true' }); document.body.append(t); }
+  const close = () => { t.hidden = true; if (tipOff) { tipOff(); tipOff = null; } };
+  t.replaceChildren(h('button', { type: 'button', class: 'tipx', 'aria-label': 'إغلاق', onclick: close }, '✕'), h('b', {}, title), ...parts.filter(Boolean).map(x => typeof x === 'string' ? h('p', {}, x) : x),
+    q === false ? null : h('button', { type: 'button', class: 'alt tiphelp', onclick: () => { close(); go('more', 'help', { q: q || title, from: [view.tab, view.sub, Object.assign({}, view.p)] }); } }, '📖 افتح التعليمات'));
+  t.hidden = false; if (tipOff) tipOff();
+  const out = e => { if (t.hidden) return; if (t.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click') close(); };
+  setTimeout(() => { document.addEventListener('pointerdown', out, true); document.addEventListener('click', out, true); }, 0);
+  tipOff = () => { document.removeEventListener('pointerdown', out, true); document.removeEventListener('click', out, true); }; return t; }
+function showTip(k) { tipPanel(k, [GLOSS[k]]); }
+// لوحة وسطية عامة (ما الجديد، توزيع الأهداف، الرصيد لا يكفي): ✕ أعلى الوسط، ولمسة خارجها = onClose (ما لم يُطلب غير ذلك)
+function cPanel(id, kids, onClose, opt = {}) { const old = document.getElementById(id); if (old) old.remove(); closeLayers(id); const t = h('div', { id, class: 'cpanel', role: 'dialog', 'aria-modal': 'true' });
+  let off = null; const close = (why) => { t.remove(); if (off) { off(); off = null; } if (onClose) onClose(why); };
+  t.append(h('button', { type: 'button', class: 'tipx', 'aria-label': 'إغلاق', onclick: () => close('x') }, '✕'), ...kids.filter(Boolean)); document.body.append(t);
+  const out = e => { if (!t.isConnected || t.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click' && !opt.sticky) close('out'); };
+  setTimeout(() => { document.addEventListener('pointerdown', out, true); document.addEventListener('click', out, true); }, 0);
+  off = () => { document.removeEventListener('pointerdown', out, true); document.removeEventListener('click', out, true); }; t._close = close; return t; }
+const cPanelOpen = () => !!document.querySelector('.cpanel') || ($('#tipbox') && !$('#tipbox').hidden) || !!document.getElementById('coach');
 async function copyText(t, ok) { try { await navigator.clipboard.writeText(t); toast(ok || 'نُسخ'); return true; } catch (e) { toast('تعذّر النسخ التلقائي: اضغط على النص مطولاً وانسخه', true); return false; } }
 // اعتماد سعر نبض السوق: يعرض السعر ووقته ومصدره أولاً، ولا يُحفظ شيء إلا بعد تأكيدك. لا يتغير السعر المحفوظ تلقائياً أبداً
 function nabdRateBtn(apply, okLabel) { const box = h('div', { class: 'nrate pub' });

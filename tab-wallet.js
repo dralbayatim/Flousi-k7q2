@@ -26,21 +26,15 @@ function goldSummary() { const held = L.pieces(S).filter(p => p.held), by = {};
   const theo = held.reduce((t, p) => t + p.theo, 0), cost = held.reduce((t, p) => t + p.cost, 0);
   let mn = null; try { mn = FM.metalsNow(S); } catch (e) {}
   return { held, by, theo, cost, unreal: theo - cost, now: mn ? Math.round(mn.gold + mn.silver) : null }; }
-function goldCard() { const g = goldSummary();
-  return h('button', { type: 'button', class: 'wgold', 'data-gold': '1', onclick: () => go('accts', 'gold') },
-    h('div', { class: 'r' }, h('span', { class: 'wn' }, '🪙 الصندوق الذهبي'), g.held.length ? h('small', {}, g.held.length + ' قطعة') : null),
-    g.held.length ? [h('b', {}, money(g.now != null ? g.now : g.theo)), h('small', {}, Object.entries(g.by).map(([k, mg]) => k + ': ' + gramsOf(mg)).join(' · ')),
-      h('small', {}, g.now != null ? 'بسعر السوق الآن · التكلفة ' + L.fmt(g.cost) : 'بالأسعار المعتمدة · التكلفة ' + L.fmt(g.cost))]
-      : h('small', {}, 'أضف ذهبك وفضتك: كل قطعة بوزنها وعيارها وسعر شرائها.')); }
 function stocksCard() { const X = FSK.view(S).filter(x => !x.hidden && x.qty > 0), m = X.reduce((t, x) => t + x.mkt, 0), u = X.reduce((t, x) => t + x.unreal, 0);
   return h('button', { type: 'button', class: 'wcard', 'data-stocks': '1', onclick: () => go('accts', 'stocks') }, h('span', { class: 'wn' }, '📈 أسهم'), h('b', {}, X.length ? L.fmt(m) : '—'), h('small', {}, X.length ? 'غير محقق ' + sgn(u) : 'أضف سهماً')); }
 // المربعات: تظهر عند وجود ما يخصّها فقط، ويبقى كل قسم متاحاً دائماً من «+ إضافة»
-function wTiles() { const T = [];
+function wTiles(noGoals) { const T = [];
   if (fOn('debts')) { const D = L.debts(S).filter(d => !d.settled); if (D.length) { const lent = D.filter(d => d.dir === 'lent').reduce((t, d) => t + d.remaining, 0), bor = D.filter(d => d.dir !== 'lent').reduce((t, d) => t + d.remaining, 0);
     T.push(['debts', 'الديون', 'لك ' + L.fmt(lent) + ' · عليك ' + L.fmt(bor) + (D.some(d => d.overdue) ? ' · متأخر' : '')]); } }
   if (fOn('jams')) { const J = S.x.jams.map(j => L.jamState(S, j)).filter(j => !j.done); if (J.length) T.push(['jams', 'الجمعيات', J.length + ' جمعية' + (J[0].next ? ' · القسط ' + J[0].next : '')]); }
   if (fOn('recurring') && S.x.recur.length) { const D = L.recurDue(S); T.push(['recurring', 'المتكررات والراتب', D.length ? D.length + ' مستحق الآن' : S.x.recur.length + ' بند']); }
-  if (fOn('goals')) { const G = L.goalView(S); if (G.length) T.push(['goals', 'الأهداف', G[0].name + ' ' + G[0].pct + '%' + (G.length > 1 ? ' · +' + (G.length - 1) : '')]); }
+  if (fOn('goals') && !noGoals) { const G = L.goalView(S); if (G.length) T.push(['goals', 'الأهداف', G[0].name + ' ' + G[0].pct + '%' + (G.length > 1 ? ' · +' + (G.length - 1) : '')]); }
   return T.length ? h('div', { class: 'wsec' }, h('h2', {}, 'يحتاج متابعتك'), h('div', { class: 'wtiles' }, T.map(([k, t, l]) => h('button', { type: 'button', class: 'wtile', 'data-tile': k, onclick: () => go('more', k) }, h('b', {}, t), h('small', {}, l))))) : null; }
 function wAdd() { const f = buildForm([{ k: 'name', l: 'اسم الحساب', t: 'text', req: true }, { k: 'type', l: 'النوع', t: 'select', opts: typeOpts() }, { k: 'cur', l: 'العملة', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار']] }],
     v => act(() => L.addAccount(S, v), 'أُضيف الحساب'), 'أضف حساباً');
@@ -48,14 +42,39 @@ function wAdd() { const f = buildForm([{ k: 'name', l: 'اسم الحساب', t:
     fOn('debts') ? ['دين', () => go('more', 'debts')] : null, fOn('jams') ? ['جمعية', () => go('more', 'jams')] : null, fOn('recurring') ? ['بند متكرر أو الراتب', () => go('more', 'recurring')] : null, fOn('goals') ? ['هدف', () => go('more', 'goals')] : null].filter(Boolean);
   return sect('', fold('+ إضافة', !!view.p.add, h('div', { class: 'quick' }, items.filter(x => x[1]).map(([t, fn]) => btn(t, fn, 'alt mini'))),
     h('h2', {}, 'حساب جديد'), h('p', { class: 'mut' }, 'يبدأ الحساب بصفر. للمال الموجود سلفاً استعمل الرصيد الافتتاحي عند البدء، أو سجّل تحويلاً/دخلاً.'), f)); }
+// f1-v4.16: «أموالي» بشكل الخزنة: صافي الثروة كما هو، دائرة توزيع ثروتك، ثم أربع خزائن تُفتح بالضغط، ثم الأهداف و«ادفع لنفسك أولاً»، وزر «+» للإضافة. عرض فقط
+const VOPEN = new Set(['liq']);
+function wRing(parts) { const tot = parts.reduce((t, p) => t + Math.max(0, p[1]), 0) || 1, R = 50, C = 2 * Math.PI * R; let off = 0;
+  const arcs = parts.filter(p => p[1] > 0).map(p => { const l = p[1] / tot * C, el = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p[2]}" stroke-width="15" stroke-dasharray="${l.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 70 70)"/>`; off += l; return el; }).join('');
+  const s = h('div', { class: 'vring', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="66" fill="none" stroke="var(--acc)" stroke-opacity=".55" stroke-width="1.4"/><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--line)" stroke-width="15"/>${arcs}</svg>`; return s; }
+const vColors = { liq: '#3fbf86', gold: '#d9b65a', oth: '#6f9fd8', lia: '#e0706a' };
+function vault(k, ic, title, sub, amount, cls, body, tap) { const open = VOPEN.has(k);
+  return h('div', { class: 'vault' + (open ? ' open' : ''), style: '--vc:' + vColors[k], 'data-vault': k },
+    h('button', { type: 'button', class: 'vhead', 'aria-expanded': open ? 'true' : 'false', onclick: tap || (() => { open ? VOPEN.delete(k) : VOPEN.add(k); render(); }) },
+      h('span', { class: 'vic' }, ic), h('span', { class: 'vt' }, h('b', {}, title), h('small', {}, sub)), h('b', { class: 'vm ' + (cls || '') }, amount), tap ? null : h('i', { class: 'vch' }, open ? '▴' : '▾')),
+    open && body ? h('div', { class: 'vbody noswipe' }, body) : null); }
 function walletMain() {
-  const A = wAccts(), V = wVals(), p = L.panel(S), ex = exclInfo();
+  const A = wAccts(), V = wVals(), p = L.panel(S), ex = exclInfo(), dm = p.dMonth;
   const liq = wSort(A.filter(a => a.kind === 'asset' && a.liquid)), oth = wSort(A.filter(a => a.kind === 'asset' && !a.liquid)), lia = wSort(A.filter(a => a.kind === 'liab'));
-  const own = [fOn('metals') && assetsOn() ? goldCard() : null, fOn('stocks') && assetsOn() && FSK.view(S).length ? stocksCard() : null, ...oth.map(a => wCard(a, V))].filter(Boolean);
-  return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'أموالي'), h('small', { class: 'mut' }, ti('صافي الثروة') , ' ', h('b', {}, money(p.nw - ex.amt)))),
-    wRow('المال السائل', liq.map(a => wCard(a, V))), own.length ? h('div', { class: 'wsec' }, h('h2', {}, 'ما تملكه'), h('div', { class: 'wown' }, own)) : null,
-    wRow('الالتزامات', lia.map(a => wCard(a, V))), wTiles(), wAdd(),
-    sect('', fold('⋯ إدارة', false, manageBlock(), openingFixBlock(), fold('الأرصدة وتفاصيل الثروة', false, nwBlock(), ...acctList().filter(Boolean))))); }
+  const val = a => V[a.id] ? V[a.id].value : a.iqd, sum = xs => xs.reduce((t, a) => t + (val(a) || 0), 0), g = fOn('metals') && assetsOn() ? goldSummary() : null, sk = fOn('stocks') && assetsOn() ? FSK.view(S).filter(x => !x.hidden && x.qty > 0) : [];
+  const liqT = sum(liq), goldT = g && g.held.length ? (g.now != null ? g.now : g.theo) : 0, skT = sk.reduce((t, x) => t + x.mkt, 0), othT = sum(oth) + skT, liaT = sum(lia), own = liqT + goldT + othT;
+  const hero = sect('', h('div', { class: 'vtop' }, h('div', {}, h('small', { class: 'hm' }, ti('صافي الثروة')), animNum(h('div', { class: 'big' }), p.nw - ex.amt, 'wnw', money),
+      dm ? h('small', { class: dm < 0 ? 'hbad' : 'hok' }, (dm > 0 ? '▲ +' : '▼ ') + L.fmt(dm) + ' هذا الشهر') : null, ex.names.length ? h('small', { class: 'hm' }, ' · دون: ' + ex.names.join('، ')) : null),
+    ), h('div', { class: 'vmid' }, h('div', { class: 'vrw' }, wRing([['liq', liqT, vColors.liq], ['gold', goldT, vColors.gold], ['oth', othT, vColors.oth], ['lia', liaT, vColors.lia]]), h('div', { class: 'vrc' }, h('small', {}, 'ما تملكه'), h('b', {}, L.fmt(own)))),
+      h('div', { class: 'vleg' }, [['liq', 'السيولة', liqT], ['gold', 'الذهب والفضة', goldT], ['oth', 'أصول أخرى', othT], ['lia', 'الالتزامات', -liaT]].filter(x => x[2]).map(([k, n, v]) => h('div', {}, h('i', { style: 'background:' + vColors[k] }), h('span', {}, n), h('b', {}, (own ? Math.round(Math.abs(v) / (own + liaT) * 100) : 0) + '%'))))),
+    fold('تفاصيل صافي الثروة', false, nwBlock())); hero.classList.add('hero', 'whero');
+  const cards = xs => xs.length ? h('div', { class: 'wrow' }, xs) : h('p', { class: 'mut' }, 'لا شيء هنا بعد.');
+  const vaults = [
+    vault('liq', '💧', 'السيولة', liq.length ? liq.slice(0, 3).map(a => a.name).join(' · ') + (liq.length > 3 ? ' …' : '') : 'نقد وبطاقات ودولار', money(liqT), '', cards(liq.map(a => wCard(a, V)))),
+    g ? vault('gold', '🪙', 'الصندوق الذهبي', g.held.length ? g.held.length + ' قطعة · ' + Object.entries(g.by).map(([k, mg]) => k + ' ' + gramsOf(mg)).join(' · ') : 'أضف ذهبك وفضتك', money(goldT), 'gold', null, () => go('accts', 'gold')) : null,
+    vault('oth', '🏠', 'أصول أخرى', [...oth.slice(0, 3).map(a => a.name), sk.length ? 'أسهم' : null].filter(Boolean).join(' · ') || 'عقار، سيارة، أسهم', money(othT), '', cards([sk.length ? stocksCard() : null, ...oth.map(a => wCard(a, V))].filter(Boolean))),
+    vault('lia', '⛓', 'الالتزامات', lia.length ? lia.slice(0, 3).map(a => a.name).join(' · ') : 'لا التزامات', liaT ? '−' + L.fmt(liaT) : '0', 'badc', cards(lia.map(a => wCard(a, V))))].filter(Boolean);
+  const duo = h('div', { class: 'vduo' }, fOn('goals') ? h('button', { type: 'button', class: 'wtile', onclick: () => go('more', 'goals') }, h('b', {}, '🎯 الأهداف'), h('small', {}, (G => G.length ? G[0].name + ' ' + G[0].pct + '%' : 'أنشئ هدفاً')(L.goalView(S)))) : null,
+    h('button', { type: 'button', class: 'wtile', 'data-pyf': '1', onclick: () => go('more', 'set', { s: 'pyf', from: 'accts' }) }, h('b', {}, '💰 ادفع لنفسك أولاً'), h('small', {}, pyfSummary())));
+  const showFix = S.x.openDate && (Date.parse(L.today()) - Date.parse(S.x.openDate)) / 864e5 <= 92; // تصحيح الرصيد الافتتاحي هنا في أول 3 أشهر فقط، ويبقى دائماً في الإعدادات
+  return h('div', { class: 'wvault' }, h('div', { class: 'hdr' }, h('h1', {}, 'أموالي')), hero, ...vaults, duo, wTiles(fOn('goals')), h('div', { id: 'wadd' }, wAdd()),
+    sect('', fold('⋯ إدارة', false, manageBlock(), showFix ? openingFixBlock() : null)),
+    h('button', { class: 'fab', 'aria-label': 'إضافة', onclick: () => { go('accts', null, { add: 1 }); setTimeout(() => { const e = $('#wadd'); if (e) e.scrollIntoView({ behavior: REDUCED() ? 'auto' : 'smooth', block: 'start' }); }, 30); } }, '+')); }
 // تفاصيل الحساب: أزراره الثلاثة، ملخص الشهر، آخر الحركات، المطابقة، والتقييم أو متوسط تكلفة الدولار
 function acctMoves(id, n = 12) { const raw = new Map(S.tx.map(t => [t.id, t]));
   return L.listTx(S).filter(t => postsOf(t.id).some(p => p.a === id)).slice(0, n).map(t => txRow(t, raw.get(t.id))); }
@@ -83,7 +102,7 @@ function valOne(id) { const v = L.valuations(S).find(x => x.id === id); if (!v) 
 let RECON = null; // { acct, counted }: «أتذكّرها الآن» — يبقى ظاهراً في المصروف حتى يتم
 const reconDo = (acct, counted, msg) => act(() => L.reconcile(S, { date: L.today(), acct, counted }), msg).then(r => { RECON = null; lsSet(RLATER, null); return r; });
 function reconPick() { const A = userAccts(a => a.kind === 'asset' && a.liquid && a.cur === 'IQD');
-  return h('div', {}, backBtn(() => go('home')), h('h1', {}, 'طابق الرصيد'), sect('أي حساب تعدّه؟', A.length ? A.map(a => h('button', { type: 'button', class: 'lnk srow', onclick: () => go('accts', 'recon', { id: a.id }) }, h('span', {}, a.name), h('b', { class: 'sv' }, money(E.bal(S, a.id))))) : h('p', { class: 'mut' }, 'لا حساب سائل بالدينار.')),
+  return h('div', {}, backBtn(() => go('home')), h('h1', {}, 'طابق الرصيد'), sect('أي حساب تعدّه؟', A.length ? A.map(a => h('button', { type: 'button', class: 'lnk srow', onclick: () => go('accts', 'recon', { id: a.id }) }, h('span', {}, a.name), h('b', { class: 'sv' }, money(E.bal(S, a.id))))) : h('p', { class: 'mut' }, 'لا حساب سيولة بالدينار.')),
     sect('', h('p', { class: 'mut' }, 'لعدّ كل حساباتك دفعة واحدة آخر الشهر:'), btn('المطابقة الشهرية', () => go('more', 'monthrecon'), 'alt mini'))); }
 function reconScreen(id) { if (!id) return reconPick(); const a = S.acc[id]; if (!a || a.cur !== 'IQD') return h('p', {}, 'المطابقة للحسابات بالدينار فقط.'); const bal = E.bal(S, id), st = view.p;
   const inp = h('input', { inputmode: 'numeric', placeholder: 'المسجّل: ' + L.fmt(bal), value: st.c != null ? L.fmt(st.c) : '' });

@@ -14,7 +14,12 @@ function numPad(st, usd, onChange) { const disp = h('div', { class: 'qamt', 'ari
 const dayOf = st => st.day === 'today' ? L.today() : st.day === 'yest' ? daysAgo(1) : (st.date || L.today());
 const daySeg = st => [h('label', { class: 'f' }, h('span', {}, 'التاريخ'), seg([['today', 'اليوم'], ['yest', 'أمس'], ['other', 'تاريخ آخر']], st.day, k => { st.day = k; render(); })),
   st.day === 'other' ? h('input', { type: 'date', max: L.today(), value: st.date || L.today(), onchange: e => { st.date = e.target.value; } }) : null];
-const acctChips = (A, cur, pick, attr) => h('div', { class: 'qcats noswipe' }, A.map(([id, n]) => h('button', { type: 'button', class: 'chipb' + (id === cur ? ' on' : ''), [attr]: id, onclick: () => pick(id) }, n)));
+const acctChips = (A, cur, pick, attr, bal) => h('div', { class: 'qcats noswipe' }, A.map(([id, n]) => h('button', { type: 'button', class: 'chipb' + (id === cur ? ' on' : '') + (bal ? ' chbal' : ''), [attr]: id, onclick: () => pick(id) }, n, bal ? h('small', { class: 'cbal' }, accBal(id)) : null)));
+// f1-v4.16 (شاشة التحويل): رصيد كل حساب تحت اسمه، ترتيب الحسابات حسب الاستعمال، وأزواج التحويل المتكررة
+const accBal = id => { try { const b = E.bal(S, id); return S.acc[id].cur === 'USD' ? L.fmtUsd(b) : L.fmt(b); } catch (e) { return ''; } };
+function trHist() { const lim = daysAgo(120), out = []; S.tx.forEach(t => { if (t.voided || t.reverses || !['transfer', 'convert'].includes(t.type) || t.date < lim) return; const ps = postsOf(t.id), f = ps.find(p => p.n < 0), to = ps.find(p => p.n > 0); if (f && to && f.a !== to.a) out.push([f.a, to.a, t.date, t.id]); }); return out; }
+function trSort(A, side) { const H = trHist(), n = {}; H.forEach(x => { const k = side === 'from' ? x[0] : x[1]; n[k] = (n[k] || 0) + 1; }); return A.map((a, i) => [a, n[a[0]] || 0, i]).sort((x, y) => y[1] - x[1] || x[2] - y[2]).map(x => x[0]); }
+function trPairs(A) { const ok = new Set(A.map(a => a[0])), c = {}; trHist().forEach(([f, t]) => { if (ok.has(f) && ok.has(t)) { const k = f + '>' + t; c[k] = (c[k] || 0) + 1; } }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k.split('>')); }
 const emptyAmt = s => !s || /^0*\.?0*$/.test(s);
 // ---- الدخل ----
 function incomePad() { const A = accOpts(); if (!A.length) return h('p', { class: 'mut' }, 'أنشئ حساباً أولاً من «أموالي».');
@@ -31,7 +36,7 @@ function incomePad() { const A = accOpts(); if (!A.length) return h('p', { class
       h('input', { placeholder: 'ملاحظة (اختياري)', value: QI.note, oninput: e => { QI.note = e.target.value; } }), btn('تم', done, 'prim'))); }
 // ---- التحويل: بطاقة «من» وبطاقة «إلى». إن اختلفت العملتان يظهر المبلغ المستلم محسوباً بالسعر المعتمد (قابل للتعديل) ----
 function transferPad() { const A = accOpts(); if (A.length < 2) return h('p', { class: 'mut' }, 'التحويل يحتاج حسابين. أضف حساباً من «أموالي» ← «+ إضافة».');
-  if (!QT.from || !A.some(a => a[0] === QT.from)) QT.from = A[0][0]; if (!QT.to || QT.to === QT.from || !A.some(a => a[0] === QT.to)) QT.to = A.find(a => a[0] !== QT.from)[0];
+  if (!QT.from || !A.some(a => a[0] === QT.from)) { const lst = trHist().filter(x => A.some(a => a[0] === x[0]) && A.some(a => a[0] === x[1])).sort((a, b) => a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : b[3] - a[3])[0]; if (lst) { QT.from = lst[0]; QT.to = lst[1]; } else QT.from = trSort(A, 'from')[0][0]; } if (!QT.to || QT.to === QT.from || !A.some(a => a[0] === QT.to)) QT.to = trSort(A, 'to').find(a => a[0] !== QT.from)[0];
   const F = S.acc[QT.from], Tt = S.acc[QT.to], diff = F.cur !== Tt.cur, bothUsd = F.cur === 'USD' && Tt.cur === 'USD', usd = () => F.cur === 'USD';
   const amt2 = h('input', { inputmode: 'decimal', value: QT.amt2, oninput: e => { QT.amt2 = e.target.value; QT.touched2 = true; } }), rateIn = h('input', { inputmode: 'decimal', value: QT.rate, oninput: e => { QT.rate = e.target.value; } });
   const auto = () => { if (!diff || QT.touched2 || !S.x.rates.length) return; let a; try { a = L.parseAmount(QT.amt || '0', usd() ? 2 : 0); } catch (e) { return; } if (!a) { amt2.value = ''; QT.amt2 = ''; return; }
@@ -41,12 +46,14 @@ function transferPad() { const A = accOpts(); if (A.length < 2) return h('p', { 
   const done = async () => { try { if (emptyAmt(QT.amt)) throw new Error('اكتب المبلغ'); if (QT.from === QT.to) throw new Error('اختر حسابين مختلفين');
       const amount = L.parseAmount(QT.amt, decOf(QT.from)), amount2 = diff ? L.parseAmount(QT.amt2, decOf(QT.to)) : 0, r = bothUsd ? L.parseAmount(QT.rate, 2) : null, d = dayOf(QT), f = QT.from, t = QT.to;
       if (diff && !(amount2 > 0)) throw new Error('اكتب المبلغ المستلم بعملة ' + S.acc[t].name);
+      const fb = E.bal(S, f); if (amount > fb && !confirm('المبلغ (' + amtStr(amount, S.acc[f].cur) + ') أكبر من رصيد «' + S.acc[f].name + '» (' + accBal(f) + '). هل تريد التسجيل رغم ذلك؟')) return;
       const id = await saveTx(() => L.transfer(S, { date: d, from: f, to: t, amount, amount2, r, note: QT.note.trim() }), 'تحويل ' + amtStr(amount, S.acc[f].cur) + ' · ' + S.acc[f].name + ' ← ' + S.acc[t].name);
       if (id) { Object.assign(QT, { amt: '', amt2: '', note: '', touched2: false, day: 'today' }); render(); } } catch (e) { toast(e.message || String(e), true); } };
   return h('div', { class: 'qx qt' }, sect('', P.disp, P.pad),
-    sect('', h('div', { class: 'tpair' }, h('div', { class: 'tend' }, h('small', {}, 'من'), h('b', {}, F.name)), h('button', { type: 'button', class: 'tswap', 'aria-label': 'بدّل الاتجاه', onclick: swap }, '⇄'), h('div', { class: 'tend' }, h('small', {}, 'إلى'), h('b', {}, Tt.name))),
-      h('label', { class: 'f' }, h('span', {}, 'من'), acctChips(A, QT.from, id => { QT.from = id; if (QT.to === id) QT.to = A.find(a => a[0] !== id)[0]; QT.amt = ''; QT.amt2 = ''; QT.touched2 = false; render(); }, 'data-from')),
-      h('label', { class: 'f' }, h('span', {}, 'إلى'), acctChips(A.filter(a => a[0] !== QT.from), QT.to, id => { QT.to = id; QT.amt2 = ''; QT.touched2 = false; render(); }, 'data-to')),
+    sect('', h('div', { class: 'tpair' }, h('div', { class: 'tend' }, h('small', {}, 'من'), h('b', {}, F.name)), h('button', { type: 'button', class: 'tswap', 'aria-label': 'بدّل الاتجاه', onclick: swap }, '⇅'), h('div', { class: 'tend' }, h('small', {}, 'إلى'), h('b', {}, Tt.name))),
+      (() => { const PR = trPairs(A); return PR.length ? h('div', { class: 'tpairs noswipe' }, h('small', { class: 'mut' }, 'تحويلاتك المعتادة'), PR.map(([f, t]) => h('button', { type: 'button', class: 'chipb' + (f === QT.from && t === QT.to ? ' on' : ''), 'data-pair': f + '>' + t, onclick: () => { QT.from = f; QT.to = t; QT.amt = ''; QT.amt2 = ''; QT.touched2 = false; render(); } }, S.acc[f].name + ' ← ' + S.acc[t].name))) : null; })(),
+      h('label', { class: 'f' }, h('span', {}, 'من'), acctChips(trSort(A, 'from'), QT.from, id => { QT.from = id; if (QT.to === id) QT.to = A.find(a => a[0] !== id)[0]; QT.amt = ''; QT.amt2 = ''; QT.touched2 = false; render(); }, 'data-from', 1)),
+      h('label', { class: 'f' }, h('span', {}, 'إلى'), acctChips(trSort(A, 'to').filter(a => a[0] !== QT.from), QT.to, id => { QT.to = id; QT.amt2 = ''; QT.touched2 = false; render(); }, 'data-to', 1)),
       diff ? h('label', { class: 'f' }, h('span', {}, 'المبلغ المستلم فعلاً بعملة «' + Tt.name + '»' + (S.x.rates.length ? ' (محسوب بالسعر المعتمد ويمكن تعديله)' : '')), amt2) : null,
       bothUsd ? h('label', { class: 'f' }, h('span', {}, 'سعر 100 دولار في ذلك اليوم'), rateIn) : null, ...daySeg(QT),
       h('input', { placeholder: 'ملاحظة (اختياري)', value: QT.note, oninput: e => { QT.note = e.target.value; } }), btn('تم', done, 'prim'),

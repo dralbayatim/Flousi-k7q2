@@ -98,7 +98,7 @@ const FM = (() => {
         extra.push(`معادنك تصبح ${r1(after)}% من أصولك، وهدفك ${mp}%.`); if (after > mp + 5) { bump('warn'); extra.push('تتجاوز نسبتك المستهدفة للمعادن.'); } }
     }
     if (t === 'estate' || t === 'asset') { const al = alloc(S); if (al.total) { const share = (amt / al.total) * 100; extra.push(`المبلغ يعادل ${r1(share)}% من أصولك الحالية.`); if (share > 50) { bump('warn'); extra.push('تركّز كبير في أصل واحد: تأكد أن السيولة الباقية تكفي للطوارئ.'); } }
-      extra.push('الأصل غير السائل لا يُباع بسرعة عند الطوارئ: لا تشترِه من مدخرات الطوارئ.'); }
+      extra.push('الأصل البعيد عن السيولة لا يُباع بسرعة عند الطوارئ: لا تشترِه من مدخرات الطوارئ.'); }
     const verdict = { ok: 'مناسب', warn: 'ممكن بحذر', red: 'غير مناسب الآن' }[lv];
     const head = lv === 'ok' ? (sal ? `القرار آمن ماليّاً: المبلغ ${Math.round(amt / sal.amount * 100)}% من راتبك ولا يمسّ أهدافك.` : 'لا مانع مالي ظاهر.') : notes.shift();
     return { lv, verdict, head, notes, extra, facts, from };

@@ -58,7 +58,8 @@ const FL = {};
   // الرصيد الافتتاحي: عملية واحدة متوازنة، والفرق يذهب إلى «الرصيد الافتتاحي» لا إلى الدخل (5.3)
   function opening(S, date, rows) {
     if (S.x.openDate) throw new Error('الرصيد الافتتاحي سُجّل من قبل');
-    return E.atomic(S, () => { const items = rows.map(r => { const id = r.id || addAccount(S, r), a = S.acc[id];
+    const emptyAcc = r => Object.values(S.acc).find(a => a.name === String(r.name || '').trim() && a.type === r.type && (a.cur || 'IQD') === (r.cur || 'IQD') && (a.kind === 'asset' || a.kind === 'liab') && !a.metal && !a.debt && !S.post.some(p => p.a === a.id)); // بعد «تصفير الأرقام» تبقى الحسابات بأسمائها فتُعاد بدل أن تتكرر
+    return E.atomic(S, () => { const items = rows.map(r => { const ex = r.id ? null : emptyAcc(r), id = r.id || (ex && ex.id) || addAccount(S, r), a = S.acc[id];
       if (a.cur === 'USD') { if (!r.r) throw new Error('متوسط سعر شراء الدولار مطلوب'); return { a: id, n: r.amount, r: r.r }; }
       return { a: id, n: a.kind === 'liab' ? -Math.abs(r.amount) : r.amount }; });
       const id = E.opening(S, date, items, 'eq_open'); S.x.openDate = date; return id; });

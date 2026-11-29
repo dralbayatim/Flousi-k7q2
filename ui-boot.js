@@ -9,7 +9,7 @@ const navTab = () => view.tab === 'more' ? (parOf(view.sub) || 'home') : view.ta
 const MONEY_LINKS = [['debts', 'الديون'], ['jams', 'الجمعيات'], ['recurring', 'المتكررات والراتب']];
 // ===== معالج الأخطاء العام بعد الإقلاع =====
 // render لا يرمي أبداً: إن تعطّلت شاشة يظهر بدلها تنبيه مع التبويبات، فلا تبقى الشاشة فارغة. لا يكتب في التخزين.
-function render() { try { renderView(); } catch (e) { screenFail(e); } try { coachMaybe(); } catch (e) { /* الشروح لا تُسقط الشاشة */ } }
+function render() { try { renderView(); } catch (e) { screenFail(e); } try { newsMaybe(); newsBadges(); hintsDraw(); coachMaybe(); goalDistMaybe(); } catch (e) { /* الشروح لا تُسقط الشاشة */ } }
 const errInfo = e => VER + ' — ' + view.tab + (view.sub ? '/' + view.sub : '') + ': ' + ((e && (e.message || String(e))) || '');
 const copyInfo = t => async () => { try { await navigator.clipboard.writeText(t); toast('نُسخت التفاصيل'); } catch (x) { toast('تعذّر النسخ', true); } };
 function screenFail(e) {
@@ -27,6 +27,7 @@ let LASTTAB = null;
 function renderView() {
   const app = $('#app'); app.replaceChildren(); const scr = SCREENS[view.tab] || SCREENS.home, bb = S.x.openDate && view.sub !== 'backup' ? backupBanner() : null; app.append(...[integBanner(), bb, scr(view.sub, view.p)].filter(Boolean)); // append(null) في المتصفح يكتب النص null
   if (S.x.openDate && !sessionDismiss && FB.status(S).level === 'block') { sessionDismiss = true; if (confirm('مضى أكثر من 14 يوماً على آخر نسخة احتياطية. فتح صفحة النسخ الآن؟')) { view = { tab: 'more', sub: 'backup', p: {} }; return render(); } }
+  try { if (!view.sub && TABS.some(t => t[0] === view.tab)) { const t1 = app.querySelector('h1'), hd0 = t1 && t1.closest('.hdr'); if (t1 && !hd0) { const hd = h('div', { class: 'hdr' }); t1.replaceWith(hd); hd.append(t1, gearBtn()); } else if (hd0 && !hd0.querySelector('.gear')) hd0.append(gearBtn()); } } catch (e) { /* الترويسة لا تُسقط الشاشة */ }
   if (view.tab === 'home' && !view.sub) badgeCheck(); if (LASTTAB !== view.tab && !REDUCED()) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } LASTTAB = view.tab;
   $('#nav').replaceChildren(...TABS.filter(([k]) => fOn(k) || k === navTab()).map(([k, t]) => h('button', { class: k === navTab() ? 'on' : '', onclick: () => go(k) }, ico(k), h('span', {}, t))));
   privApply();
@@ -72,7 +73,9 @@ function bootFail(why, e) {
     if (S.x.openDate) { INACT++; try { await FStore.run(BE, S, () => L.snapMonths(S)); } catch (e) {} INACT--; DGEN++; }
     try { integ = L.integrity(S); } catch (e) { integ = ['تعذّر تشغيل فحص السلامة: ' + (e.message || e)]; }
     privObs = new MutationObserver(() => privApply()); const st0 = S.x.set.start === 'assets' ? 'accts' : S.x.set.start; if (S.x.openDate && st0 && fOn(st0) && TABS.some(t => t[0] === st0)) view = { tab: st0, sub: null, p: {} }; // البند 19: شاشة البداية
-    setTimeout(() => prebuild(), 2500); renderView(); // الإقلاع يبقى كما اعتُمد: خطأ الشاشة الأولى يذهب إلى bootFail
+    setTimeout(() => prebuild(), 2500); renderView();
+    // f1-v4.16: مسح قاعدة تجربة المرحلة 0 (flousi-p0: سجلات تجريبية فقط) مرة واحدة. الاسم حرفي، ولا تُمس قاعدة بياناتك flousi
+    try { if (!localStorage.getItem('flousi-p0-cleared')) { const rq = indexedDB.deleteDatabase('flousi-p0'); rq.onsuccess = () => { try { localStorage.setItem('flousi-p0-cleared', '1'); } catch (x) {} }; } } catch (x) {} // الإقلاع يبقى كما اعتُمد: خطأ الشاشة الأولى يذهب إلى bootFail
     addEventListener('error', ev => globalErr(ev.error || ev.message)); addEventListener('unhandledrejection', ev => globalErr(ev.reason));
   } catch (e) { bootFail('خطأ أثناء عرض الشاشة', e); }
 })();

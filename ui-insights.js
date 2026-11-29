@@ -50,7 +50,7 @@ SCREENS.insights = (sub) => {
   if (sub === 'whatif') return whatIfScreen();
   if (sub === 'path') return pathScreen(view.p.h);
   if (sub === 'wrap') return wrapScreen(view.p.k);
-  if (!S.x.openDate) return h('div', {}, h('h1', {}, 'تحليلاتي'), sect('المسار المالي', emptyState('🌴', 'يظهر بعد تسجيل الرصيد الافتتاحي', 'المسار المالي (آلة الزمن، رحلتك المالية، نخلتك المالية) وكل تحليلاتك تُحسب من أرقامك الفعلية. سجّل ما تملكه اليوم لتبدأ.', ['سجّل الرصيد الافتتاحي', () => go('accts', 'open')])),
+  if (!S.x.openDate) return h('div', {}, h('h1', {}, 'تحليلاتي'), sect('المسار المالي', emptyState('⏳', 'يظهر بعد تسجيل الرصيد الافتتاحي', 'المسار المالي (آلة الزمن ورحلتك المالية) وكل تحليلاتك تُحسب من أرقامك الفعلية. سجّل ما تملكه اليوم لتبدأ.', ['سجّل الرصيد الافتتاحي', () => go('accts', 'open')])),
     sect('', h('div', { class: 'quick' }, btn('هل أشتري؟', () => go('insights', 'buy'), 'alt'), btn('قائمة الرغبات', () => goFrom('more', 'wish'), 'alt')))); // f1-v4.12: بطاقة واضحة بدل سطر، حتى لا يبدو المسار مفقوداً
   if (!NB.tried) { NB.tried = true; Promise.all([FN.load(), FN.loadAux()]).then(() => { if (['home', 'nabd', 'insights'].includes(view.tab)) render(); }); }
   return h('div', {}, h('h1', {}, 'تحليلاتي'), monthCard(), pathCard(), ...insightsMain());
@@ -96,8 +96,6 @@ function advisorScreen() { const items = advItems(), all = FA.run(S, { verdict: 
     h('p', { class: 'mut' }, 'يقرأ أرقامك ونبض السوق ويعلّق. «رأيته» يخفي الاستشارة مدة، وتعود فوراً إن ساء الرقم. ليست استشارة مالية ملزمة.'), advHiddenNote(),
     items.length ? G.map(([lv, t]) => { const xs = items.filter(x => x.lv === lv); return xs.length ? sect(t + ' (' + xs.length + ')', xs.map(x => advCard(x, true))) : null; }) : h('p', {}, 'لا استشارات الآن. وضعك مستقر.'),
     hidden ? sect('', h('p', { class: 'mut' }, hidden + ' استشارة مخفية مؤقتاً.'), btn('أظهر المخفية', () => { const st = advLoad(); advSave({ verdict: st.verdict, vchg: st.vchg }); render(); }, 'alt mini')) : null); }
-function nabdAdvice() { const xs = advItems().filter(x => x.go && x.go[0] === 'nabd');
-  return privEl(sect('استشارات السوق لك', xs.length ? xs.map(x => advCard(x)) : S.x.set.hideAdvice ? advHiddenNote() : h('p', { class: 'mut' }, 'لا استشارات سوق تخصك الآن.'), h('p', { class: 'mut' }, 'تربط حالة السوق بمدخراتك ونسبة معادنك التي حددتها.'))); }
 // تعليق المستشار على نسبة المعادن التي يحددها المستخدم (قرار المستخدم؛ المستشار يعلّق فقط)
 function metalsComment(p) { if (p == null) return 'لم تحدد نسبة. لن تظهر استشارات «فوق/تحت نسبتك» حتى تحددها.';
   return p <= 10 ? 'نسبة متحفظة: حماية جيدة من التضخم دون تقلب كبير.' : p <= 25 ? 'نسبة معتدلة وشائعة للادخار طويل الأمد (3–5 سنوات).' : p <= 40 ? 'نسبة مرتفعة: المعادن متقلبة، وفرق البيع والشراء محلياً يأكل جزءاً من القيمة عند البيع السريع.' : 'نسبة عالية جداً: معظم ثروتك سيتحرك مع سعر الذهب والفضة. تأكد أن مدخراتك (الطوارئ) مكتملة أولاً.'; }
@@ -113,14 +111,16 @@ function savingsSettings() { const st = S.x.set, G = L.goalView(S), cur = st.sav
       h('label', { class: 'f' }, h('span', {}, 'النسبة %'), h('input', { value: mp == null ? '' : String(mp), inputmode: 'numeric', placeholder: 'غير محددة', onchange: e => { const v = L.norm(e.target.value).trim();
         if (v === '') return act(() => { st.metalsPct = null; }, 'أُلغيت النسبة'); const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 100) return toast('أدخل رقماً صحيحاً من 0 إلى 100', true); act(() => { st.metalsPct = n; }, 'حُفظت النسبة'); } })),
       h('div', { class: 'adv a-info' }, h('b', {}, 'تعليق المستشار'), h('p', { class: 'advt' }, metalsComment(mp))))); }
-SCREENS.nabd = () => {
+const nabdScreen = () => {
   const M = FN.get(), tab = ({ prices: 'now', analysis: 'why', econ: 'why', news: 'why' })[view.p.t] || view.p.t || 'now'; // أسماء التبويبات القديمة تُحوَّل للجديدة
   if (!NB.tried) { NB.tried = true; Promise.all([FN.load(), FN.loadAux()]).then(() => { if (['home', 'nabd', 'insights'].includes(view.tab)) render(); }); }
   const head = h('div', {}, h('h1', {}, 'نبض السوق'), h('p', { class: 'mut' }, M ? 'آخر تحديث للبيانات: ' + nWhen(M.generated_at) + ' · يتحدّث تلقائياً' : (FN.err() ? 'تعذّر تحميل بيانات السوق' : 'جارٍ التحميل…'),
     ' ', h('button', { class: 'mini alt', onclick: async () => { const g0 = (FN.get() || {}).generated_at; await Promise.all([FN.load(true), FN.loadAux(true)]); render(); const g1 = (FN.get() || {}).generated_at; toast(FN.err() ? 'تعذّر التحديث: ' + FN.err() : g1 && g1 === g0 ? 'لا توجد بيانات أحدث الآن · آخر ملف ' + nWhen(g1) + ' · يتجدد الملف عند تشغيل الجالب على GitHub' : 'حُدّثت البيانات', !!FN.err()); } }, 'تحديث')));
   if (!M) return h('div', {}, head, sect('', h('p', {}, FN.err() ? 'لا تتوفر بيانات السوق الآن. تحقق من الاتصال ثم اضغط «تحديث». بياناتك المالية لم تتأثر.' : '…')));
-  return h('div', { class: 'pub' }, head, seg([['now', 'الآن'], ['why', 'لماذا تحرّك'], ['mine', 'أموالي']], tab, k => go('nabd', null, { t: k })), ...(tab === 'archive' ? nabdArchive() : tab === 'why' ? nabdWhy() : tab === 'mine' ? nabdMine() : [...nabdNow(), S.x.openDate ? ratesBlock(view.p.open === 'prices') : null]), tab !== 'archive' ? sect('', btn('🗄 أرشيف السوق ومحرك الاكتشافات', () => go('nabd', null, { t: 'archive' }), 'alt')) : null);
+  return h('div', { class: 'pub' }, head, seg([['now', 'الآن'], ['why', 'لماذا تحرّك'], ['mine', 'أموالي']], tab, k => go('nabd', null, { t: k })), ...(tab === 'archive' ? nabdArchive() : tab === 'why' ? nabdWhy() : tab === 'mine' ? nabdMine() : [...nabdNow(), S.x.openDate ? ratesBlock() : null]), tab !== 'archive' ? sect('', btn('🗄 أرشيف السوق ومحرك الاكتشافات', () => go('nabd', null, { t: 'archive' }), 'alt')) : null);
 };
+// f1-v4.16: زر عائم «⊕ اعتمد السعر» في أسفل «نبض السوق» يفتح نافذة الأسعار
+SCREENS.nabd = (...a) => { const o = nabdScreen(...a); if (S.x.openDate && o) { o.style.paddingBottom = '64px'; } if (S.x.openDate && o) o.append(h('button', { class: 'fabw pub', onclick: () => priceSheet() }, '⊕ اعتمد السعر')); return o; };
 // ===== الخصوصية (f1-v3.1): «إخفاء الثروة» يخفي كل الأرقام المالية بصرياً في كل الشاشات، مثل تطبيقات البنوك =====
 // بصري فقط: يغيّر النص المعروض على الشاشة، ولا يلمس الحسابات ولا البيانات ولا التقارير ولا المستشار.
 // أسعار السوق العامة (نبض السوق، سعر الصرف) ليست من ثروتك فتبقى ظاهرة (وسم pub)، أما ما يخصك داخلها فيُخفى (وسم priv).
@@ -181,7 +181,15 @@ MORE.push(['log', 'سجل التغييرات', () => { const f = view.p.f || 'al
   FSK.list(S).forEach(st => st.prices.forEach(x => ev.push({ k: 'price', o: 0, d: x.d, t: 'سعر سهم «' + ((S.acc[st.id] || {}).name || st.id) + '»', v: pTxt(x.p, st.cur) })));
   S.goals.filter(g => g.date).forEach(g => { const d = S.x.goalsDef.find(x => x.id === g.name); ev.push({ k: 'goal', o: 0, d: g.date, t: (g.amount >= 0 ? 'تخصيص لـ ' : 'تحرير من ') + '«' + (d ? d.name : g.name) + '»', v: money(Math.abs(g.amount)) }); });
   if (S.x.backup) ev.push({ k: 'backup', o: 0, d: L.iso(new Date(S.x.backup.t)), t: 'آخر نسخة احتياطية', v: S.x.backup.tx + ' عملية' });
+  // f1-v4.16 (18): التعديلات والتراجع والفئات والتصفير، بوقتها الدقيق، مع القيمة القديمة والجديدة
+  const lab = id => { const x = LT.get(id); return x ? x.label + (x.note ? ' — ' + x.note : '') : 'عملية'; }, amtOf = id => { const x = LT.get(id); return x ? money(x.amount) + (x.usd ? ' (' + L.fmtUsd(x.usd) + ')' : '') : ''; }, when = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const edited = new Set((S.x.audit || []).filter(a => a.action === 'edit').map(a => a.id));
+  (S.x.audit || []).forEach(a => { const d = L.iso(new Date(a.t)), o = a.t, tw = when(a.t); const E2 = (t, v) => ev.push({ k: 'edit', o, d, t: '🕘 ' + tw + ' · ' + t, v: v || '' });
+    if (a.action === 'edit') E2('عدّلت «' + lab(a.id) + '»', amtOf(a.id) + ' ← ' + amtOf(a.nid)); else if (a.action === 'reverse' && !edited.has(a.id)) E2('تراجعت عن «' + lab(a.id) + '»', amtOf(a.id));
+    else if (a.action === 'cat_add') E2('أضفت فئة «' + a.n + '»'); else if (a.action === 'cat_ren') E2('غيّرت اسم فئة «' + a.o + '» إلى «' + a.n + '»'); else if (a.action === 'cat_hide') E2('أخفيت فئة «' + a.n + '»'); else if (a.action === 'cat_show') E2('أظهرت فئة «' + a.n + '»');
+    else if (a.action === 'goal_edit') E2('عدّلت هدف «' + a.n + '»', (a.was ? L.fmt(a.was[1]) + ' · ' + a.was[2] : '') + ' ← ' + (a.now ? L.fmt(a.now[1]) + ' · ' + a.now[2] : ''));
+    else if (a.action === 'reset_ana') E2('صفّرت التحليلات'); else if (a.action === 'reset_log') E2('صفّرت السجل'); else if (a.action === 'reset_num') E2('صفّرت الأرقام', a.n != null ? a.n + ' عملية قبلها' : ''); else if (a.action === 'reset_all') E2('صفّرت كل شيء وبدأت من جديد', a.n != null ? a.n + ' عملية قبله' : ''); });
   const xs = ev.filter(e => f === 'all' || e.k === f).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.o - a.o).slice(0, 300);
   return h('div', {}, h('p', { class: 'mut' }, 'كل ما سُجّل في بياناتك بتاريخه، الأحدث أولاً. للقراءة فقط. العمليات المعكوسة تبقى ظاهرة للأمانة.'),
-    seg([['all', 'الكل'], ['tx', 'العمليات'], ['price', 'الأسعار والتقييم'], ['goal', 'الأهداف']], f, k => go('more', 'log', { f: k })),
+    seg([['all', 'الكل'], ['edit', 'التعديلات'], ['tx', 'العمليات'], ['price', 'الأسعار والتقييم'], ['goal', 'الأهداف']], f, k => go('more', 'log', { f: k })),
     sect('', xs.length ? xs.map(e => h('div', { class: 'tx' }, h('div', { class: 'r' }, h('span', {}, e.d + ' · ' + e.t), h('b', {}, e.v)))) : h('p', { class: 'mut' }, 'لا شيء بعد.'), ev.length > 300 ? h('p', { class: 'mut' }, 'يُعرض آخر 300 سجل.') : null)); }]);

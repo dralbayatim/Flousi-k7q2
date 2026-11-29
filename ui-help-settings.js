@@ -12,7 +12,7 @@ const HELP = [
     '• الخطوة 2: «أموالي» ← «+ إضافة» ← «بند متكرر أو الراتب»: أضف راتبك بنوع «دخل متكرر» واختر «هل هو الراتب؟ نعم». يذكّرك التطبيق بموعده.',
     '• الخطوة 3: «أموالي» ← «الصندوق الذهبي» ← «كانت عندي قبل البدء»: أضف ذهبك وفضتك بالوزن والعيار.',
     '• أخطأت في رقم البداية؟ «أموالي» ← «⋯ إدارة» ← «تصحيح الرصيد الافتتاحي».',
-    '• أول مرة تفتح أي شاشة تظهر شروح قصيرة فوقها، واحداً تلو الآخر بزر «التالي». لمسة في أي مكان تغلقها هذه المرة، و«لا تُظهر شروح هذه الشاشة مجدداً» يوقفها لتلك الشاشة، و«أوقف كل الشروح» يوقفها كلها. تعيدها من ⚙ ← «الشروح على الشاشات».']],
+    '• «جرّب بنفسك»: أول مرة تفتح شاشة رئيسية تظهر خطوات قصيرة. خطوة «شاهد» تقرؤها وتلمس أي مكان للتالي، وخطوة «جرّب» تطلب منك ضغط الزر المضيء نفسه فتتعلم بيدك. لا تسجّل الخطوات أي عملية. «تخطَّ هذه الخطوة» و«أوقف كل الشروح» أسفل الشاشة، وتعيدها من ⚙ ← «الشروح على الشاشات».']],
   ['التبويبات الخمسة', [
     '• الرئيسية: «المتاح للصرف» وصافي ثروتك، و«قرار اليوم»، وأربعة اختصارات (مصروف، دخل، تحويل، طابق)، وسطر السوق (مثقال 21 والدولار)، و«يهمّك الآن».',
     '• العمليات: المصروف والدخل والتحويل، كلها بلوحة الأرقام، وتحتها سجل عملياتك.',
@@ -63,7 +63,7 @@ const HELP = [
     '• هدف المدخرات (الطوارئ): علّمه عند إنشائه أو من ⚙ ← «هدف المدخرات». يقيس عليه المستشار أمانك المالي.']],
   ['تحليلاتي', [
     '• «خط ثروتك»: صافي ثروتك نهاية كل شهر، مقسّماً (نقد وحسابات، دولار، ذهب وفضة، أسهم، عقار وأصول أخرى). اضغط أي شهر لترى ما تغيّر فيه. يُحسب من سجلك بالقيمة السوقية أو بالتكلفة حسب ⚙ ← «طريقة التقييم».',
-    '• المسار المالي: أين تصل ثروتك بعد شهر ونهاية السنة و5 و10 و25 سنة في ثلاثة سيناريوهات، بثلاثة أشكال تختارها من ⚙ ← «شكل المسار المالي»: آلة الزمن، ورحلتك المالية، ونخلتك المالية. «الافتراضات» داخله. تقدير لا وعد.',
+    '• المسار المالي: أين تصل ثروتك بعد شهر ونهاية السنة و5 و10 و25 سنة في ثلاثة سيناريوهات، بشكلين تختار بينهما من ⚙ ← «شكل المسار المالي»: آلة الزمن ورحلتك المالية. «الافتراضات» داخله. تقدير لا وعد.',
     '• «قبل أن تصرف»: «شراء الآن» يقارن المبلغ بسيولتك ومدخراتك وراتبك ويعطيك رأياً، ومعه «انتظر يوماً (قائمة الرغبات)». «التزام أو تغيّر في الدخل» يحسب أثر قسط جديد أو هبوط دخلك أو تغيّر الدولار. لا يُحفظ شيء.',
     '• قائمة الرغبات: يُحفظ ما تريد شراءه، وبعد 24 ساعة يسألك «ما زلت تريده؟». «لا، تراجعت» يضيف المبلغ إلى «وفّرت بالتريث».',
     '• «شهري»: «بطاقة الشهر» (صورة تحفظها)، و«التفاصيل» (ملخص الشهر حتى اليوم والمتوقع آخره، والخُردة، والدخل والمصروف، والفئات، وجسر صافي الثروة، وحركة السيولة)، و«سنوي»، و«الحدود» (نسب من دخلك لكل نوع مصروف تعدّلها)، و«إنجازاتي».',
@@ -74,7 +74,8 @@ const HELP = [
     '• تحليلاتي ← «قراراتي»: «بانتظار سببك» فيه عملياتك الكبيرة التي لم تكتب لها سبباً، فتكتبه متى شئت. بعد 3 أشهر وبعد سنة يذكّرك «يهمّك الآن» بالنتيجة: للذهب والدولار تُحسب من الأسعار، ولغيرهما تقيّمه أنت 👍 أو 👎.',
     '• ملاحظات المستشار والنتائج قواعد مساعدة، وليست استشارة مالية ملزمة.']],
   ['نبض السوق', [
-    '• «الآن»: مثقال 21 وتغيّره اليوم، والدولار (المرجعي، والبيع والشراء، والرسمي) ومقياس الفجوة، وجدول الذهب والفضة بالدولار والدينار، ثم «أسعارك المعتمدة».',
+    '• «الآن»: اختر الذهب أو الفضة أو الدولار، فيظهر رقم واحد كبير، وتحته الوحدات (مثقال 21، غرام 21، غرام 24…) والمدى (يوم، أسبوع، 3 أشهر، سنة، 5 سنوات) مع الرسم. للدولار: المرجعي والبيع والشراء والرسمي ومقياس الفجوة.',
+    '• زر «⊕ اعتمد السعر» أسفل الشاشة (أو «تحديث» في «أسعارك المعتمدة»): يفتح لوحة واحدة للدولار ثم الذهب ثم الفضة. اكتب السعر بلوحة الأرقام أو اضغط «↺ سعر نبض السوق»، ثم «اعتمد»، فتنتقل اللوحة إلى السعر التالي. التطبيق يحسب أموالك بأسعارك المعتمدة فقط.',
     '• على كل رقم شارة: مرصود (سعر منقول)، محسوب (من أرقام أخرى)، مقدّر، نموذجنا. اضغطها لترى معناها ووقت التحديث وحالته. «قديم» يعني أنه تأخر فلا تعتمد عليه لقرار اليوم.',
     '• «لماذا تحرّك»: تفكيك حركة المثقال (من الأونصة ومن الدولار) يوماً وأسبوعاً وشهراً، والقوى المؤثرة في الذهب، والاقتصاد الأمريكي، والذاكرة. وصف لا توقع.',
     '• «أموالي»: أثر السوق على ثروتك اليوم، وراتبك بالمثقال والدولار، وتنبيهاتك (حدود تختارها، تظهر في «يهمّك الآن»، ولا يطلقها سعر قديم).',
@@ -85,7 +86,7 @@ const HELP = [
     '• الإيقاف يخفي فقط ولا يحذف أي حساب أو عملية. للذهب والأسهم وأنواع الحسابات خيار «استبعاد من صافي الثروة» المعروض، وتبقى التقارير بالأرقام الكاملة.',
     '• «كامل» يشغّل كل شيء، و«بسيط» يبقي الأساس فقط.']],
   ['قراءة الأرقام', [
-    '• «المتاح للصرف»: مالك السائل بعد حجز مبالغ أهدافك، وليس ما تصرفه اليوم (ذاك «المصروف الآمن اليوم» في «قرار اليوم» تحته). أخضر ضمن حدودك، وأصفر إن اقتربت من حد، وأحمر إن تجاوزت.',
+    '• «المتاح للصرف»: سيولتك بعد حجز مبالغ أهدافك، وليس ما تصرفه اليوم (ذاك «المصروف الآمن اليوم» في «قرار اليوم» تحته). أخضر ضمن حدودك، وأصفر إن اقتربت من حد، وأحمر إن تجاوزت.',
     '• «قرار اليوم»: المصروف الآمن اليوم = (المتبقي − الالتزامات القادمة حتى آخر الشهر) ÷ الأيام المتبقية. اضغط «كيف حُسب؟» لترى الأرقام.',
     '• صافي الثروة: ما تملكه ناقص ما عليك. درع الطوارئ تحته بالأشهر من 6. اضغط ⓘ بجانب أي مصطلح لشرحه.',
     '• إن كانت نسبة ادخارك أقل من 10% فابحث في «المصروف حسب الفئة» عن أكبر بند وابدأ به.']],
@@ -94,15 +95,24 @@ const HELP = [
     '• زر 👁 في أسفل الشاشة يُظهر الأرقام 5 ثوانٍ ثم يخفيها. تُخفى فوراً عند مغادرة التطبيق. أسعار السوق العامة تبقى ظاهرة.',
     '• «الاستشارات»: خيار مستقل يخفي ملاحظات المستشار المرتبطة بثروتك أو يظهرها.',
     '• القفل: ⚙ ← «القفل» لتفعيل رمز من 6 أرقام يحمي التطبيق عند فتحه.']],
+  ['المساعدة والفئات والتصفير والمظهر', [
+    '• ⚙ ← «المساعدة»: «اسأل فلوسي» تكتب فيه ما تريد فعله بكلامك (مثل: اشتريت ذهب، وصلني الراتب) فيعطيك الخطوات، و«ودّيني هناك» يفتح الشاشة ويضيء المكان. و«خريطة فلوسي» تعرض أقسام التطبيق أماكن: اضغط المكان لتعرف ما فيه ثم «ادخل».',
+    '• ⚙ ← «الفئات»: أضف فئة مصروف جديدة، أو غيّر اسمها، أو أخفِها. المخفية لا تظهر عند التسجيل، وتبقى عملياتها في سجلك وتقاريرك. يمكنك أيضاً إضافة فئة من زر «＋ فئة» في شاشة التسجيل.',
+    '• ⚙ ← «سجل التغييرات»: تبويب «التعديلات» يعرض كل تعديل (القيمة القديمة والجديدة) وكل تراجع وتغيير في الفئات والتصفير، بوقته.',
+    '• ⚙ ← «التصفير»: يبدأ بنسخة احتياطية إلزامية، ثم تختار «كل شيء» أو «التحليلات فقط»، ثم تكتب «صفّر». وتستطيع التراجع عنه خلال 30 يوماً من «النسخ الاحتياطي».',
+    '• المظهر: «🕰 حسب الوقت» (نهاري من 6 صباحاً إلى 6 مساءً)، «📱 مثل هاتفي»، «☀️ نهاري»، «🌙 ليلي». والثيمات ستة: الذهب الملكي (الافتراضي)، الدينار، الزمرد، كريستال زجاجي، بابل، المنقوش. الثيم يغيّر الألوان والزخرفة وخط العناوين فقط.']],
   ['النسخ الاحتياطي والاستعادة', [
     '• أول مرة تفتح ⚙ ← «النسخ الاحتياطي والتصدير» يظهر لك «مفتاح الاسترداد». انسخه واكتبه على ورقة واحفظه في مكانين. بدونه لا تُفتح أي نسخة، ولا يمكن استرجاعه.',
     '• «💾 احفظ نسخة الآن»: تفتح المشاركة بملف flousi-backup.flousibak. اختر «حفظ في الملفات» ثم iCloud Drive، واستبدل الملف القديم إن سُئلت. النسخة تشمل كل بياناتك، ومنها قراراتك وتنبيهاتك.',
     '• خذ نسخة بعد كل جلسة إدخال كبيرة. التطبيق يذكّرك إن تأخرت.',
+    '• «تيليجرام» (داخل النسخ الاحتياطي): الصق رابط سكربتك (ينتهي بـ /exec) وكلمة السر ثم «احفظ الربط». «✈ أرسل نسخة إلى تيليجرام الآن» تُرسل ملفاً مشفّراً إلى بوتك. تلقائياً: أسبوعياً (أو يومياً أو يدوي) عند فتح التطبيق إن تغيّرت بياناتك. الرابط وكلمة السر يبقيان في هذا الهاتف فقط ولا يدخلان النسخة. للاستعادة احفظ الملف من تيليجرام في «الملفات» ثم «استعادة نسخة».',
     '• الاستعادة على هاتف جديد: افتح الرابط وأضف التطبيق إلى الشاشة الرئيسية، ثم ⚙ ← «النسخ الاحتياطي والتصدير» ← «استعادة نسخة»: اكتب مفتاحك ثم اختر الملف. يعرض ملخصها ولا يستعيدها إلا بعد تأكيدك، ويحفظ لقطة من بياناتك الحالية 30 يوماً يمكن التراجع إليها.',
     '• بعد الاستعادة افتح ⚙ ← «بصمة البيانات» وقارنها بلقطة أخذتها قبل النسخ للتأكد.']]
 ];
 MORE.unshift(['help', 'التعليمات', () => h('div', { class: 'help' }, h('p', { class: 'mut' }, 'شرح مختصر لاستعمال التطبيق في الإصدار ' + VER + '. اضغط أي عنوان لفتحه.'),
-  HELP.map(([t, ps], i) => sect('', fold(t, i === 0, ps.map(x => x.startsWith('• ') ? h('p', { class: 'hb-i' }, x.slice(2)) : h('p', {}, x)))))) ]);
+  (() => { const q = view.p && view.p.q ? String(view.p.q).replace(/^✨ /, '') : '', hit = p => q && p.includes(q); let first = null;
+    const out = HELP.map(([t, ps], i) => { const any = q && (t.includes(q) || ps.some(hit)); return sect('', fold(t, q ? any : i === 0, ps.map(x => { const e = x.startsWith('• ') ? h('p', { class: 'hb-i' + (hit(x) ? ' hhit' : '') }, x.slice(2)) : h('p', { class: hit(x) ? 'hhit' : null }, x); if (hit(x) && !first) first = e; return e; }))); });
+    if (first) setTimeout(() => { try { first.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60); return out; })()) ]);
 // ===== التنقل بالسحب (f1-v4.3) =====
 // السحب الأفقي يبدّل بين التبويبات الخمسة (الرئيسية، العمليات، أموالي، نبض السوق، تحليلاتي) وهو على صفحتها الأولى.
 // داخل أي بوابة أو صفحة فرعية لا يوجد سحب بين الأقسام. السحب لليمين = البوابة التالية (اتجاه القراءة العربية)، ولليسار = السابقة.
@@ -111,21 +121,30 @@ MORE.unshift(['help', 'التعليمات', () => h('div', { class: 'help' }, h(
 const PAGES = ['home', 'ops', 'accts', 'nabd', 'insights'].map(tab => ({ tab }));
 const livePages = () => PAGES.filter(x => fOn(x.tab));
 function pageIdx() { const v = view; if (v.sub) return -1; return livePages().findIndex(x => x.tab === v.tab); }
-function swipeGo(dir) { const i = pageIdx(), P = livePages(); if (i < 0) return false; const j = i + dir; if (j < 0 || j >= P.length) return false;
-  go(P[j].tab, null, {}); const a = $('#app'); a.classList.remove('sw-n', 'sw-p'); void a.offsetWidth; a.classList.add(dir > 0 ? 'sw-n' : 'sw-p'); return true; }
+function swipeGo(dir, live) { const i = pageIdx(), P = livePages(); if (i < 0) return false; const j = i + dir; if (j < 0 || j >= P.length) return false;
+  go(P[j].tab, null, {}); if (live) return true; const a = $('#app'); a.classList.remove('sw-n', 'sw-p'); void a.offsetWidth; a.classList.add(dir > 0 ? 'sw-n' : 'sw-p'); return true; }
 function swipeBack() { const b = $('#app .back'); if (!b) return false; b.click(); return true; }
-(() => { let x0 = 0, y0 = 0, t0 = 0, on = false, edge = 0; const EDGE = 28;
+// f1-v4.16: سحب تفاعلي كالآيفون: الصفحة تتبع الإصبع، ثم تكمل حركتها وتنتقل إن تجاوزت ثلث الشاشة أو كانت الحركة سريعة، وإلا ترجع بنعومة
+(() => { let x0 = 0, y0 = 0, t0 = 0, on = false, edge = 0, axis = 0, dx = 0; const EDGE = 28, app = () => $('#app');
   const NO = 'input,select,textarea,svg,.chart,table,#eye,#tipbox,.noswipe';
-  document.addEventListener('touchstart', e => { on = false; edge = 0; if (e.touches.length !== 1 || !S || bootErr || !unlocked) return; const lk = $('#lock'); if (lk && !lk.hidden) return;
+  const canGo = d => { const i = pageIdx(), P = livePages(); return i >= 0 && i + d >= 0 && i + d < P.length; };
+  const setX = (x, t) => { const a = app(); if (!a) return; a.style.transition = t ? 'transform ' + t + 'ms cubic-bezier(.2,.8,.2,1), opacity ' + t + 'ms' : 'none'; a.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : ''; a.style.opacity = x ? String(Math.max(.55, 1 - Math.abs(x) / innerWidth * .6)) : ''; };
+  const clear = () => { const a = app(); if (a) { a.style.transition = ''; a.style.transform = ''; a.style.opacity = ''; } };
+  const finish = (dir, act) => { if (REDUCED()) { act(); clear(); return; } const W = innerWidth; setX(dir * W, 170);
+    setTimeout(() => { act(); const a = app(); if (!a) return; a.style.transition = 'none'; a.style.transform = 'translate3d(' + (-dir * W * .28) + 'px,0,0)'; a.style.opacity = '.4'; void a.offsetWidth; setX(0, 220); setTimeout(clear, 240); }, 170); };
+  document.addEventListener('touchstart', e => { on = false; edge = 0; axis = 0; dx = 0; if (e.touches.length !== 1 || !S || bootErr || !unlocked) return; const lk = $('#lock'); if (lk && !lk.hidden) return;
     const p = e.touches[0], atL = p.clientX < EDGE, atR = p.clientX > innerWidth - EDGE;
     if (atL || atR) { if ($('#app .back')) { edge = atL ? 1 : -1; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); on = true; } return; } // الحافة: رجوع فقط
     const t = e.target; if (t && t.closest && t.closest(NO)) return; const ae = document.activeElement; if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
-    x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); on = true; }, { passive: true });
-  document.addEventListener('touchmove', e => { if (on && e.touches.length !== 1) on = false; }, { passive: true });
-  document.addEventListener('touchcancel', () => { on = false; }, { passive: true });
-  document.addEventListener('touchend', e => { if (!on) return; on = false; const p = e.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0;
-    if (edge) { if (Date.now() - t0 < 900 && dx * edge >= 64 && Math.abs(dx) > 1.5 * Math.abs(dy)) swipeBack(); return; }
-    if (Date.now() - t0 > 800 || Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return; swipeGo(dx > 0 ? 1 : -1); }, { passive: true });
+    if (pageIdx() < 0) return; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); on = true; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (!on) return; if (e.touches.length !== 1) { on = false; clear(); return; } const p = e.touches[0], mx = p.clientX - x0, my = p.clientY - y0;
+    if (!axis) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; axis = Math.abs(mx) > 1.2 * Math.abs(my) ? 1 : 2; if (axis === 2) { on = false; return; } }
+    if (edge && mx * edge < 0) { dx = 0; setX(0); return; }
+    dx = mx; const ok = edge ? true : canGo(dx > 0 ? 1 : -1); if (e.cancelable) e.preventDefault(); if (!REDUCED()) setX(ok ? dx : dx * .25); }, { passive: false });
+  document.addEventListener('touchcancel', () => { if (on) setX(0, 200); on = false; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!on) return; on = false; if (axis !== 1) return; const dt = Math.max(1, Date.now() - t0), v = Math.abs(dx) / dt, pass = Math.abs(dx) > innerWidth / 3 || (v > .45 && Math.abs(dx) > 40);
+    if (edge) { if (pass && dx * edge > 0) finish(edge, () => swipeBack()); else setX(0, 220); return; }
+    const d = dx > 0 ? 1 : -1; if (pass && canGo(d)) finish(d, () => swipeGo(d, true)); else setX(0, 220); }, { passive: true });
   // iOS: يمنع تكبير الصفحة بالقرص أو بالنقر المزدوج
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
   document.addEventListener('dblclick', e => { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
@@ -178,28 +197,29 @@ function firstRunFeat() { return h('div', {}, h('h1', {}, 'أهلاً بك في 
   featPanel(true), btn('متابعة', () => act(() => { S.x.set.featDone = true; }, 'حُفظ اختيارك'), 'prim'),
   sect('', h('p', { class: 'mut' }, 'لديك نسخة احتياطية من هاتف سابق؟'), btn('استعادة نسخة احتياطية', () => go('more', 'backup'), 'alt'))); }
 // ---- ⚙ الإعدادات: مجموعات، وبحث، وقيمة كل إعداد الحالية بجانبه ----
-const MODE_N = { time: 'حسب الوقت', sync: 'متزامن مع الهاتف', light: 'فاتح', dark: 'داكن' }, EVERY_N = { day: 'يومياً', week: 'أسبوعياً', month: 'شهرياً' };
+const MODE_N = { time: '🕰 حسب الوقت', sync: '📱 مثل هاتفي', light: '☀️ نهاري', dark: '🌙 ليلي' }, EVERY_N = { day: 'يومياً', week: 'أسبوعياً', month: 'شهرياً' };
 function setRows() { const st = S.x.set, c = FTheme.cfg(), G = L.goalView(S), sg = st.savingsGoal && G.find(g => g.id === st.savingsGoal), b = FB.status(S);
   return [
+    ['المساعدة', [['@news', 'ما الجديد', VER, 'جديد تحديث جولة إصدار'], ['hints', 'علامات الشرح ⓘ', hintStatus(), 'علامة شرح تلميح مساعدة إخفاء'], ['@ask', 'اسأل فلوسي', 'اكتب سؤالك', 'سؤال كيف بحث مساعدة اسأل'], ['@map', 'خريطة فلوسي', 'أقسام التطبيق', 'خريطة أقسام أماكن'], ['@help', 'التعليمات', '', 'شرح مساعدة'], ['coach', 'الشروح على الشاشات', coachStatus(), 'شرح تعليمات أول مرة فقاعات']]],
     ['المظهر', [['skin', 'الثيم', c.mode === 'rotate' ? 'تناوب ' + EVERY_N[c.every] + ' · ' + c.set.length + ' ثيمات' : FTheme.SKINS[c.skin].name, 'لون شكل زخرفة تناوب'], ['mode', 'فاتح / داكن', MODE_N[FTheme.get()], 'مظهر ليلي نهاري داكن فاتح وقت'], ['pathview', 'شكل المسار المالي', PSTYLES.find(x => x[0] === pStyle())[1], 'آلة الزمن رحلة نخلة مستقبل']]],
     ['الأقسام', [['feat', 'الأقسام والميزات', featSummary(), 'بوابات تبويبات إخفاء إيقاف تشغيل أسهم حسابات أنواع بسيط كامل استبعاد']]],
-    ['المال', [['savings', 'هدف المدخرات', sg ? sg.name : 'لم يُحدد', 'طوارئ ادخار'], ['savings', 'نسبة المعادن المستهدفة', st.metalsPct == null ? 'غير محددة' : st.metalsPct + '%', 'ذهب فضة'], ['valuation', 'طريقة التقييم', st.valuation === 'cost' ? 'بالتكلفة' : 'محافظ', 'تقييم سوقي تكلفة'], ['pyf', 'ادفع لنفسك أولاً', pyfSummary(), 'راتب ادخار نسبة'], ['dec', 'المصروف الآمن', st.decGoals ? 'مع أقساط الأهداف' : 'بدون أقساط الأهداف', 'قرار يومي التزامات']]],
+    ['المال', [['savings', 'هدف المدخرات', sg ? sg.name : 'لم يُحدد', 'طوارئ ادخار'], ['savings', 'نسبة المعادن المستهدفة', st.metalsPct == null ? 'غير محددة' : st.metalsPct + '%', 'ذهب فضة'], ['valuation', 'طريقة التقييم', st.valuation === 'cost' ? 'بالتكلفة' : 'محافظ', 'تقييم سوقي تكلفة'], ['pyf', 'ادفع لنفسك أولاً', pyfSummary(), 'راتب ادخار نسبة'], ['dec', 'المصروف الآمن', st.decGoals ? 'مع أقساط الأهداف' : 'بدون أقساط الأهداف', 'قرار يومي التزامات'], ['openfix', 'تصحيح الرصيد الافتتاحي', '', 'افتتاحي تصحيح رصيد بداية']]],
     ['الخصوصية والأمان', [['privacy', 'إخفاء الثروة', st.hideAll ? 'مفعّل' : 'متوقف', 'خصوصية أرقام'], ['privacy', 'الاستشارات', st.hideAdvice ? 'مخفية' : 'ظاهرة', 'مستشار خصوصية'], ['@lock', 'القفل', lockOn() ? 'مفعّل · ' + (st.lockMin ? st.lockMin + ' د' : 'فوراً') : 'غير مفعّل', 'رمز بصمة وجه أمان']]],
-    ['البيانات', [['@backup', 'النسخ الاحتياطي والتصدير', S.x.backup ? 'قبل ' + b.days + ' يوماً' : 'لا توجد نسخة', 'استعادة تصدير CSV مفتاح'], ['@print', 'بصمة البيانات', 'للمطابقة', 'رمز'], ['@integrity', 'فحص السلامة', integ.length ? integ.length + ' مشكلة' : 'سليم ✓', 'أخطاء'], ['@monthrecon', 'المطابقة الشهرية', (k => k ? 'آخرها ' + k : 'لم تتم بعد')(Object.keys(S.x.reconDone || {}).sort().pop()), 'عدّ نقد أرصدة'], ['@log', 'سجل التغييرات', S.tx.length + ' عملية', 'تاريخ سجل']]],
-    ['عام', [['start', 'شاشة البداية', (TABS.find(t => t[0] === ((S.x.set.start === 'assets' ? 'accts' : S.x.set.start) || 'home')) || TABS[0])[1], 'فتح أول شاشة'], ['coach', 'الشروح على الشاشات', coachStatus(), 'شرح تعليمات أول مرة فقاعات'], ['@help', 'التعليمات', '', 'شرح مساعدة'], ['@selftest', 'الاختبار الذاتي', '', 'اختبار'], ['version', 'الإصدار', VER, 'فحوصات نسخة']]]]; }
+    ['البيانات', [['@backup', 'النسخ الاحتياطي والتصدير', S.x.backup ? 'قبل ' + b.days + ' يوماً' : 'لا توجد نسخة', 'استعادة تصدير CSV مفتاح'], ['@print', 'بصمة البيانات', 'للمطابقة', 'رمز'], ['@integrity', 'فحص السلامة', integ.length ? integ.length + ' مشكلة' : 'سليم ✓', 'أخطاء'], ['@monthrecon', 'المطابقة الشهرية', (k => k ? 'آخرها ' + k : 'لم تتم بعد')(Object.keys(S.x.reconDone || {}).sort().pop()), 'عدّ نقد أرصدة'], ['@log', 'سجل التغييرات', S.tx.length + ' عملية' + ((S.x.audit || []).some(a => a.action === 'edit') ? ' · تعديلات' : ''), 'تاريخ سجل تعديلات تراجع'], ['@cats', 'الفئات', catList().length + ' ظاهرة', 'فئات تصنيف مصروف إضافة إخفاء تسمية'], ['@reset', 'التصفير', 'بعد نسخة كاملة', 'تصفير مسح بداية جديدة حذف']]],
+    ['عام', [['start', 'شاشة البداية', (TABS.find(t => t[0] === ((S.x.set.start === 'assets' ? 'accts' : S.x.set.start) || 'home')) || TABS[0])[1], 'فتح أول شاشة'], ['@selftest', 'الاختبار الذاتي', '', 'اختبار'], ['version', 'الإصدار', VER, 'نسخة إصدارات سابقة']]]]; }
 function settingsHome() { const q = h('input', { type: 'search', placeholder: '🔍 ابحث في الإعدادات', autocomplete: 'off', 'aria-label': 'بحث في الإعدادات' }), none = h('p', { class: 'mut', hidden: true }, 'لا نتائج.');
-  const blocks = setRows().map(([g, rs]) => { const items = rs.map(([k, n, v, kw]) => { const b = h('button', { class: 'lnk srow', onclick: () => k[0] === '@' ? go('more', k.slice(1)) : go('more', 'set', { s: k }) }, h('span', {}, n), h('b', { class: 'sv' }, v));
+  const blocks = setRows().map(([g, rs]) => { const items = rs.map(([k, n, v, kw]) => { const b = h('button', { class: 'lnk srow', onclick: () => k === '@news' ? newsTour(['more']) : k[0] === '@' ? go('more', k.slice(1), { from: ['more'] }) : go('more', 'set', { s: k }) }, h('span', {}, n), h('b', { class: 'sv' }, v));
       b._t = (n + ' ' + v + ' ' + kw + ' ' + g).toLowerCase(); return b; }); return { el: sect(g, items), items }; });
   q.oninput = () => { const t = L.norm(q.value).trim().toLowerCase(); let any = false;
     blocks.forEach(({ el, items }) => { let n = 0; items.forEach(b => { const ok = !t || t.split(/\s+/).every(w => b._t.includes(w)); b.hidden = !ok; if (ok) n++; }); el.hidden = !n; if (n) any = true; }); none.hidden = any; };
   return h('div', {}, backBtn(() => go('home')), h('h1', {}, '⚙ الإعدادات'), h('div', { class: 'sq' }, q), none, ...blocks.map(x => x.el)); }
-function setPanel(k) { const st = S.x.set, T = { start: 'شاشة البداية', pathview: 'شكل المسار المالي', skin: 'الثيم', mode: 'فاتح / داكن', feat: 'الأقسام والميزات', savings: 'المدخرات والمعادن', pyf: 'ادفع لنفسك أولاً', dec: 'المصروف الآمن', valuation: 'طريقة التقييم', privacy: 'الخصوصية', version: 'الإصدار', coach: 'الشروح على الشاشات' };
-  const body = k === 'coach' ? coachPanel() : k === 'start' ? startPanel() : k === 'pathview' ? pathViewPanel() : k === 'skin' ? skinSect() : k === 'mode' ? themeSect() : k === 'feat' ? featPanel() : k === 'savings' ? savingsSettings() : k === 'pyf' ? pyfPanel() : k === 'dec' ? decPanel()
+function setPanel(k) { const st = S.x.set, T = { hints: 'علامات الشرح', start: 'شاشة البداية', pathview: 'شكل المسار المالي', skin: 'الثيم', mode: 'فاتح / داكن', feat: 'الأقسام والميزات', savings: 'المدخرات والمعادن', pyf: 'ادفع لنفسك أولاً', dec: 'المصروف الآمن', valuation: 'طريقة التقييم', privacy: 'الخصوصية', version: 'الإصدار', openfix: 'تصحيح الرصيد الافتتاحي', coach: 'الشروح على الشاشات' };
+  const body = k === 'openfix' ? (openingFixBlock() || sect('', h('p', { class: 'mut' }, 'يتاح بعد تسجيل الرصيد الافتتاحي.'))) : k === 'coach' ? coachPanel() : k === 'hints' ? hintPanel() : k === 'start' ? startPanel() : k === 'pathview' ? pathViewPanel() : k === 'skin' ? skinSect() : k === 'mode' ? themeSect() : k === 'feat' ? featPanel() : k === 'savings' ? savingsSettings() : k === 'pyf' ? pyfPanel() : k === 'dec' ? decPanel()
     : k === 'valuation' ? sect('طريقة التقييم', h('p', { class: 'mut' }, 'محافظ: المعادن بقيمتها النظرية والدولار بسعر التقييم. بالتكلفة: لا أرباح غير محققة.'), seg([['conservative', 'محافظ'], ['cost', 'بالتكلفة']], st.valuation, v => act(() => { st.valuation = v; }, 'تم')))
     : k === 'privacy' ? h('div', {}, sect('إخفاء الثروة', h('p', { class: 'mut' }, 'عند التفعيل تُخفى كل أرقامك المالية في كل الشاشات (••••••). زر 👁 يُظهرها 5 ثوانٍ ثم تُخفى تلقائياً، وتُخفى فوراً عند مغادرة التطبيق. أسعار السوق العامة تبقى ظاهرة. الإخفاء بصري فقط ولا يغيّر أي حساب.'),
         seg([['1', 'مفعّل'], ['0', 'متوقف']], st.hideAll ? '1' : '0', v => act(() => { st.hideAll = v === '1'; PRIV.until = 0; }, v === '1' ? 'أُخفيت الأرقام' : 'ظهرت الأرقام'))),
       sect(ti('الاستشارات المرتبطة بثروتك', 'خصوصية الاستشارات'), h('p', { class: 'mut' }, 'إخفاء استشارات المستشار (على الرئيسية وفي صفحته وفي نبض السوق). التنبيهات الأساسية مثل «هل استلمت الراتب؟» وتجاوز الحدود تبقى. لا يغيّر أي حساب.'),
         seg([['0', 'ظاهرة'], ['1', 'مخفية']], st.hideAdvice ? '1' : '0', v => act(() => { st.hideAdvice = v === '1'; }, v === '1' ? 'أُخفيت الاستشارات' : 'ظهرت الاستشارات'))))
-    : k === 'version' ? sect('الإصدار', row('التطبيق', VER), h('p', { class: 'mut' }, 'قاعدة البيانات: flousi (محلية على هذا الهاتف). فحوصات المرحلة 0 في الصفحة المنفصلة:'), h('a', { href: 'diagnostics.html', class: 'btn' }, 'فتح صفحة الفحوصات'), h('p', { class: 'mut', dir: 'ltr', style: 'font-size:.78rem' }, 'This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.'))
+    : k === 'version' ? sect('الإصدار', h('div', { class: 'vernow' }, h('small', {}, 'الإصدار الحالي'), h('b', {}, VER)), h('h3', { class: 'verh' }, 'الإصدارات السابقة'), h('div', { class: 'verlist' }, VERS.map(([v, d, t]) => h('div', { class: 'tx' }, h('div', { class: 'r' }, h('span', {}, v), h('b', {}, d)), h('p', { class: 'mut' }, t)))), h('p', { class: 'fred', dir: 'ltr' }, 'This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.'))
     : h('p', {}, 'غير موجود.');
-  return h('div', {}, backBtn(() => go('more')), h('h1', {}, T[k] || 'الإعدادات'), body); }
+  return h('div', {}, backBtn(() => view.p.from === 'accts' ? go('accts') : go('more')), h('h1', {}, T[k] || 'الإعدادات'), body); }

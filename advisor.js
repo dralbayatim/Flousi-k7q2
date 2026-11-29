@@ -135,7 +135,7 @@ const FA = (() => {
     if (done.length >= 3 && prev && prev.nw > Math.max(...done.slice(0, -1).map(m => m.nw))) R('W2', 'ok', 30, 0, 'قمة جديدة لصافي الثروة', [`أعلى صافي ثروة سجّلته: ${fmt(prev.nw)} (آخر ${prev.k}).`, `قمة جديدة لصافي ثروتك: ${fmt(prev.nw)}.`]);
     if (al.total > 0) { const big = al.parts.filter(p => p.n !== 'عقار وأصول أخرى' && p.p > 50)[0]; if (big) R('W4', 'warn', 30, big.p / 100, `تركّز في «${big.n}»`, [
       `${big.n} يمثل ${big.p}% من أصولك. لا داعي للبيع، لكن وجّه الإضافات الجديدة إلى غيره تدريجياً.`, `تركّز مرتفع في ${big.n} (${big.p}%). التنويع يقلل أثر أي هبوط.`], ['assets']);
-      const liq = al.parts.filter(p => p.n === 'نقد وحسابات' || p.n === 'دولار').reduce((a, p) => a + p.p, 0); if (liq < 10) R('W5', 'warn', 30, 0, 'السيولة أقل من 10% من أصولك', [`معظم أصولك غير سائلة؛ النقد ${r1(liq)}% فقط. هذا يصعّب مواجهة الطوارئ دون بيع أصل.`], ['accts']); }
+      const liq = al.parts.filter(p => p.n === 'نقد وحسابات' || p.n === 'دولار').reduce((a, p) => a + p.p, 0); if (liq < 10) R('W5', 'warn', 30, 0, 'السيولة أقل من 10% من أصولك', [`معظم أصولك ليست سيولة؛ النقد ${r1(liq)}% فقط. هذا يصعّب مواجهة الطوارئ دون بيع أصل.`], ['accts']); }
     L.valuations(S).filter(v => v.book !== 0 && !v.hidden).forEach(v => { const d = v.last ? v.last.d : S.x.openDate; if (d && days(d, today) > 183) R('W6:' + v.id, 'info', 30, 0, `تقييم «${v.name}» قديم`, [`آخر تقييم لـ «${v.name}» قبل ${nMon(Math.floor(days(d, today) / 30))}. حدّثه من «أموالي» (اضغط بطاقته) ليبقى صافي ثروتك واقعياً.`], ['assets']); });
     // ===== ز. ذهبك وفضتك =====
     const P = L.pieces(S).filter(p => p.held), mn = M.metalsNow(S);

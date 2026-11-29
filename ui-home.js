@@ -22,7 +22,7 @@ SCREENS.home = () => {
     h('div', { class: 'card dim' }, h('h2', {}, '3. الذهب والفضة'), h('p', { class: 'mut' }, 'يُفتح بعد الخطوة 1: «أموالي» ← «الصندوق الذهبي» ← «كانت عندي قبل البدء».')));
   const st = L.status(S);
   return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'فلوسي'), h('button', { class: 'gear', 'aria-label': 'الإعدادات والأدوات', onclick: () => go('more') }, '⚙')), (ADV = advItems(st), tickers(ADV)), nudgeBanner(), reconBanner(), wishBanner(), wrapBanner(), decisionCard(),
-    (lv => { const el = sect(ti('المتاح للصرف'), animNum(h('div', { class: 'big ' + lv[0], onclick: () => go('more', 'reports') }), st.avail, 'avail', money), h('p', { class: 'mut ' + lv[0] }, lv[1]), nwTrend(), row(ti('السائل'), money(st.liq)),
+    (lv => { const el = sect(ti('المتاح للصرف'), animNum(h('div', { class: 'big ' + lv[0], onclick: () => go('more', 'reports') }), st.avail, 'avail', money), h('p', { class: 'mut ' + lv[0] }, lv[1]), nwTrend(), row(ti('السيولة'), money(st.liq)),
       row('دخل هذا الشهر', money(st.income)), row('مصروف هذا الشهر', money(st.expense)), row('المتبقي من دخل الشهر', sgn(st.left))); el.classList.add('hero'); return el; })(availLevel(st)),
     sect('اختصارات', h('div', { class: 'qgrid' }, qk('minus', '+ مصروف', () => go('ops', null, { kind: 'expense' })), qk('plus', '+ دخل', () => go('ops', null, { kind: 'income' })), fOn('recurring') ? qk('salary', 'الراتب', () => go('more', 'recurring'), 1) : null, fOn('metals') && fOn('assets') ? qk('assets', 'الذهب والفضة', () => go('assets'), 1) : null)),
     limitsHome(), seasonCard(), fOn('advisor') ? advisorHome(ADV) : null, wealthStrip(),
@@ -54,7 +54,7 @@ MORE.push(['reports', 'التقارير والحدود', () => { const ms = mont
 // ===== ⚙ الإعدادات والأدوات: الإعدادات والاختبار الذاتي =====
 // المظهر والثيم: يغيّران الألوان والزخارف فقط (يُحفظان على هذا الجهاز ولا يدخلان بياناتك المالية)
 function themeSect() { const cur = FTheme.get(), box = h('div', { class: 'themes' });
-  const M = [['time', 'حسب الوقت', 'فاتح نهاراً وداكن ليلاً', 'LD'], ['sync', 'متزامن مع الهاتف', 'يتبع إعداد الآيفون', 'LD'], ['light', 'فاتح', 'دائماً', 'L'], ['dark', 'داكن', 'دائماً', 'D']];
+  const M = [['time', '🕰 حسب الوقت', 'نهاري من 6 صباحاً إلى 6 مساءً، وليلي بعدها', 'LD'], ['sync', '📱 مثل هاتفي', 'يتبع إعداد الآيفون', 'LD'], ['light', '☀️ نهاري', 'دائماً', 'L'], ['dark', '🌙 ليلي', 'دائماً', 'D']];
   M.forEach(([k, n, d, pv]) => { const p = h('div', { class: 'tpv' }); pv.split('').forEach(c => p.append(h('i', { class: c }))); box.append(h('button', { class: 'tcard' + (k === cur ? ' on' : ''), 'aria-pressed': k === cur ? 'true' : 'false', onclick: () => { FTheme.set(k); render(); toast('تم تغيير المظهر: ' + n); } }, p, h('span', { class: 'tn' }, n), h('span', { class: 'td' }, d))); });
   return sect('المظهر (فاتح / داكن)', box); }
 function skinSect() { const c = FTheme.cfg(), rot = c.mode === 'rotate', now = FTheme.resolve(FTheme.get()) === 'dark' ? 'D' : 'L', box = h('div', { class: 'skins' });

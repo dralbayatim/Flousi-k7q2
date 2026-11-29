@@ -96,7 +96,7 @@ SCREENS.insights = (sub) => {
   if (sub === 'path') return pathScreen(view.p.h);
   if (sub === 'wrap') return shahri();
   if (sub === 'decisions') return decisionsScreen();
-  if (!S.x.openDate) return h('div', {}, h('h1', {}, 'تحليلاتي'), sect('المسار المالي', emptyState('🌴', 'يظهر بعد تسجيل الرصيد الافتتاحي', 'المسار المالي (آلة الزمن، رحلتك المالية، نخلتك المالية) وكل تحليلاتك تُحسب من أرقامك الفعلية. سجّل ما تملكه اليوم لتبدأ.', ['سجّل الرصيد الافتتاحي', () => go('accts', 'open')])),
+  if (!S.x.openDate) return h('div', {}, h('h1', {}, 'تحليلاتي'), sect('المسار المالي', emptyState('⏳', 'يظهر بعد تسجيل الرصيد الافتتاحي', 'المسار المالي (آلة الزمن ورحلتك المالية) وكل تحليلاتك تُحسب من أرقامك الفعلية. سجّل ما تملكه اليوم لتبدأ.', ['سجّل الرصيد الافتتاحي', () => go('accts', 'open')])),
     sect('', h('div', { class: 'quick' }, btn('قبل أن تصرف', () => go('insights', 'buy'), 'alt'), btn('قائمة الرغبات', () => goFrom('more', 'wish'), 'alt'))));
   if (!NB.tried) { NB.tried = true; Promise.all([FN.load(), FN.loadAux()]).then(() => { if (['home', 'nabd', 'insights'].includes(view.tab)) render(); }); }
   const M = insightsMain(), per = view.p.per || 'y', nDec = decDue().length;

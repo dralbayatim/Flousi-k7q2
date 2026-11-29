@@ -15,9 +15,8 @@ const nRow = (label, x, fmt, sub) => { if (!x) return null; const v = x.value ==
 const srcLine = () => null; // f1-v4.11: لا تُعرض أسماء المصادر في الواجهة (تبقى في الأرشيف)
 // ===== نبض السوق الجديد (f1-v4.11): الآن · لماذا تحرّك · أموالي. كل رقم بشارة نوعه، ولا أسماء مصادر في الواجهة =====
 const KCLS = { obs: 'k-obs', calc: 'k-calc', est: 'k-est', model: 'k-mod' }, LIVE_AR = { current: 'حالي', stale: 'قديم', unavailable: 'غير متاح', review: 'تجريبي' };
-function kTip(kind, x) { let t = $('#tipbox'); if (!t) { t = h('div', { id: 'tipbox', role: 'dialog' }); t.onclick = () => { t.hidden = true; }; document.body.append(t); }
-  const K = FP.KIND[kind], tm = x && (x.t || x.data_time || x.fetched_ok_at);
-  t.replaceChildren(h('b', {}, K[0]), h('p', {}, K[1]), x && x.live ? h('p', {}, 'الحالة: ' + (LIVE_AR[x.live] || '—') + (tm ? ' · آخر تحديث: ' + nWhen(tm) : '')) : null, h('small', {}, 'اضغط للإغلاق')); t.hidden = false; }
+function kTip(kind, x) { const K = FP.KIND[kind], tm = x && (x.t || x.data_time || x.fetched_ok_at);
+  tipPanel(K[0], [K[1], x && x.live ? 'الحالة: ' + (LIVE_AR[x.live] || '—') + (tm ? ' · آخر تحديث: ' + nWhen(tm) : '') : null], 'شارة'); }
 // شارة النوع: تُضغط لترى معناها ووقت التحديث (بديل صفحة «الثقة»)
 const kb = (kind, x) => h('button', { class: 'kb ' + KCLS[kind], type: 'button', 'aria-label': 'نوع الرقم: ' + FP.KIND[kind][0], onclick: e => { e.stopPropagation(); kTip(kind, x); } }, FP.KIND[kind][0]);
 const oldChip = x => x && x.live && x.live !== 'current' ? h('span', { class: 'chip ' + (x.live === 'stale' ? 'c-old' : 'c-na') }, LIVE_AR[x.live]) : null;
@@ -27,18 +26,31 @@ function gapMeter(g) { const v = Math.max(0, Math.min(30, g.v)), pct = v / 30 * 
   return h('div', { class: 'gapm' }, h('div', { class: 'r' }, h('span', {}, ti('الفجوة بين الرسمي والموازي')), h('span', { class: 'nv' }, h('b', {}, (Math.round(g.v * 10) / 10) + '%'), ' ', kb('calc', g), oldChip(g))),
     h('div', { class: 'gmt' }, h('i', { style: 'width:' + pct.toFixed(1) + '%' }), [5, 10, 20].map(m => h('u', { style: 'right:' + (m / 30 * 100) + '%' }))), h('div', { class: 'gml' }, h('span', {}, '0%'), h('span', {}, '10%'), h('span', {}, '20%'), h('span', {}, '30%')),
     ser.length > 2 ? h('div', {}, h('p', { class: 'mut' }, 'الفجوة يوماً بيوم منذ بدء السجل'), spark(ser, '#b4412f')) : h('p', { class: 'mut' }, 'منحنى الفجوة يظهر بعد تجمّع 3 أيام في السجل.')); }
+// f1-v4.16: «الآن» بطل واحد: معدن واحد في كل مرة برقم كبير ومنحنى، وشرائح الوحدة. كل رقم يظهر مرة واحدة (لا تكرار للسعر العالمي)
+const NUN = { g: [['m21', 'مثقال 21'], ['g21', 'غرام 21'], ['g24', 'غرام 24'], ['m24', 'مثقال 24'], ['oz', 'أونصة $']], s: [['skg', 'كيلو 999'], ['soz', 'أونصة $']] };
 function nabdNow() {
-  const I = FN.ind, rf = FN.ref(), U = FP.units(), m21 = U.find(u => u.id === 'm21'), g = I('xau_usd'), sv = I('xag_usd'), of = I('usd_iqd_official'), gp = FP.gap(), d1 = FP.decompose('d'), gsr = FN.der('gsr'), dx = I('dxy');
-  return [
-    m21 && m21.iqd != null ? h('section', { class: 'card phero2' + (m21.live === 'current' ? '' : ' nold') }, h('div', { class: 'r' }, h('span', {}, 'مثقال ذهب 21 (5 غرام)'), h('span', {}, kb('calc', m21), oldChip(m21))),
-      h('div', { class: 'big' }, nI(m21.iqd), h('small', {}, ' د.ع')), h('p', { class: 'mut' }, nD(m21.usd) + ' $ · من الأونصة العالمية بسعر الدولار المرجعي'), d1.ok ? h('p', { class: 'dline' }, FP.sentence(d1)) : null) : null,
-    sect('الدولار في بغداد', rf ? kRow(ti('السعر المرجعي (لكل 100$)', 'السعر المرجعي'), nI(rf.value), rf.kind, rf, rf.basis === 'mid' ? 'متوسط البيع والشراء' : 'سعر البورصة (لا بيع وشراء منشوران)') : h('p', { class: 'mut' }, 'سعر الدولار الموازي غير متاح الآن.'),
-      rf && rf.buy ? kRow('البيع / الشراء', nI(rf.sell) + ' / ' + nI(rf.buy), 'obs', rf) : null,
-      of && of.value != null ? kRow('السعر الرسمي (للدولار)', nI(of.value), 'obs', of) : null, gp ? gapMeter(gp) : null),
-    sect('الذهب والفضة بالدينار والدولار', h('p', { class: 'mut' }, 'تحويل حسابي من السعر العالمي بسعر الدولار المرجعي · بلا مصنعية ولا علاوة تاجر · ', kb('calc', m21)),
-      U.length ? h('table', {}, h('tr', {}, h('th', {}, 'الوحدة'), h('th', {}, 'دولار'), h('th', {}, 'دينار')), U.map(u => h('tr', { class: u.live === 'current' ? '' : 'nold' }, h('td', {}, u.label), h('td', { class: 'n' }, nD(u.usd)), h('td', { class: 'n' }, u.iqd == null ? '—' : nI(u.iqd))))) : h('p', { class: 'mut' }, 'غير متاح الآن.')),
-    sect('السعر العالمي', g ? kRow('الذهب (أونصة)', g.value == null ? '—' : nD(g.value) + ' $', 'obs', g) : null, sv ? kRow('الفضة (أونصة)', sv.value == null ? '—' : nD(sv.value) + ' $', 'obs', sv) : null,
-      gsr && gsr.value != null ? kRow(ti('نسبة الذهب إلى الفضة'), String(gsr.value), 'calc', gsr) : null, dx && dx.value != null ? kRow(ti('مؤشر الدولار (بمعادلة DXY)', 'DXY'), nD(dx.value), 'calc', dx) : null),
+  const I = FN.ind, rf = FN.ref(), U = FP.units(), mt = ['g', 's', 'd'].includes(view.p.m) ? view.p.m : 'g', of = I('usd_iqd_official'), gp = FP.gap(), d1 = FP.decompose('d'), gsr = FN.der('gsr'), dx = I('dxy');
+  const pick = (k, v) => go('nabd', null, { ...view.p, t: 'now', [k]: v });
+  const tabs = seg([['g', '🟡 الذهب'], ['s', '⚪ الفضة'], ['d', '💵 الدولار']], mt, k => pick('m', k));
+  if (mt === 'd') return [tabs,
+    rf ? h('section', { class: 'card phero2 nhero' + (rf.live === 'current' ? '' : ' nold') }, h('div', { class: 'r' }, h('span', {}, '100 دولار · السعر المرجعي في بغداد'), h('span', {}, kb(rf.kind, rf), oldChip(rf))),
+      h('div', { class: 'big' }, nI(rf.value), h('small', {}, ' د.ع')), h('p', { class: 'mut' }, rf.basis === 'mid' ? 'متوسط البيع والشراء' : 'سعر البورصة (لا بيع وشراء منشوران)'),
+      rf.buy ? h('div', { class: 'r' }, h('span', {}, 'البيع / الشراء'), h('b', {}, nI(rf.sell) + ' / ' + nI(rf.buy))) : null,
+      of && of.value != null ? h('div', { class: 'r' }, h('span', {}, 'السعر الرسمي'), h('b', {}, nI(of.value))) : null)
+      : sect('', h('p', { class: 'mut' }, 'سعر الدولار الموازي غير متاح الآن.')),
+    gp ? sect('الفجوة بين الرسمي والموازي', gapMeter(gp)) : null,
+    dx && dx.value != null ? sect('', kRow(ti('مؤشر الدولار (بمعادلة DXY)', 'DXY'), nD(dx.value), 'calc', dx)) : null];
+  const list = NUN[mt].map(([id, l]) => [id, l, U.find(u => u.id === id)]).filter(x => x[2]), cur = list.find(x => x[0] === view.p.u) || list[0], u = cur && cur[2], oz = u && /oz$/.test(u.id), r = RANGES.some(x => x[0] === view.p.r) ? view.p.r : '3m';
+  if (!u) return [tabs, sect('', h('p', { class: 'mut' }, 'أسعار ' + (mt === 'g' ? 'الذهب' : 'الفضة') + ' غير متاحة الآن.'))];
+  return [tabs,
+    h('section', { class: 'card phero2 nhero' + (u.live === 'current' ? '' : ' nold') }, h('div', { class: 'r' }, h('span', {}, (mt === 'g' ? 'الذهب' : 'الفضة') + ' · ' + cur[1].replace(' $', '') + ' · الآن'), h('span', {}, kb('calc', u), oldChip(u))),
+      oz ? h('div', { class: 'big' }, nD(u.usd), h('small', {}, ' $')) : h('div', { class: 'big' }, u.iqd == null ? '—' : nI(u.iqd), h('small', {}, ' د.ع')),
+      h('p', { class: 'mut' }, oz ? (u.iqd == null ? '' : '≈ ' + nI(u.iqd) + ' د.ع · ') + 'السعر العالمي' : nD(u.usd) + ' $ · من الأونصة العالمية بسعر الدولار المرجعي'),
+      mt === 'g' && d1.ok ? h('p', { class: 'dline' }, FP.sentence(d1)) : null,
+      h('div', { class: 'noswipe' }, seg(RANGES.map(x => [x[0], x[1]]), r, k => pick('r', k)), metalChart(mt === 'g' ? 'gold' : 'silver', r))),
+    h('div', { class: 'seg nunits' }, list.map(([id, l]) => h('button', { class: id === cur[0] ? 'on' : '', onclick: () => pick('u', id) }, l))),
+    h('p', { class: 'mut' }, 'تحويل حسابي من السعر العالمي بسعر الدولار المرجعي · بلا مصنعية ولا علاوة تاجر.'),
+    mt === 'g' && gsr && gsr.value != null ? sect('', kRow(ti('نسبة الذهب إلى الفضة'), String(gsr.value), 'calc', gsr)) : null,
     h('p', { class: 'mut' }, 'اضغط أي شارة لترى نوع الرقم ووقت تحديثه.')];
 }
 const pc = x => (x >= 0 ? '+' : '−') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%';

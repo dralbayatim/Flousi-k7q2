@@ -1,7 +1,7 @@
 'use strict'; // جزء من الواجهة (f1-v4.13): مقسوم حرفياً من app.js بالترتيب نفسه
 // ===== المرحلة 2: الشاشة الرئيسية، العمليات، الحسابات، الرصيد الافتتاحي =====
 function acctList() {
-  const A = L.accountsView(S), grp = [['السائل', a => a.kind === 'asset' && a.liquid], ['أصول أخرى', a => a.kind === 'asset' && !a.liquid], ['الالتزامات', a => a.kind === 'liab']];
+  const A = L.accountsView(S), grp = [['السيولة', a => a.kind === 'asset' && a.liquid], ['أصول أخرى', a => a.kind === 'asset' && !a.liquid], ['الالتزامات', a => a.kind === 'liab']];
   const V = {}; L.valuations(S).forEach(v => { if (v.last && v.book !== 0) V[v.id] = v.value; });
   const SK = fOn('stocks') ? FSK.view(S).filter(x => !x.hidden && x.qty > 0) : [];
   return grp.map(([t, f]) => { const xs = A.filter(a => f(a) && !S.acc[a.id].hidden && S.acc[a.id].type !== 'stock' && typeOn(S.acc[a.id].type)), sk = t === 'أصول أخرى' ? SK : [];
@@ -19,8 +19,8 @@ function opsForm(kind) {
       if (id && v.src === 'inc_salary') pyfAfterSalary(amount, v.acct, v.date); }, 'سجّل الدخل');
   if (kind === 'expense') return quickExpense();
   if (kind === 'expense_full') return buildForm([D, { k: 'acct', l: 'يُصرف من', t: 'select', opts: A }, { k: 'amount', l: 'المبلغ', t: 'num', req: true },
-    { k: 'cat', l: 'الفئة', t: 'select', opts: L.CATS.map(c => [c[0], c[1]]) }, rateDyn('date', v => isUsd(v.acct)), N],
-    v => saveTx(() => L.expense(S, { date: v.date, acct: v.acct, cat: v.cat, amount: parse(v.acct, v.amount), r: rt(v.acct, v), note: v.note }), 'سُجّل المصروف'), 'تم');
+    { k: 'cat', l: 'الفئة', t: 'select', opts: catList().map(c => [c[0], c[1]]) }, rateDyn('date', v => isUsd(v.acct)), N],
+    v => expenseGuard(v.acct, parse(v.acct, v.amount), v.date, (pre, amt) => saveTx(() => { if (pre) pre(); return L.expense(S, { date: v.date, acct: v.acct, cat: v.cat, amount: amt, r: rt(v.acct, v), note: v.note }); }, 'سُجّل المصروف')), 'تم');
   if (kind === 'transfer') { const diff = v => v.from && v.to && S.acc[v.from] && S.acc[v.to] && S.acc[v.from].cur !== S.acc[v.to].cur, bothUsd = v => isUsd(v.from) && isUsd(v.to);
     return buildForm([D, { k: 'from', l: 'من', t: 'select', opts: A }, { k: 'to', l: 'إلى', t: 'select', opts: A, v: A[1] ? A[1][0] : first },
       { k: 'amount', l: 'المبلغ المدفوع (بعملة حساب المصدر)', t: 'num', req: true }, { k: 'amount2', l: 'المبلغ المستلم فعلياً (بعملة حساب الوجهة)', t: 'num', req: true, show: diff },
@@ -29,14 +29,6 @@ function opsForm(kind) {
   const iq = A.filter(a => S.acc[a[0]].cur === 'IQD');
   return buildForm([D, { k: 'acct', l: 'الحساب (بالدينار)', t: 'select', opts: iq }, { k: 'counted', l: 'الرصيد الفعلي بعد العدّ', t: 'num', req: true }, N],
     v => saveTx(() => L.reconcile(S, { date: v.date, acct: v.acct, counted: L.parseAmount(v.counted, 0) }), 'سُجّلت المطابقة'), 'سوِّ الفرق');
-}
-function txList(n = 40) {
-  const xs = L.listTx(S).slice(0, n);
-  return sect('آخر العمليات', xs.length ? xs.map(t => h('div', { class: 'tx' + (t.voided || t.reversal ? ' void' : '') },
-    h('div', { class: 'r' }, h('span', {}, h('span', { class: 'cat' }, catIco(t.label)), t.date + ' · ' + t.label), h('b', {}, money(t.amount) + (t.usd ? ' (' + L.fmtUsd(t.usd) + ')' : ''))),
-    h('div', { class: 'mut' }, (t.from ? t.from + ' ← ' : '') + t.to + (t.note ? ' — ' + t.note : '') + (t.voided ? ' (معكوسة)' : '')),
-    (!t.voided && !t.reversal && t.label !== 'رصيد افتتاحي' && t.label !== 'تصحيح افتتاحي') ? btn('تراجع', () => { if (confirm('عكس هذه العملية؟ تبقى ظاهرة في السجل.')) act(() => { const o = S.tx.find(x => x.id === t.id); L.undo(S, t.id, L.today() > o.date ? L.today() : o.date); }, 'عُكست العملية'); }, 'mini alt') : null))
-    : h('p', { class: 'mut' }, 'لا عمليات بعد.'));
 }
 SCREENS.ops = (sub, p) => { if (sub === 'edit') return editScreen(view.p.id); const kind = view.p.kind || 'expense';
   return h('div', {}, h('h1', {}, 'عملية جديدة'), seg([['expense', 'مصروف'], ['income', 'دخل'], ['transfer', 'تحويل'], ['reconcile', 'مطابقة نقد'], ['fx', 'تحويل العملات']], kind, k => go('ops', null, { kind: k })), kind === 'fx' ? fxForm() : opsForm(kind), txList2()); };
@@ -48,7 +40,8 @@ function openingWizard() {
     f.rate = h('input', { placeholder: 'مثال: 150000', inputmode: 'decimal' }); const rl = lab('متوسط سعر شرائه: دينار لكل 100 دولار (اختياري)', f.rate);
     const sync = () => { rl.hidden = f.cur.value !== 'USD'; }; f.cur.onchange = sync; sync(); r._f = f;
     r.append(lab('اسم الحساب', f.name), lab('النوع', f.type), lab('العملة', f.cur), lab('كم فيه الآن؟', f.amount), rl, btn('حذف هذا السطر', () => { if (confirm('حذف هذا السطر من النموذج؟\nلم يُحفظ بعد، فلن يُحذف أي حساب أو بيانات محفوظة.')) r.remove(); }, 'mini alt')); rows.append(r); };
-  if (fOn('t_asset_cash')) mk({ name: 'نقد', type: 'asset_cash' }); if (fOn('t_visa')) mk({ name: 'فيزا', type: 'visa' }); if (fOn('t_asset_cash')) mk({ name: 'دولار', type: 'asset_cash', cur: 'USD' }); if (!rows.children.length) mk();
+  const kept = Object.values(S.acc).filter(a => a.name && a.type && L.TYPES[a.type] && (a.kind === 'asset' || a.kind === 'liab') && !a.metal && !a.debt && !S.post.some(p => p.a === a.id)); // حسابات بقيت بعد «تصفير الأرقام»
+  if (kept.length) kept.forEach(a => mk({ name: a.name, type: a.type, cur: a.cur || 'IQD' })); else { if (fOn('t_asset_cash')) mk({ name: 'نقد', type: 'asset_cash' }); if (fOn('t_visa')) mk({ name: 'فيزا', type: 'visa' }); if (fOn('t_asset_cash')) mk({ name: 'دولار', type: 'asset_cash', cur: 'USD' }); } if (!rows.children.length) mk();
   const date = h('input', { type: 'date', value: L.today(), max: L.today() }), rate = h('input', { placeholder: 'مثال: 150000', inputmode: 'decimal' });
   return h('div', {}, sect('الخطوة 1: ما تملكه اليوم', h('p', { class: 'mut' }, 'اكتب كم عندك الآن في كل حساب. لا يُحسب دخلاً. اترك الحساب الذي لا تملكه فارغاً. الذهب والفضة والراتب يأتيان بعد هذه الخطوة.'),
       lab('تاريخ البدء', date)), rows, btn('+ إضافة حساب آخر (عقار، التزام...)', () => mk(), 'alt'),
@@ -146,7 +139,36 @@ let pending = null, pendSig = null, building = null;
 const BAK_NAME = 'flousi-backup.flousibak';
 const bakSig = () => { const x = { ...S.x }; delete x.backup; const j = JSON.stringify([S.tx.length, S.goals.length, S.post.length, x]); let h2 = 7; for (let i = 0; i < j.length; i++) h2 = (h2 * 31 + j.charCodeAt(i)) >>> 0; return h2 + ':' + j.length; };
 function prebuild(rerender) { if (!S || !S.sec.key || !S.x.openDate) return; const sig = bakSig(); if (pending && pendSig === sig) return; if (building) return;
-  building = FB.build(S, S.sec.key).then(bytes => { pending = new File([bytes], BAK_NAME, { type: 'application/octet-stream' }); pendSig = sig; }).catch(() => { pending = null; }).finally(() => { building = null; if (rerender && view.tab === 'more' && view.sub === 'backup') render(); }); }
+  building = FB.build(S, S.sec.key).then(bytes => { pending = new File([bytes], BAK_NAME, { type: 'application/octet-stream' }); pendSig = sig; }).catch(() => { pending = null; }).finally(() => { building = null; if (rerender && view.tab === 'more' && view.sub === 'backup') render(); try { tgAuto(); } catch (e) {} }); }
+// f1-v4.16: النسخ إلى تيليجرام عبر وسيط Google Apps Script. رابط السكربت وكلمة السر يُحفظان في هذا الجهاز فقط (localStorage) ولا يدخلان ملف النسخة. المفتاح لا يُرسل أبداً، والملف المرسل مشفّر.
+const TG_KEY = 'flousi-tg', tgCfg = () => { try { return JSON.parse(localStorage.getItem(TG_KEY) || '{}') || {}; } catch (e) { return {}; } }, tgSave = c => { try { localStorage.setItem(TG_KEY, JSON.stringify(c)); } catch (e) {} };
+const tgReady = () => { const c = tgCfg(); return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.u || '') && (c.k || '').length >= 12; };
+const b64s = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+let tgBusy = false, tgAutoTried = false;
+async function tgSend(silent) {
+  if (tgBusy) return false;
+  if (!tgReady()) { if (!silent) { toast('اربط تيليجرام أولاً من «النسخ الاحتياطي»', true); go('more', 'backup'); } return false; }
+  if (!S.sec.key) { if (!silent) { toast('أنشئ مفتاح الاسترداد أولاً من «النسخ الاحتياطي»', true); go('more', 'backup'); } return false; }
+  if (!pending || pendSig !== bakSig()) { prebuild(false); if (!silent && building) { toast('تُجهَّز النسخة…'); try { await building; } catch (e) {} } if (!pending || pendSig !== bakSig()) { if (!silent) toast('تعذّر تجهيز النسخة، حاول ثانية', true); return false; } }
+  tgBusy = true; const c = tgCfg(), sig = pendSig;
+  try { const bytes = new Uint8Array(await pending.arrayBuffer()), r = await fetch(c.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: c.k, d: b64s(bytes), n: 'flousi-' + L.today() + '.flousibak', c: 'فلوسي · ' + S.tx.length + ' عملية · ' + L.today() }) }), j = await r.json();
+    if (!j || !j.ok) throw new Error(j && j.e === 'denied' ? 'كلمة السر لا تطابق السكربت' : j && j.e === 'nochat' ? 'لم تُربط المحادثة (شغّل setup في السكربت)' : 'رفض تيليجرام الإرسال');
+    tgSave({ ...tgCfg(), last: Date.now(), sig }); await act(() => { S.x.backup = { t: Date.now(), tx: S.tx.length, how: 'telegram' }; }, silent ? 'أُرسلت نسخة احتياطية إلى تيليجرام تلقائياً' : 'أُرسلت النسخة إلى تيليجرام'); return true; }
+  catch (e) { if (!silent) toast('تعذّر الإرسال: ' + (/fetch|network|load failed/i.test(e.message) ? 'لا اتصال أو الرابط خاطئ' : e.message), true); return false; }
+  finally { tgBusy = false; } }
+// الإرسال التلقائي: عند فتح التطبيق إن مضت المدة (أسبوعياً افتراضياً) وتغيّرت بياناتك. تطبيق الويب لا يعمل وهو مغلق، فلا إرسال إلا والتطبيق مفتوح
+function tgAuto() { if (tgAutoTried || !S || !S.x.openDate || !tgReady() || tgBusy) return; const c = tgCfg(), mode = c.auto || 'w'; if (mode === 'off') return;
+  if (c.last && Date.now() - c.last < (mode === 'd' ? 1 : 7) * 864e5) return; if (!pending || pendSig !== bakSig() || c.sig === pendSig) return; tgAutoTried = true; tgSend(true); }
+function tgSect() { const c = tgCfg(), ok = tgReady(), u = h('input', { placeholder: 'رابط السكربت (ينتهي بـ /exec)', value: c.u || '', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'رابط السكربت' }),
+    k = h('input', { type: 'password', placeholder: c.k ? '•••••••• (محفوظة)' : 'كلمة السر', autocomplete: 'off', 'aria-label': 'كلمة السر' });
+  return sect('تيليجرام', h('p', { class: 'mut' }, 'تُرسل النسخة مشفّرة إلى بوتك الخاص عبر سكربتك في Google، ولا يُرسل مفتاح الاسترداد أبداً. لا يعمل الإرسال التلقائي والتطبيق مغلق: يتم عند فتحه إن مضت المدة وتغيّرت بياناتك.'),
+    row('الحالة', ok ? (c.last ? 'مربوط · آخر إرسال ' + new Date(c.last).toLocaleDateString('en-GB') : 'مربوط · لم يُرسل بعد') : 'غير مربوط'),
+    u, k, btn('احفظ الربط', () => { const nu = u.value.trim(), nk = k.value.trim() || c.k || ''; if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(nu)) return toast('الرابط غير صحيح: يجب أن ينتهي بـ /exec', true); if (nk.length < 12) return toast('كلمة السر قصيرة (12 حرفاً على الأقل)', true);
+      tgSave({ ...c, u: nu, k: nk }); toast('حُفظ الربط'); go('more', 'backup'); }, 'alt'),
+    ok ? btn('✈ أرسل نسخة إلى تيليجرام الآن', () => tgSend(false), 'prim') : null,
+    ok ? seg([['w', 'أسبوعياً'], ['d', 'يومياً'], ['off', 'يدوي']], c.auto || 'w', v => { tgSave({ ...tgCfg(), auto: v }); go('more', 'backup'); }) : null,
+    ok ? btn('افصل الربط', () => { if (confirm('فصل الربط من هذا الجهاز؟ لا يُحذف شيء من تيليجرام.')) { tgSave({}); go('more', 'backup'); } }, 'alt mini') : null,
+    h('p', { class: 'mut' }, 'الاستعادة: احفظ الملف من تيليجرام في «الملفات»، ثم «استعادة نسخة» أدناه: اكتب مفتاحك واختر الملف.')); }
 async function oneTapBackup() { if (!pending || pendSig !== bakSig()) { toast('النسخة تُجهَّز… اضغط مرة أخرى بعد ثانية', true); prebuild(true); return; }
   const how = await shareFile(pending); if (how) await act(() => { S.x.backup = { t: Date.now(), tx: S.tx.length, how }; }, 'سُجّلت النسخة: ' + BAK_NAME); }
 // قسم الاستعادة ظاهر دائماً (f1-v3.1)، حتى على جهاز جديد فارغ لم يُنشأ عليه مفتاح بعد: اختر الملف واكتب مفتاحك القديم
@@ -179,9 +201,9 @@ MORE.push(['backup', 'النسخ الاحتياطي والتصدير', () => { c
     if (S.x.openDate) box.append(restoreSect()); else box.insertBefore(restoreSect(), box.children[1]); return box; }
   prebuild(true); const ready = pending && pendSig === bakSig();
   const prep = btn(ready ? '💾 احفظ نسخة الآن' : '… جارٍ تجهيز النسخة', oneTapBackup, ready ? 'prim' : 'alt');
-  const save = h('p', { class: 'mut' }, 'ضغطة واحدة: تفتح ورقة المشاركة بملف «' + BAK_NAME + '». اختر «حفظ في الملفات» ثم iCloud Drive، واستبدل الملف القديم إن سُئلت. (النسخ إلى تليجرام يُضاف لاحقاً.)');
+  const save = h('p', { class: 'mut' }, 'ضغطة واحدة: تفتح ورقة المشاركة بملف «' + BAK_NAME + '». اختر «حفظ في الملفات» ثم iCloud Drive، واستبدل الملف القديم إن سُئلت.');
   const expo = btn('تصدير CSV (ملف مضغوط)', async () => { const z = new File([FB.exportZip(S)], 'flousi-export-' + L.today() + '.zip', { type: 'application/zip' }); await shareFile(z); }, 'alt');
-  box.append(stat, sect('نسخة احتياطية', prep, save, expo), restoreSect());
+  box.append(stat, sect('نسخة احتياطية', prep, save, expo), tgSect(), restoreSect());
   return box; }]);
 // ---- شاشة «البصمة» (الوثيقة 3.0، القسم 8.6): للقراءة فقط. تُعرض قبل النسخ وبعد الاستعادة، والشرط مطابقة حرفية ----
 function fpLines() { // نص حتمي لا يعتمد على تاريخ اليوم ولا على الإعدادات: يتطابق ما دامت البيانات نفسها
@@ -222,14 +244,36 @@ const pieceName = p => (p.label || 'قطعة') + ' · ' + (p.metal === 'G' ? 'ذ
 const priceDyn = (metalOf, dateK = 'date') => ({ k: 'price', l: 'سعر أونصة المعدن بالدولار في ذلك اليوم', t: 'num', req: true, dyn: (c, v) => { const m = metalOf(v);
   if (!c.dataset.touched && E.okDate(v[dateK]) && S.x.prices.some(x => x[m] != null)) c.value = String(L.priceAt(S, v[dateK])[m] / 100); } });
 const lastDate = a => a.length ? ' (' + a[a.length - 1].d + ')' : '';
-function ratesBlock(open) {
-  const hasUsd = userAccts(a => a.cur === 'USD').length > 0, f = buildForm([{ k: 'date', l: 'التاريخ', t: 'date', v: L.today(), req: true }, { k: 'rate', l: 'سعر 100 دولار بالدينار (اختياري)', t: 'num' }, { k: 'g', l: 'سعر أونصة الذهب بالدولار (اختياري)', t: 'num' }, { k: 's', l: 'سعر أونصة الفضة بالدولار (اختياري)', t: 'num' }],
-    v => act(() => { if (!v.rate.trim() && !v.g.trim() && !v.s.trim()) throw new Error('أدخل سعراً واحداً على الأقل'); if (v.rate.trim()) L.setRate(S, v.date, L.parseAmount(v.rate, 2));
-      if (v.g.trim() || v.s.trim()) L.setPrices(S, v.date, { G: v.g.trim() ? L.parseAmount(v.g, 2) : undefined, S: v.s.trim() ? L.parseAmount(v.s, 2) : undefined }); }, 'حُدّثت الأسعار'), 'حدّث');
-  const gp = S.x.prices.filter(x => x.G != null), sp = S.x.prices.filter(x => x.S != null);
-  return pubSect('أسعارك المعتمدة', h('p', { class: 'mut' }, 'تحديث الأسعار لا يغيّر أي عملية سابقة، بل يغيّر التقييم فقط. سعر كل عملية محفوظ فيها.'),
-    S.x.rates.length ? h('div', { class: 'r' }, h('span', {}, 'عمر سعر الصرف'), rateAge()) : null, row('100 دولار', S.x.rates.length ? L.fmtRate(S.rate) + ' د.ع' + lastDate(S.x.rates) : (hasUsd ? '⚠ لم يُدخل بعد' : 'لم يُدخل')), row('أونصة الذهب', gp.length ? L.fmtUsd(S.price.G) + lastDate(gp) : 'لم تُدخل'), row('أونصة الفضة', sp.length ? L.fmtUsd(S.price.S) + lastDate(sp) : 'لم تُدخل'), nabdRateBtn(saveNabdRate, 'أكّد واحفظ'), fold('تحديث الأسعار وسعر الصرف', open, f));
-}
+// f1-v4.16: «أسعارك المعتمدة» بطاقة مختصرة + زر «تحديث» يفتح نافذة الأسعار (تبويب لكل سعر، عدّاد، لوحة أرقام). الحساب كما هو: L.setRate و L.setPrices فقط
+function ratesBlock() {
+  const hasUsd = userAccts(a => a.cur === 'USD').length > 0, gp = S.x.prices.filter(x => x.G != null), sp = S.x.prices.filter(x => x.S != null), dt = a => a.length ? h('small', { class: 'tiny' }, ' ', h('bdi', { dir: 'ltr' }, a[a.length - 1].d)) : null;
+  return pubSect('أسعارك المعتمدة', h('div', { class: 'r' }, h('span', {}, '100 دولار'), h('b', {}, S.x.rates.length ? L.fmtRate(S.rate) + ' د.ع' : (hasUsd ? '⚠ لم يُدخل بعد' : 'لم يُدخل'), dt(S.x.rates))),
+    h('div', { class: 'r' }, h('span', {}, 'أونصة الذهب'), h('b', {}, gp.length ? L.fmtUsd(S.price.G) : 'لم تُدخل', dt(gp))), h('div', { class: 'r' }, h('span', {}, 'أونصة الفضة'), h('b', {}, sp.length ? L.fmtUsd(S.price.S) : 'لم تُدخل', dt(sp))),
+    S.x.rates.length ? h('div', { class: 'r tiny' }, h('span', {}, 'عمر سعر الصرف'), rateAge()) : null,
+    h('button', { class: 'prim', onclick: () => priceSheet() }, 'تحديث'), h('p', { class: 'mut tiny' }, 'تحديث الأسعار لا يغيّر أي عملية سابقة، بل التقييم فقط.')); }
+const PK = [['d', '💵 الدولار', 'سعر 100 دولار بالدينار'], ['g', '🟡 الذهب', 'سعر أونصة الذهب بالدولار'], ['s', '⚪ الفضة', 'سعر أونصة الفضة بالدولار']];
+function priceSheet(start) { if (!S.x.openDate) return; const old = $('#psheet'); if (old) old.remove();
+  const st = { k: start || 'd', v: { d: '', g: '', s: '' }, date: L.today(), done: {} }, root = h('div', { id: 'psheet', role: 'dialog', 'aria-label': 'تحديث الأسعار' }), box = h('div', { class: 'psh' });
+  const mk = () => { try { if (st.k === 'd') { const r = FN.ref(); return r && r.value != null ? { v: Math.round(r.value), live: r.live } : null; } const o = FN.ind(st.k === 'g' ? 'xau_usd' : 'xag_usd'); return o && o.value != null ? { v: Math.round(o.value * 100) / 100, live: o.live } : null; } catch (e) { return null; } };
+  const curTxt = () => st.k === 'd' ? (S.x.rates.length ? L.fmtRate(S.rate) + ' (' + S.x.rates[S.x.rates.length - 1].d + ')' : '—') : (S.x.prices.some(x => x[st.k === 'g' ? 'G' : 'S'] != null) ? L.fmtUsd(S.price[st.k === 'g' ? 'G' : 'S']) : '—');
+  const close = () => { root.remove(); document.removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') close(); };
+  const fmt = v => { if (!v) return ''; const [i, d] = v.split('.'); return Number(i || 0).toLocaleString('en-US') + (d != null ? '.' + d : ''); };
+  const key = c => { let v = st.v[st.k]; if (c === '⌫') v = v.slice(0, -1); else if (c === '.') { if (st.k !== 'd' && !v.includes('.')) v = (v || '0') + '.'; } else if (c === '00') { if (v) v += '00'; }
+    else { if (v.includes('.') && v.split('.')[1].length >= 2) return; if (v.replace('.', '').length >= 9) return; v = v === '0' ? c : v + c; } st.v[st.k] = v; draw(); };
+  const save = async () => { const v = st.v[st.k], i = PK.findIndex(x => x[0] === st.k), nx = PK[i + 1];
+    if (v) { const n = L.parseAmount(v, 2); if (!(n > 0)) return toast('أدخل سعراً موجباً', true);
+      const r = await act(() => { if (st.k === 'd') L.setRate(S, st.date, n); else L.setPrices(S, st.date, st.k === 'g' ? { G: n } : { S: n }); return true; }, 'اعتُمد ' + PK[i][1].slice(2) + ': ' + fmt(v)); if (!r) return; st.done[st.k] = true; }
+    if (nx) { st.k = nx[0]; draw(); } else close(); };
+  const draw = () => { const m = mk(), v = st.v[st.k], i = PK.findIndex(x => x[0] === st.k), nx = PK[i + 1], shown = fmt(v), digits = (shown || '0').split('');
+    box.replaceChildren(h('div', { class: 'r' }, h('b', { class: 'pst' }, 'تحديث الأسعار'), h('button', { class: 'x', 'aria-label': 'إغلاق', onclick: close }, '✕')),
+      h('div', { class: 'seg' }, PK.map(([k, t]) => h('button', { class: (k === st.k ? 'on' : '') + (st.done[k] ? ' ok' : ''), onclick: () => { st.k = k; draw(); } }, (st.done[k] ? '✓ ' : '') + t))),
+      h('p', { class: 'mut pc' }, PK[i][2]), h('div', { class: 'odo' + (v ? '' : ' empty') }, digits.map(c => h('span', { class: /[,.]/.test(c) ? 'c' : '' }, c))),
+      h('p', { class: 'tiny pc' }, 'نبض السوق ' + (m ? fmt(String(m.v)) + (m.live && m.live !== 'current' ? ' (قديم)' : '') : 'غير متاح') + ' · المعتمد ' + curTxt()),
+      h('div', { class: 'pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', st.k === 'd' ? '00' : '.', '0', '⌫'].map(c => h('button', { type: 'button', onclick: () => key(c) }, c))),
+      h('label', { class: 'pdate tiny' }, h('span', {}, 'بتاريخ '), h('input', { type: 'date', value: st.date, max: L.today(), onchange: e => { if (E.okDate(e.target.value)) st.date = e.target.value; } })),
+      h('div', { class: 'pbtns' }, h('button', { class: 'alt', disabled: !m, onclick: () => { st.v[st.k] = String(m.v); draw(); } }, '↺ سعر نبض السوق'), h('button', { onclick: save }, v ? 'اعتمد' + (nx ? ' ← ' + nx[1].slice(2) : ' ✓') : (nx ? 'التالي ← ' + nx[1].slice(2) : 'إنهاء')))); };
+  root.append(h('div', { class: 'pdim', onclick: close }), box); document.body.append(root); document.addEventListener('keydown', esc); draw();
+  FN.load().then(() => { if (root.isConnected) draw(); }).catch(() => {}); }
 function usdBlock() { const U = L.usdInfo(S); if (!U.length) return null; const s = E.snap(S);
   return sect('الدولار (متوسط التكلفة)', U.map(u => h('div', { class: 'tx' }, row(u.name, L.fmtUsd(u.bal)), row(ti('متوسط الشراء (لكل 100$)', 'متوسط التكلفة'), L.fmtRate(u.avg) + ' د.ع'), row('القيمة الحالية', money(u.mkt)), row(ti('غير محقق'), (u.unreal > 0 ? '+' : '') + L.fmt(u.unreal) + ' د.ع'))), row(ti('محقق من الصرف حتى الآن', 'محقق'), L.fmt(s.fx) + ' د.ع')); }
 function metalsBlock() {
@@ -306,22 +350,62 @@ MORE.push(['jams', 'الجمعيات', () => { const p = view.p, J = S.x.jams.ma
 // ---- الأهداف ----
 // هدف الدولار يُعرض بالدولار ومعه ما يعادله بالدينار بآخر سعر صرف. هدف الدينار بالدينار فقط
 const gm = (g, n) => g.cur === 'USD' ? L.fmtUsd(n) : money(n);
+// f1-v4.16: صفحة الأهداف بتصميم جديد (الشكل والكلام فقط؛ الحساب كما هو): بطاقة «كيف تعمل أهدافك» بشريط المحجوز والمتاح، وبطاقة لكل هدف بدائرة تقدّم، و«＋ احجز» / «↩ أعِد للصرف»
+const gRing = (pct, done) => h('div', { class: 'gring', style: `--p:${pct}%;--c:${done || pct >= 100 ? 'var(--ok)' : 'var(--acc)'}` }, h('b', {}, pct + '%'));
+function goalsHow() { const sn = E.snap(S), res = Math.max(0, sn.liq - sn.avail), w = sn.liq > 0 ? Math.min(100, Math.max(res ? 12 : 0, Math.round(res * 100 / sn.liq))) : 0;
+  return h('section', { class: 'ghow' }, h('h3', {}, '🎯 كيف تعمل أهدافك'), h('div', { class: 'glg' }, h('span', {}, 'مالك في حساباتك'), h('b', {}, money(sn.liq))),
+    h('div', { class: 'gbar' }, res ? h('div', { class: 'gr', style: 'flex-basis:' + Math.max(w, 34) + '%' }, 'محجوز ' + L.fmt(res)) : null, h('div', { class: 'gf' }, 'متاح للصرف ' + L.fmt(Math.max(0, sn.avail)))),
+    h('p', { class: 'gnote' }, 'المال يبقى في حسابه ولا يتحرك. «احجز» يضع جزءاً منه في ظرف باسم الهدف، فلا تصرفه دون أن تنتبه. «أعِد» يرجعه متاحاً متى احتجت.')); }
+function goalCard(g) { const sav = S.x.set.savingsGoal === g.id;
+  return h('section', { class: 'gcard', 'data-goal': g.id }, gRing(g.pct, g.done), h('div', { class: 'gtx' }, h('h4', {}, g.name, sav ? h('span', { class: 'gtag' }, 'هدف المدخرات') : null),
+      h('small', {}, 'محجوز ', h('b', {}, gm(g, g.allocated)), ' من ' + gm(g, g.target)), g.iqd ? h('small', {}, '≈ ' + L.fmt(g.iqd.allocated) + ' من ' + money(g.iqd.target) + ' بآخر سعر') : null,
+      g.done ? h('small', { class: 'okc' }, '✓ اكتمل الهدف') : h('small', {}, 'قسطك الشهري ', h('b', {}, gm(g, g.monthly)), ' · حتى ' + g.targetDate),
+      !g.done && g.behind > 0 && !g.firstMonth ? h('small', { class: 'badc' }, 'متأخر عن الخطة ' + gm(g, g.behind)) : null),
+    h('div', { class: 'gbt' }, btn('＋ احجز', () => go('more', 'goals', { ...view.p, id: g.id, mode: 'alloc' }), 'prim'), btn('↩ أعِد للصرف', () => go('more', 'goals', { ...view.p, id: g.id, mode: 'release' }), 'alt'), btn('✎ عدّل', () => go('more', 'goals', { ...view.p, id: g.id, mode: 'edit' }), 'alt'),
+      !g.done && g.behind > 0 && !g.firstMonth ? btn('تخطَّ شهراً', () => { if (confirm('تمديد موعد الهدف شهراً بدل بقاء المتأخر مستحقاً؟')) act(() => L.goalSkip(S, g.id), 'مُدِّد الموعد'); }, 'alt mini') : null)); }
 MORE.push(['goals', 'الأهداف', () => { const p = view.p, G = L.goalView(S), cur = p.id && G.find(g => g.id === p.id);
-  const list = sect('الأهداف', G.length ? G.map(g => h('div', { class: 'tx' }, h('div', { class: 'r' }, h('span', {}, g.name + (g.kind === 'long' ? ' (طويل الأمد)' : ' (قصير الأمد)')), h('b', {}, g.pct + '%')),
-    row(ti('المخصص / المستهدف', 'التخصيص'), gm(g, g.allocated) + ' / ' + gm(g, g.target)), g.iqd ? row('بالدينار بآخر سعر صرف', '≈ ' + L.fmt(g.iqd.allocated) + ' / ' + money(g.iqd.target)) : null,
-    row('الموعد', g.targetDate + (g.skipped ? ` (مُدِّد ${g.skipped})` : '')), g.done ? h('p', { class: 'okc' }, 'اكتمل الهدف') : h('div', {}, row('القسط الشهري المطلوب', gm(g, g.monthly) + (g.iqd ? ' ≈ ' + money(g.iqd.monthly) : '')), g.iqd ? row('المتبقي بالدينار بآخر سعر', '≈ ' + money(g.iqd.remaining)) : null, row('المخصص هذا الشهر', gm(g, g.paidMonth)), g.behind > 0 ? (g.firstMonth ? row('القسط المطلوب هذا الشهر', gm(g, g.behind)) : row('متأخر عن الخطة', gm(g, g.behind), 'bad')) : null),
-    btn('تخصيص', () => go('more', 'goals', { id: g.id, mode: 'alloc' }), 'mini'), btn('تحرير', () => go('more', 'goals', { id: g.id, mode: 'release' }), 'mini'),
-    !g.done && g.behind > 0 && !g.firstMonth ? btn('تخطَّ شهراً ومدِّد الموعد', () => { if (confirm('تمديد موعد الهدف شهراً بدل بقاء المتأخر مستحقاً؟')) act(() => L.goalSkip(S, g.id), 'مُدِّد الموعد'); }, 'mini alt') : null)) : emptyState('🎯', 'لا أهداف بعد', 'الهدف يحوّل الادخار إلى خطة: مبلغ وموعد وقسط شهري.'),
-    h('p', { class: 'mut' }, 'التخصيص ظرف افتراضي: لا يحرك أي حساب ولا ينقص صافي الثروة، لكنه ينقص «المتاح للصرف».'), G.some(g => g.iqd) ? h('p', { class: 'mut' }, 'هدف الدولار: يُحجز من «المتاح للصرف» ما يعادل المبلغ بسعر يوم التخصيص، ويُعرض ما يعادله بالدينار بآخر سعر صرف أدخلته (' + (S.x.rates.length ? L.fmtRate(S.rate) + ' د.ع لكل 100$' : '—') + ').') : null);
-  const mv = cur ? sect((p.mode === 'alloc' ? 'تخصيص لـ ' : 'تحرير من ') + cur.name, buildForm([dt(), { k: 'amount', l: cur.cur === 'USD' ? 'المبلغ (دولار)' : 'المبلغ', t: 'num', req: true }],
+  const list = h('div', {}, goalsHow(), G.length ? G.map(goalCard) : emptyState('🎯', 'لا أهداف بعد', 'الهدف يحوّل الادخار إلى خطة: مبلغ وموعد وقسط شهري.'),
+    G.some(g => g.iqd) ? h('p', { class: 'mut' }, 'هدف الدولار: يُحجز من «المتاح للصرف» ما يعادل المبلغ بسعر يوم الحجز، ويُعرض ما يعادله بالدينار بآخر سعر صرف أدخلته (' + (S.x.rates.length ? L.fmtRate(S.rate) + ' د.ع لكل 100$' : '—') + ').') : null);
+  // f1-v4.16: تعديل الهدف (الاسم، المبلغ، الموعد، الأولوية). المحجوز يبقى كما هو، ويُعاد حساب القسط من الآن
+  const ed = cur && p.mode === 'edit' ? sect('✎ عدّل «' + cur.name + '»', h('p', { class: 'mut' }, 'الأهداف تُحسَّن: غيّر المبلغ أو الموعد ليصير الهدف واقعياً. ما حجزته يبقى كما هو.'),
+    buildForm([{ k: 'name', l: 'الاسم', t: 'text', req: true, v: cur.name }, { k: 'target', l: cur.cur === 'USD' ? 'المبلغ المستهدف (دولار)' : 'المبلغ المستهدف', t: 'num', req: true, v: cur.cur === 'USD' ? String(cur.target / 100) : L.fmt(cur.target) },
+      { k: 'targetDate', l: 'الموعد', t: 'date', req: true, v: cur.targetDate }, { k: 'priority', l: 'الأولوية', t: 'select', opts: [['1', 'عالية'], ['2', 'متوسطة'], ['3', 'منخفضة']], v: String(cur.priority) }],
+      async v => { const tg = cur.cur === 'USD' ? L.parseAmount(v.target, 2) : n0(v.target); if (!(tg > 0)) return toast('المبلغ يجب أن يكون موجباً', true); if (v.targetDate < L.today()) return toast('الموعد في الماضي', true);
+        if (tg < cur.allocated && !confirm('المبلغ الجديد أقل مما حجزته (' + gm(cur, cur.allocated) + ')، فيُعدّ الهدف مكتملاً. متابعة؟')) return;
+        const r = await act(() => { const g = S.x.goalsDef.find(x => x.id === cur.id), was = [g.name, g.target, g.targetDate]; g.name = String(v.name).trim() || g.name; g.target = tg; if (g.targetDate !== v.targetDate) { g.targetDate = v.targetDate; } g.priority = Number(v.priority) || g.priority;
+          (S.x.audit || (S.x.audit = [])).push({ t: Date.now(), action: 'goal_edit', n: g.name, was, now: [g.name, g.target, g.targetDate] }); return true; }, 'عُدّل الهدف'); if (r) go('more', 'goals', { from: view.p.from }); }, 'احفظ التعديل')) : null;
+  const mv = cur && p.mode !== 'edit' ? sect((p.mode === 'alloc' ? 'احجز لـ «' : 'أعِد للصرف من «') + cur.name + '»', buildForm([dt(), { k: 'amount', l: cur.cur === 'USD' ? 'المبلغ (دولار)' : 'المبلغ', t: 'num', req: true }],
     async v => { const amt = cur.cur === 'USD' ? L.parseAmount(v.amount, 2) : n0(v.amount); if (p.mode === 'alloc') { const w = L.goalAdvice(S, cur.id, amt); if (w.length && !confirm(w.join('\n') + '\nمتابعة؟')) return; }
-      await act(() => L.goalMove(S, { id: cur.id, amount: amt, date: v.date, release: p.mode === 'release' }), 'تم'); go('more', 'goals'); }, 'نفّذ')) : null;
-  const add = sect('هدف جديد', buildForm([{ k: 'name', l: 'الاسم', t: 'text', req: true }, { k: 'cur', l: 'عملة الهدف', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار (ومعه ما يعادله بالدينار)']] },
+      await act(() => L.goalMove(S, { id: cur.id, amount: amt, date: v.date, release: p.mode === 'release' }), 'تم'); go('more', 'goals', { from: view.p.from }); }, p.mode === 'alloc' ? 'احجز' : 'أعِد للصرف')) : null;
+  const add = p.add ? sect('هدف جديد', buildForm([{ k: 'name', l: 'الاسم', t: 'text', req: true }, { k: 'cur', l: 'عملة الهدف', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار (ومعه ما يعادله بالدينار)']] },
     { k: 'target', l: 'المبلغ المستهدف (دينار)', t: 'num', req: true, show: v => v.cur !== 'USD' }, { k: 'targetUsd', l: 'المبلغ المستهدف (دولار)', t: 'num', req: true, show: v => v.cur === 'USD' }, { k: 'targetDate', l: 'الموعد', t: 'date', req: true, future: true }, { k: 'sav', l: 'هل هو هدف المدخرات (الطوارئ)؟', t: 'select', opts: [['0', 'لا'], ['1', 'نعم']] }, { k: 'priority', l: 'الأولوية', t: 'select', opts: [['1', 'عالية'], ['2', 'متوسطة'], ['3', 'منخفضة']] }, { k: 'kind', l: 'النوع', t: 'select', opts: [['short', 'قصير الأمد'], ['long', 'طويل الأمد']] }],
     async v => { const id = await act(() => { const id = L.goalNew(S, { name: v.name, cur: v.cur, target: v.cur === 'USD' ? L.parseAmount(v.targetUsd, 2) : n0(v.target), targetDate: v.targetDate, priority: Number(v.priority), kind: v.kind }); if (v.sav === '1') S.x.set.savingsGoal = id; return id; }, 'أُضيف الهدف');
-      if (id) { const g = L.goalView(S).find(x => x.id === id); go('more', 'goals', { adv: { ...FM.goalAdviceText(S, g.iqd ? g.iqd.target : g.target, g.targetDate), name: g.name, sav: v.sav === '1' } }); } }, 'أضف'));
+      if (id) { const g = L.goalView(S).find(x => x.id === id); go('more', 'goals', { from: view.p.from, adv: { ...FM.goalAdviceText(S, g.iqd ? g.iqd.target : g.target, g.targetDate), name: g.name, sav: v.sav === '1' } }); } }, 'أضف')) : h('button', { type: 'button', class: 'gadd', onclick: () => go('more', 'goals', { ...view.p, add: 1, id: null }) }, '＋ هدف جديد');
   const adv = p.adv ? sect('', h('div', { class: 'adv a-' + p.adv.lv }, h('b', {}, 'تعليق المستشار على «' + p.adv.name + '»' + (p.adv.sav ? ' (هدف المدخرات)' : '')), h('p', { class: 'advt' }, p.adv.text))) : null;
-  return h('div', {}, adv, list, mv, add); }]);
+  return h('div', {}, adv, ed, mv, list, add); }]);
+// f1-v4.16: توزيع أهداف الشهر — بطاقة في الرئيسية؛ لا يُحجز شيء قبل «احجزها». تذكّرني لاحقاً = غداً، ليس هذا الشهر = حتى الشهر القادم (تفضيل عرض على هذا الجهاز)
+const GD_KEY = 'flousi-gdist', gdSt = () => { try { return JSON.parse(localStorage.getItem(GD_KEY) || '{}') || {}; } catch (e) { return {}; } }, gdSave = v => { try { localStorage.setItem(GD_KEY, JSON.stringify(v)); } catch (e) {} };
+const GDSEL = {};
+function goalDistCard() { const today = L.today(), mk = L.mkey(today), st = gdSt(); if (st.m === mk && (st.s === 'skip' || st.s === 'done' || (st.s === 'later' && st.until > today))) return null;
+  const G = L.goalView(S).filter(g => !g.done && g.monthly > 0 && g.paidMonth < g.monthly); if (!G.length) return null;
+  const sel = GDSEL[mk] || (GDSEL[mk] = {}); for (const g of G) if (!sel[g.id]) sel[g.id] = { on: true, amt: g.monthly - g.paidMonth };
+  const iq = (g, a) => g.cur === 'USD' ? E.usdToIqd(a, S.rate) : a, avail = E.snap(S).avail, MN = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'][Number(mk.slice(5)) - 1];
+  const tot = () => G.reduce((s, g) => s + (sel[g.id] && sel[g.id].on ? iq(g, sel[g.id].amt || 0) : 0), 0), sumEl = h('p', { class: 'gdsum' }), warn = h('p', { class: 'badc', hidden: true }, 'المتاح لا يكفي كل الأهداف. أنقص المبالغ أو اختر الأهم.');
+  const upd = () => { const t = tot(); sumEl.textContent = 'المجموع ' + L.fmt(t) + ' · يبقى لك متاحاً للصرف ' + L.fmt(avail - t); warn.hidden = t <= avail; };
+  const rows = G.map(g => { const c = sel[g.id], inp = h('input', { inputmode: 'decimal', value: g.cur === 'USD' ? (c.amt / 100).toString() : L.fmt(c.amt), 'aria-label': 'مبلغ ' + g.name, onchange: () => { c.amt = g.cur === 'USD' ? L.parseAmount(inp.value, 2) : (n0(inp.value) || 0); upd(); } });
+    return h('label', { class: 'gdrow' }, h('input', { type: 'checkbox', checked: c.on ? true : null, onchange: e => { c.on = e.target.checked; upd(); } }), h('span', {}, g.name), inp, h('small', {}, g.cur === 'USD' ? '$' : 'د.ع')); });
+  upd();
+  const go_ = async () => { const xs = G.filter(g => sel[g.id].on && sel[g.id].amt > 0); if (!xs.length) return toast('اختر هدفاً واحداً على الأقل', true); if (tot() > avail && !confirm('المجموع أكبر من المتاح للصرف. متابعة؟')) return;
+    const r = await act(() => { xs.forEach(g => L.goalMove(S, { id: g.id, amount: sel[g.id].amt, date: today })); return true; }, 'حُجزت أهداف ' + MN); if (r) { gdSave({ m: mk, s: 'done' }); delete GDSEL[mk]; gdClose(); render(); } };
+  return h('div', { class: 'gdist' }, h('h2', {}, '🎯 توزيع أهداف ' + MN), h('p', { class: 'mut' }, 'أهدافك تحتاج هذا الشهر ' + L.fmt(G.reduce((s, g) => s + iq(g, g.monthly - g.paidMonth), 0)) + '. اختر ما تحجزه لكل هدف:'), ...rows, sumEl, warn,
+    h('div', { class: 'gdbt' }, btn('احجزها', go_, 'prim'), btn('ذكّرني غداً', () => { gdLater(); gdClose(); }, 'alt mini'), btn('ليس هذا الشهر', () => { gdSave({ m: mk, s: 'skip' }); gdClose(); }, 'alt mini'))); }
+const gdLater = () => { const today = L.today(), d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); gdSave({ m: L.mkey(today), s: 'later', until: d.toISOString().slice(0, 10) }); };
+const gdClose = () => { const p = document.getElementById('gdpanel'); if (p) p._close('done'); };
+// أول فتح للرئيسية كل شهر (مرة في الجلسة، ولا تظهر فوق لوحة أخرى ولا في جلسة «ما الجديد»). ✕ أو لمسة خارجها = ذكّرني غداً
+let GD_TRIED = false;
+function goalDistMaybe() { if (GD_TRIED || view.tab !== 'home' || !S.x.openDate || NEWS_SHOWN || ($('#lock') && !$('#lock').hidden)) return; GD_TRIED = true;
+  setTimeout(() => { if (view.tab !== 'home' || cPanelOpen()) { GD_TRIED = false; return; } const c = goalDistCard(); if (!c) return;
+    cPanel('gdpanel', [c], why => { if (why === 'x' || why === 'out') gdLater(); }); }, 1200); }
 // ---- المتكررات والراتب ----
 MORE.push(['recurring', 'المتكررات والراتب', () => { const p = view.p, D = L.recurDue(S), cur = p.confirm && S.x.recur.find(r => r.id === p.confirm);
   if (needAcct()) return needAcct();
@@ -335,7 +419,7 @@ MORE.push(['recurring', 'المتكررات والراتب', () => { const p = v
   const all = sect('كل البنود', S.x.recur.length ? S.x.recur.map(r => h('div', { class: 'tx' + (r.active ? '' : ' void') }, row(r.name + (r.salary ? ' (راتب)' : ''), money(r.amount)), h('div', { class: 'mut' }, (r.kind === 'income' ? 'دخل' : 'مصروف') + ` · يوم ${r.day} · تذكير قبل ${r.remind} أيام · ` + (r.active ? 'فعّال' : 'موقوف')),
     btn(r.active ? 'أوقف' : 'فعّل', () => act(() => L.recurToggle(S, r.id)), 'mini alt'), btn('احذف', async () => { const i = S.x.recur.indexOf(r), copy = JSON.parse(JSON.stringify(r)); if (await act(() => { L.recurDelete(S, r.id); return true; })) snack('حُذف البند «' + r.name + '» (عملياته باقية)', () => { S.x.recur.splice(i, 0, copy); }); }, 'mini alt'))) : emptyState('🔁', 'لا بنود متكررة', 'أضف راتبك وفواتيرك الثابتة، فيذكّرك التطبيق بها داخله عند فتحه.'));
   const add = sect('بند جديد', buildForm([{ k: 'kind', l: 'النوع', t: 'select', opts: [['expense', 'مصروف متكرر'], ['income', 'دخل متكرر (راتب)']] }, { k: 'name', l: 'الاسم', t: 'text', req: true }, { k: 'amount', l: 'المبلغ المتوقع', t: 'num', req: true },
-    { k: 'acct', l: 'الحساب', t: 'select', opts: iqOpts() }, { k: 'cat', l: 'الفئة', t: 'select', opts: L.CATS.map(c => [c[0], c[1]]), show: v => v.kind === 'expense' }, { k: 'src', l: 'المصدر', t: 'select', opts: [['inc_salary', 'الراتب'], ['inc_other', 'دخل آخر']], show: v => v.kind === 'income' },
+    { k: 'acct', l: 'الحساب', t: 'select', opts: iqOpts() }, { k: 'cat', l: 'الفئة', t: 'select', opts: catList().map(c => [c[0], c[1]]), show: v => v.kind === 'expense' }, { k: 'src', l: 'المصدر', t: 'select', opts: [['inc_salary', 'الراتب'], ['inc_other', 'دخل آخر']], show: v => v.kind === 'income' },
     { k: 'day', l: 'يوم الشهر (1 إلى 28)', t: 'num', req: true }, { k: 'remind', l: 'التذكير قبل كم يوماً (0 إلى 7)', t: 'num', v: '2', req: true }, { k: 'salary', l: 'هل هو الراتب؟', t: 'select', opts: [['0', 'لا'], ['1', 'نعم']], show: v => v.kind === 'income' }],
     v => act(() => recurFromNext(L.recurNew(S, { kind: v.kind, name: v.name, amount: n0(v.amount), acct: v.acct, cat: v.kind === 'expense' ? v.cat : null, src: v.kind === 'income' ? v.src : null, day: Number(L.norm(v.day)), remind: Number(L.norm(v.remind)), salary: v.kind === 'income' && v.salary === '1' })), 'أُضيف البند').then(id => { if (id && RECUR_NEXT === id) toast('موعده هذا الشهر في يوم بدء التسجيل أو قبله، أي أنه داخل في رصيدك الافتتاحي؛ لذا يبدأ من الشهر القادم'); }), 'أضف'));
   return h('div', {}, conf, due, all, add); }]);

@@ -14,7 +14,7 @@ function stocksBlock() { const X = FSK.view(S).filter(x => !x.hidden), live = X.
     live.length ? h('div', {}, row('مجموع القيمة الحالية', money(tm)), row(ti('مجموع غير المحقق', 'غير محقق'), sgn(tu), tu < 0 ? 'bad' : '')) : null, rz ? row(ti('محقق من الأسهم حتى الآن', 'محقق'), sgn(rz), rz < 0 ? 'bad' : '') : null); }
 function stockScreen(mode, id) { const st = id ? FSK.list(S).find(x => x.id === id) : null, nm = st ? S.acc[id].name : '', back = backBtn(() => go('accts', 'stocks'));
   const pay = accOpts(a => a.kind === 'asset' && a.liquid), isUsd = k => k && S.acc[k] && S.acc[k].cur === 'USD', done = r => { if (r) go('accts', 'stocks'); };
-  if (!pay.length) return h('div', {}, back, h('p', { class: 'mut' }, 'أنشئ حساباً سائلاً أولاً (نقد أو فيزا أو دولار).'));
+  if (!pay.length) return h('div', {}, back, h('p', { class: 'mut' }, 'أنشئ حساب سيولة أولاً (نقد أو فيزا أو دولار).'));
   // المدفوع/المستلم: إن كانت عملة الحساب مثل عملة السهم يُحسب تلقائياً (العدد × السعر) ويمكن تعديله للعمولة؛ وإلا فهو مطلوب
   const amtF = (k, l, acctK, curOf) => ({ k, l, t: 'num', dyn: (c, v) => { const same = S.acc[v[acctK]] && (S.acc[v[acctK]].cur === curOf(v)); c.placeholder = same ? 'فارغ = العدد × السعر' : 'مطلوب: بعملة الحساب (' + (isUsd(v[acctK]) ? 'دولار' : 'دينار') + ')'; } });
   const amtOf = (v, k, acctK, cur) => { if (String(v[k] || '').trim()) return L.parseAmount(v[k], isUsd(v[acctK]) ? 2 : 0); if ((isUsd(v[acctK]) ? 'USD' : 'IQD') !== cur) throw new Error('اكتب المبلغ بعملة الحساب'); return FSK.native(L.parseAmount(v.qty, 3), pAmt(v.price, cur)); };
@@ -48,6 +48,28 @@ function snack(msg, undo, extra) { let b = $('#snack'); if (!b) { b = h('div', {
   const x = extra ? btn(extra[0], () => { b.className = ''; clearTimeout(snack.t); extra[1](); }, 'mini alt') : null; b.replaceChildren(h('span', {}, h('i', { class: 'ck' }, '✓'), ' ' + msg), h('span', { class: 'snb' }, x, u)); b.className = 'on'; snack.t = setTimeout(() => { b.className = ''; }, 7000); if (extra) setTimeout(() => { try { coachShow('snack-why'); } catch (e) {} }, 300); }
 const undoTx = id => () => { const t = S.tx.find(x => x.id === id); if (!t || t.voided) throw new Error('العملية عُكست من قبل'); L.undo(S, id, L.today() > t.date ? L.today() : t.date); };
 // يحفظ عملية (fn تعيد رقمها) ثم يعرض الشريط. extra: ما يُعاد مع التراجع (مثل موعد الراتب)
+// f1-v4.16: «من أين جاء الباقي؟» عند تجاوز المصروف رصيد حساب نقدي بالدينار (لا تظهر للفيزا الائتمانية ولا للديون ولا للدولار). لا يُحفظ شيء حتى تختار.
+// الخيارات: حساب آخر (تحويل)، اقتراض (دين عليك)، دخل نسيت تسجيله، تخفيض المبلغ إلى المتاح، أو تركه سالباً. الإلغاء (✕) لا يحفظ شيئاً.
+function expenseGuard(acct, amount, date, go_) {
+  const a = S.acc[acct]; if (!a || a.kind !== 'asset' || a.cur !== 'IQD' || a.metal) return Promise.resolve(go_(null, amount));
+  const bal = E.bal(S, acct), short = amount - bal; if (short <= 0) return Promise.resolve(go_(null, amount));
+  return new Promise(resolve => { let fin = false;
+    const finish = v => { if (fin) return; fin = true; const p = document.getElementById('shortpanel'); if (p) p._close('done'); resolve(v); };
+    const choose = (pre, amt) => finish({ pre, amt }), head = () => [h('h2', {}, 'من أين جاء الباقي؟'), h('p', {}, 'المصروف ' + L.fmt(amount) + ' والمتاح في «' + a.name + '» ' + L.fmt(Math.max(bal, 0)) + ' فقط. الناقص ' + L.fmt(short) + '.')];
+    const open = kids => cPanel('shortpanel', [...head(), ...kids], why => { if ((why === 'x' || why === 'out' || why === 'replaced') && !fin) { fin = true; resolve(null); } }, { sticky: true });
+    const back = () => btn('رجوع', () => menu(), 'alt mini');
+    const srcOpts = () => accOpts().filter(([id]) => id !== acct && S.acc[id].kind === 'asset' && S.acc[id].cur === 'IQD' && !S.acc[id].metal && E.bal(S, id) >= short);
+    const stepFrom = () => { const o = srcOpts(); if (!o.length) return open([h('p', { class: 'mut' }, 'لا يوجد حساب آخر بالدينار فيه ' + L.fmt(short) + ' أو أكثر.'), back()]);
+      const sel = h('select', {}, o.map(([id, t]) => h('option', { value: id }, t + ' (' + L.fmt(E.bal(S, id)) + ')')));
+      open([h('p', {}, 'سيُحوَّل ' + L.fmt(short) + ' إلى «' + a.name + '» ثم يُسجَّل المصروف.'), sel, btn('حوّل وسجّل', () => choose(() => L.transfer(S, { date, from: sel.value, to: acct, amount: short, amount2: 0, r: null, note: 'تغطية مصروف' }), amount)), back()]); };
+    const stepBorrow = () => { const who = h('input', { placeholder: 'اسم من اقترضت منه' });
+      open([h('p', {}, 'يُسجَّل ' + L.fmt(short) + ' كدين عليك (يظهر في الالتزامات) ثم يُسجَّل المصروف.'), who, btn('سجّل الدين والمصروف', () => { if (!who.value.trim()) return toast('اكتب اسم الشخص', true); choose(() => L.debtNew(S, { date, dir: 'borrowed', person: who.value.trim(), amount: short, acct, due: null, note: 'تغطية مصروف' }), amount); }), back()]); };
+    const stepIncome = () => { const src = h('select', {}, [['inc_salary', 'الراتب'], ['inc_other', 'دخل آخر']].map(([k, t]) => h('option', { value: k }, t))), amt = h('input', { inputmode: 'decimal', value: L.fmt(short) }), dt = h('input', { type: 'date', value: date, max: date });
+      open([h('p', {}, 'سجّل الدخل الذي نسيته (لا يقل عن ' + L.fmt(short) + ') ثم يُسجَّل المصروف. اختر تاريخ الدخل (حتى تاريخ المصروف).'), src, amt, dt, btn('سجّل الدخل والمصروف', () => { const v = L.parseAmount(amt.value, 0); if (!(v >= short)) return toast('المبلغ أقل من الناقص (' + L.fmt(short) + ')', true); choose(() => L.income(S, { date: (dt.value && dt.value <= date) ? dt.value : date, acct, src: src.value, amount: v, note: 'دخل لم يُسجَّل' }), amount); }), back()]); };
+    const menu = () => open([h('div', { class: 'shopts' }, btn('من حساب آخر أو مدخراتي', stepFrom, 'alt'), btn('اقترضته (يُسجَّل دَيناً عليّ)', stepBorrow, 'alt'), btn('نسيت تسجيل دخل', stepIncome, 'alt'),
+      bal > 0 ? btn('أخفّض المصروف إلى ' + L.fmt(bal), () => choose(null, bal), 'alt') : null, btn('أتركه سالباً', () => choose(null, amount), 'alt'))]);
+    menu(); }).then(r => r ? go_(r.pre, r.amt) : null);
+}
 async function saveTx(fn, msg, extra) { const n = S.tx.length, r = await act(fn); if (S.tx.length === n) return null; const id = typeof r === 'number' ? r : S.tx[S.tx.length - 1].id;
   snack(msg, () => { undoTx(id)(); if (extra) extra(); }, typeof whyBtn === 'function' ? whyBtn(id) : null); return id; }
 // ---- التسجيل السريع للمصروف: المبلغ أولاً بلوحة أرقام، ثم الفئة (الأكثر استعمالاً أولاً)، ثم «تم» ----
@@ -56,7 +78,9 @@ const daysAgo = n => L.iso(new Date(Date.now() - n * 864e5));
 const PIXA = new WeakMap(), postsOf = id => { let c = PIXA.get(S); if (!c || c.n !== S.post.length || c.arr !== S.post) { const m = new Map(); S.post.forEach(p => { const a = m.get(p.tx); a ? a.push(p) : m.set(p.tx, [p]); }); c = { n: S.post.length, arr: S.post, m }; PIXA.set(S, c); } return c.m.get(id) || []; }; // فهرس القيود (أداء فقط)
 const expTx = (days) => { const lim = daysAgo(days); return S.tx.filter(t => t.type === 'expense' && !t.voided && !t.reverses && t.date >= lim).map(t => { const ps = postsOf(t.id), c = ps.find(p => S.acc[p.a].kind === 'expense'), a = ps.find(p => S.acc[p.a].kind === 'asset');
   return c && a ? { id: t.id, date: t.date, cat: c.a, acct: a.a, amt: Math.abs(a.n), usd: S.acc[a.a].cur === 'USD', note: t.note || '' } : null; }).filter(Boolean); };
-function catOrder() { const n = {}; expTx(90).forEach(x => { n[x.cat] = (n[x.cat] || 0) + 1; }); return L.CATS.map((c, i) => [c[0], c[1], n[c[0]] || 0, i]).sort((a, b) => b[2] - a[2] || a[3] - b[3]); }
+// f1-v4.16 (17): الفئات = حسابات المصروف نفسها (c_ الأصلية و cu مضافة). المخفية لا تظهر في الاختيار، وتبقى في السجل والتقارير
+const catList = all => { const base = L.CATS.map(c => c[0]); return Object.values(S.acc).filter(a => a.kind === 'expense' && (base.includes(a.id) || /^cu\d+$/.test(a.id)) && (all || !a.hideCat)).sort((a, b) => { const i = base.indexOf(a.id), j = base.indexOf(b.id); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || (a.id < b.id ? -1 : 1); }).map(a => [a.id, a.name, a.group || 'أخرى']); };
+function catOrder() { const n = {}; expTx(90).forEach(x => { n[x.cat] = (n[x.cat] || 0) + 1; }); return catList().map((c, i) => [c[0], c[1], n[c[0]] || 0, i]).sort((a, b) => b[2] - a[2] || a[3] - b[3]); }
 // الشرائح المتكررة (21): مصروف تكرر مرتين فأكثر بالمبلغ والفئة والحساب والملاحظة نفسها خلال 120 يوماً. الشريحة تعبّئ النموذج فقط
 // الذكاء هنا بسيط وشفاف: الوزن = مجموع (½ ^ (عمر المرة بالأيام ÷ 30))، فالمتكرر كثيراً وحديثاً يتقدّم ويكبر، والقديم يصغر ثم يختفي وحده.
 // الحجم بالنسبة لأعلى وزن: كبير (≥ ⅔)، متوسط (≥ ⅓)، صغير. حتى 12 شريحة
@@ -74,7 +98,7 @@ function quickExpense() { const A = accOpts(); if (!A.length) return h('p', { cl
   const key = k => () => { let s = QX.amt; if (k === '⌫') s = s.slice(0, -1); else if (k === '.') { if (!usd() || s.includes('.')) return; s = (s || '0') + '.'; }
     else { if (s.includes('.') && s.split('.')[1].length >= 2) return; if (s === '0') s = ''; s = (s + k).slice(0, 15); } QX.amt = s; show(); };
   const pad = h('div', { class: 'qpad noswipe' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', usd() ? '.' : '000', '0', '⌫'].map(k => h('button', { type: 'button', class: 'qk2', onclick: key(k), 'aria-label': k === '⌫' ? 'مسح' : k }, k)));
-  const cats = h('div', { class: 'qcats' }, C.map(([id, n]) => h('button', { type: 'button', class: 'chipb' + (id === QX.cat ? ' on' : ''), 'data-cat': id, onclick: e => { QX.cat = id; QX.picked = true; cats.querySelectorAll('.chipb').forEach(b => b.classList.toggle('on', b.dataset.cat === id)); } }, catIco(n), n)));
+  const cats = h('div', { class: 'qcats' }, [...C.map(([id, n]) => h('button', { type: 'button', class: 'chipb' + (id === QX.cat ? ' on' : ''), 'data-cat': id, onclick: e => { QX.cat = id; QX.picked = true; cats.querySelectorAll('.chipb').forEach(b => b.classList.toggle('on', b.dataset.cat === id)); } }, catIco(n), n)), h('button', { type: 'button', class: 'chipb addcat', onclick: () => goFrom('more', 'cats') }, '＋ فئة')]);
   const accS = h('select', { onchange: e => { QX.acct = e.target.value; QX.amt = ''; render(); } }, A.map(([v, t]) => h('option', { value: v, selected: v === QX.acct }, t)));
   const dateOf = () => QX.day === 'today' ? L.today() : QX.day === 'yest' ? daysAgo(1) : (QX.date || L.today());
   const dIn = h('input', { type: 'date', max: L.today(), value: QX.date || L.today(), onchange: e => { QX.date = e.target.value; } });
@@ -85,7 +109,7 @@ function quickExpense() { const A = accOpts(); if (!A.length) return h('p', { cl
     h('b', {}, x.note || (S.acc[x.cat] || {}).name || ''), h('span', { class: 'fa' }, x.usd ? L.fmtUsd(x.amt) : L.fmt(x.amt)), x.sz === 'lg' ? h('small', {}, 'آخر مرة ' + nWhen(x.last) + ' · ' + x.n + ' مرات') : x.sz === 'md' ? h('small', {}, x.n + ' مرات') : null)))) : null;
   const done = async () => { try { if (!QX.amt || /^0*\.?0*$/.test(QX.amt)) throw new Error('اكتب المبلغ'); const amount = L.parseAmount(QX.amt, usd() ? 2 : 0), d = dateOf(), cn = (S.acc[QX.cat] || {}).name;
       const r = usd() ? L.parseAmount(rateIn.value, 2) : null, a = QX.acct, note = QX.note.trim();
-      const id = await saveTx(() => L.expense(S, { date: d, acct: a, cat: QX.cat, amount, r, note }), 'مصروف ' + (usd() ? L.fmtUsd(amount) : money(amount)) + ' · ' + cn);
+      const id = await expenseGuard(a, amount, d, (pre, amt) => saveTx(() => { if (pre) pre(); return L.expense(S, { date: d, acct: a, cat: QX.cat, amount: amt, r, note }); }, 'مصروف ' + (usd() ? L.fmtUsd(amt) : money(amt)) + ' · ' + cn));
       if (id) { QX.amt = ''; QX.note = ''; QX.rate = ''; QX.cat = null; QX.picked = false; QX.day = 'today'; render(); } } catch (e) { toast(e.message || String(e), true); } };
   show();
   return h('div', { class: 'qx' }, freq, sect('', disp, pad), sect('الفئة', cats),
@@ -95,31 +119,43 @@ function quickExpense() { const A = accOpts(); if (!A.length) return h('p', { cl
 const pyfCfg = () => S.x.set.pyf || {};
 function pyfAfterSalary(amount, acct, date) { const c = pyfCfg(); if (!S.acc[acct]) return false; // يوم الراتب: ادفع لنفسك أولاً (إن لم يُوقف وكان الحساب بالدينار) ثم الأهداف ثم الفواتير ثم الخلاصة
   if (c.never || S.acc[acct].cur !== 'IQD') go('more', 'payday', { salary: amount, acct, date, step: 2 }); else go('more', 'pyf', { salary: amount, acct, date, flow: 1 }); return true; }
+// f1-v4.16: الوجهة أي حساب لك (كاش، بطاقة، دولار) أو هدف المدخرات. التحويل إلى الدولار يُسجَّل تحويل عملة بالسعر المعتمد (L.transfer نفسه)
 function pyfDests(acct) { const st = S.x.set, G = L.goalView(S), sg = st.savingsGoal && G.find(g => g.id === st.savingsGoal && g.cur !== 'USD');
-  return (sg ? [['goal:' + sg.id, 'تخصيص لهدف «' + sg.name + '»']] : []).concat(accOpts(a => a.cur === 'IQD' && a.kind === 'asset' && a.id !== acct)); }
+  return (sg ? [['goal:' + sg.id, '🎯 ' + sg.name]] : []).concat(accOpts(a => a.kind === 'asset' && a.liquid && a.id !== acct && (a.cur === 'IQD' || S.x.rates.length > 0)).map(([id, n]) => [id, (S.acc[id].cur === 'USD' ? '🇺🇸 ' : '') + n])); }
+const PYF_PCT = [5, 50, 5], PYF_AMT = [50000, 1000000, 50000];
+// المنزلق: نسبة (5% إلى 50%) أو مبلغ (50,000 إلى 1,000,000). عند التبديل إلى المبلغ يبدأ من أقرب مبلغ يعادل النسبة من الراتب
+function pyfControls(st, sal, onCh) { const box = h('div', { class: 'pyfc' });
+  const draw = () => { const R = st.mode === 'amt' ? PYF_AMT : PYF_PCT, v = st.mode === 'amt' ? st.amt : st.pct, a = st.mode === 'amt' ? st.amt : sal ? Math.round(sal * st.pct / 100) : null;
+    const rng = h('input', { type: 'range', min: String(R[0]), max: String(R[1]), step: String(R[2]), value: String(v), class: 'pyfr', 'aria-label': st.mode === 'amt' ? 'المبلغ' : 'النسبة' });
+    rng.oninput = () => { const n = +rng.value; if (st.mode === 'amt') st.amt = n; else st.pct = n; big.textContent = st.mode === 'amt' ? L.fmt(n) : n + '%'; eq.textContent = st.mode === 'amt' ? (sal ? '≈ ' + (Math.round(n / sal * 1000) / 10) + '% من راتبك' : 'كل راتب') : (sal ? '= ' + money(Math.round(sal * n / 100)) : 'من كل راتب'); rng.style.setProperty('--p', ((n - R[0]) / (R[1] - R[0]) * 100) + '%'); onCh && onCh(); };
+    const big = h('div', { class: 'pyfbig' }, st.mode === 'amt' ? L.fmt(st.amt) : st.pct + '%'), eq = h('div', { class: 'mut pyfeq' }, st.mode === 'amt' ? (sal ? '≈ ' + (Math.round(st.amt / sal * 1000) / 10) + '% من راتبك' : 'كل راتب') : (a != null ? '= ' + money(a) : 'من كل راتب'));
+    rng.style.setProperty('--p', ((v - R[0]) / (R[1] - R[0]) * 100) + '%');
+    box.replaceChildren(seg([['pct', 'احفظ كنسبة'], ['amt', 'احفظ كمبلغ']], st.mode, k => { if (k === st.mode) return; if (k === 'amt') st.amt = Math.min(PYF_AMT[1], Math.max(PYF_AMT[0], Math.round((sal ? sal * st.pct / 100 : st.amt) / PYF_AMT[2]) * PYF_AMT[2])); else if (sal) st.pct = Math.min(PYF_PCT[1], Math.max(PYF_PCT[0], Math.round(st.amt / sal * 100 / 5) * 5)); st.mode = k; draw(); onCh && onCh(); }),
+      big, eq, h('div', { class: 'pyfs noswipe' }, rng), h('div', { class: 'ticks pyft' }, (st.mode === 'amt' ? ['50 ألف', '250 ألف', '500 ألف', '750 ألف', 'مليون'] : ['5%', '15%', '25%', '35%', '50%']).map(t => h('span', {}, t)))); };
+  draw(); return box; }
+const pyfState = c => ({ mode: c.mode === 'amt' && c.amt ? 'amt' : 'pct', pct: Math.min(50, Math.max(5, Math.round((c.pct || 10) / 5) * 5)), amt: Math.min(1000000, Math.max(50000, Math.round((c.amt || 250000) / 50000) * 50000)) });
 MORE.push(['pyf', 'ادفع لنفسك أولاً', () => { const p = view.p, c = pyfCfg(), sal = p.salary;
   if (!sal) return h('div', {}, h('p', { class: 'mut' }, 'يظهر هذا بعد تسجيل الراتب. إعداداته في ⚙ ← «ادفع لنفسك أولاً».'), btn('الرئيسية', () => go('home'), 'alt'));
-  const D = pyfDests(p.acct); if (!D.length) return h('div', {}, h('p', {}, 'لا يوجد حساب ادخار أو هدف مدخرات. أنشئ حساباً بالدينار أو حدّد هدف المدخرات أولاً.'), btn('ليس الآن', () => pyfDone(), 'alt'));
-  let pct = c.mode === 'amt' && c.amt ? null : (c.pct || 10), amt = c.mode === 'amt' && c.amt ? c.amt : Math.round(sal * pct / 100);
-  const pIn = h('input', { inputmode: 'decimal', value: pct == null ? String(Math.round(amt / sal * 1000) / 10) : String(pct) }), aIn = h('input', { inputmode: 'numeric', value: String(amt) }), chips = h('div', {});
-  const drawChips = () => chips.replaceChildren(seg([5, 10, 15, 20].map(x => [String(x), x + '%']), pIn.value, k => { pIn.value = k; aIn.value = String(Math.round(sal * +k / 100)); drawChips(); }));
-  pIn.oninput = () => { const v = Number(L.norm(pIn.value)); if (v >= 0 && v <= 100) aIn.value = String(Math.round(sal * v / 100)); drawChips(); };
-  aIn.oninput = () => { try { const v = L.parseAmount(aIn.value, 0); pIn.value = String(Math.round(v / sal * 1000) / 10); } catch (e) {} drawChips(); };
-  const to = h('select', {}, D.map(([v, t]) => h('option', { value: v, selected: v === c.to }, t))); let mode = c.mode || 'pct'; const modeBox = h('div', {});
-  const drawMode = () => modeBox.replaceChildren(seg([['pct', 'احفظ كنسبة'], ['amt', 'احفظ كمبلغ ثابت']], mode, k => { mode = k; drawMode(); })); drawChips(); drawMode();
-  const rec = async () => { let a; try { a = L.parseAmount(aIn.value, 0); if (a <= 0) throw new Error('اكتب مبلغاً موجباً'); } catch (e) { return toast(e.message, true); } const pv = Number(L.norm(pIn.value)), dest = to.value, d = p.date || L.today();
-    const save = () => { S.x.set.pyf = { ...pyfCfg(), mode, pct: mode === 'pct' ? pv : null, amt: mode === 'amt' ? a : null, to: dest, never: false }; };
+  const D = pyfDests(p.acct); if (!D.length) return h('div', {}, h('p', {}, 'لا يوجد حساب آخر أو هدف مدخرات. أنشئ حساباً أو حدّد هدف المدخرات أولاً.'), btn('ليس الآن', () => pyfDone(), 'alt'));
+  const st = pyfState(c); let dest = D.some(d => d[0] === c.to) ? c.to : D[0][0];
+  const amtNow = () => st.mode === 'amt' ? st.amt : Math.round(sal * st.pct / 100);
+  const dests = h('div', {}), drawD = () => dests.replaceChildren(h('div', { class: 'qcats noswipe' }, D.map(([id, n]) => h('button', { type: 'button', class: 'chipb' + (id === dest ? ' on' : ''), 'data-dest': id, onclick: () => { dest = id; drawD(); } }, n)))); drawD();
+  const rec = async () => { const a = amtNow(), d = p.date || L.today(); if (!(a > 0)) return toast('اختر مبلغاً موجباً', true);
+    const save = () => { S.x.set.pyf = { ...pyfCfg(), mode: st.mode, pct: st.mode === 'pct' ? st.pct : null, amt: st.mode === 'amt' ? st.amt : null, to: dest, never: false }; };
     if (dest.startsWith('goal:')) { const gid = dest.slice(5), ok = await act(() => { save(); L.goalMove(S, { id: gid, amount: a, date: d }); S.goals[S.goals.length - 1].pyf = true; return true; });
-      if (ok) { snack('خُصّص ' + money(a) + ' للمدخرات', () => { L.goalMove(S, { id: gid, amount: a, date: d, release: true }); S.goals[S.goals.length - 1].pyf = true; }); pyfDone(); } }
-    else { const id = await saveTx(() => { save(); const tid = L.transfer(S, { date: d, from: p.acct, to: dest, amount: a, note: 'ادفع لنفسك أولاً' }); S.tx.find(t => t.id === tid).meta = { pyf: 1 }; return tid; }, 'سُجّل تحويل ' + money(a) + ' للادخار'); if (id) pyfDone(); } };
-  return h('div', {}, sect('', h('p', {}, 'قبل أن تصرف من راتبك، انقل جزءاً إلى مدخراتك.'), row('الراتب المسجّل', money(sal)), h('label', { class: 'f' }, h('span', {}, 'النسبة'), chips),
-      h('div', { class: 'two' }, h('label', { class: 'f' }, h('span', {}, 'النسبة %'), pIn), h('label', { class: 'f' }, h('span', {}, 'المبلغ (د.ع)'), aIn)),
-      h('label', { class: 'f' }, h('span', {}, 'إلى'), to), modeBox, h('p', { class: 'mut' }, '«سجّل التحويل» يسجّله في التطبيق فقط؛ انقل المال الحقيقي بنفسك.'),
-      btn('سجّل التحويل', rec, 'prim'), btn('ليس الآن', () => pyfDone(), 'alt'), btn('لا تسأل ثانية', () => act(() => { S.x.set.pyf = { ...pyfCfg(), never: true }; }, 'لن يُسأل بعد الآن. أعده من ⚙ ← «ادفع لنفسك أولاً»').then(() => pyfDone()), 'alt'))); }]);
-function pyfPanel() { const c = pyfCfg(), on = !c.never;
+      if (ok) { snack('خُصّص ' + money(a) + ' للمدخرات', () => { L.goalMove(S, { id: gid, amount: a, date: d, release: true }); S.goals[S.goals.length - 1].pyf = true; }); pyfDone(); } return; }
+    const usd = S.acc[dest].cur === 'USD' && S.acc[p.acct].cur === 'IQD', a2 = usd ? Number(E.rd(BigInt(a) * 1000000n, BigInt(S.rate))) : 0;
+    const id = await saveTx(() => { save(); const tid = L.transfer(S, { date: d, from: p.acct, to: dest, amount: a, amount2: a2, note: 'ادفع لنفسك أولاً' }); S.tx.find(t => t.id === tid).meta = { pyf: 1 }; return tid; }, 'سُجّل تحويل ' + money(a) + (usd ? ' (' + L.fmtUsd(a2) + ')' : '') + ' للادخار'); if (id) pyfDone(); };
+  return h('div', { class: 'pyfp' }, sect('', h('p', {}, 'قبل أن تصرف من راتبك، انقل جزءاً إلى مدخراتك.'), h('div', { class: 'pyfsal' }, h('small', { class: 'mut' }, 'راتبك المسجّل'), h('b', {}, money(sal))),
+      pyfControls(st, sal), h('div', { class: 'f' }, h('span', {}, 'إلى أين؟'), dests)),
+    h('div', { class: 'pyfgo' }, h('button', { class: 'pyfrec', onclick: rec }, 'سجّل التحويل'), h('div', { class: 'pyfno' }, h('button', { class: 'lnkb', onclick: () => pyfDone() }, 'ليس الآن'), h('span', {}, '·'),
+      h('button', { class: 'lnkb', onclick: () => act(() => { S.x.set.pyf = { ...pyfCfg(), never: true }; }, 'لن يُسأل بعد الآن. أعده من ⚙ ← «ادفع لنفسك أولاً»').then(() => pyfDone()) }, 'لا تسأل ثانية'))), h('p', { class: 'mut', style: 'text-align:center' }, '«سجّل التحويل» يسجّله في التطبيق فقط؛ انقل المال الحقيقي بنفسك.')); }]);
+function pyfPanel() { const c = pyfCfg(), on = !c.never, st = pyfState(c), sal = (() => { try { const r = S.x.recur.find(x => x.kind === 'income' && x.active !== false && (x.src === 'inc_salary' || /راتب/.test(x.name || ''))); return r ? r.amount : null; } catch (e) { return null; } })();
+  const D = pyfDests(null), dest = { v: D.some(d => d[0] === c.to) ? c.to : D.length ? D[0][0] : null }, dbox = h('div', {}), drawD = () => dbox.replaceChildren(D.length ? h('div', { class: 'qcats noswipe' }, D.map(([id, n]) => h('button', { type: 'button', class: 'chipb' + (id === dest.v ? ' on' : ''), onclick: () => { dest.v = id; drawD(); } }, n))) : h('p', { class: 'mut' }, 'أضف حساباً أو هدف مدخرات.')); drawD();
   return sect('ادفع لنفسك أولاً', h('p', { class: 'mut' }, 'بعد تسجيل الراتب يقترح التطبيق نقل نسبة أو مبلغ ثابت إلى مدخراتك. التسجيل لا يتم إلا بضغطك «سجّل التحويل».'),
     seg([['1', 'يُسأل بعد الراتب'], ['0', 'متوقف']], on ? '1' : '0', k => act(() => { S.x.set.pyf = { ...c, never: k === '0' }; }, k === '1' ? 'فُعّل' : 'أُوقف')),
-    row('المحفوظ', c.mode === 'amt' && c.amt ? money(c.amt) + ' (مبلغ ثابت)' : (c.pct || 10) + '%' + (c.pct ? '' : ' (افتراضي)'))); }
+    pyfControls(st, sal), h('div', { class: 'f' }, h('span', {}, 'الوجهة المعتادة'), dbox),
+    btn('احفظ', () => act(() => { S.x.set.pyf = { ...pyfCfg(), mode: st.mode, pct: st.mode === 'pct' ? st.pct : null, amt: st.mode === 'amt' ? st.amt : null, to: dest.v || pyfCfg().to, never: false }; }, 'حُفظ: ' + (st.mode === 'amt' ? money(st.amt) : st.pct + '%')), 'prim')); }
 const pyfSummary = () => { const c = pyfCfg(); return c.never ? 'متوقف' : c.mode === 'amt' && c.amt ? money(c.amt) : (c.pct || 10) + '%'; };
 // ===== f1-v4.7 (المرحلة 4): أدوات القرار (31–36) والرئيسية الأخف (1). الحساب في decide.js، عرض فقط =====
 const LVC = { red: 'badc', warn: 'warnc', ok: 'okc', info: '' };
@@ -179,9 +215,9 @@ if (!PV.h) PV.h = 'y5'; if (!PV.s) PV.s = 'cur';
 const yrsTxt = m => { const y = Math.floor(m / 12), mo = Math.round(m % 12); return (y ? (y === 1 ? 'سنة' : y === 2 ? 'سنتان' : y + (y <= 10 ? ' سنوات' : ' سنة')) : '') + (y && mo ? ' و' : '') + (mo ? (mo === 1 ? 'شهر' : mo === 2 ? 'شهران' : mo + (mo <= 10 ? ' أشهر' : ' شهراً')) : '') || 'الآن'; };
 // قيمة سيناريو بعد m شهراً كما تُعرض (مع النمو والتضخم إن اختيرا)
 const pathAt = (P, s, m) => { const r = FD.fv(P.nw, s, m, P.cfg.growth), d = P.cfg.real && P.cfg.infl ? Math.pow(1 + P.cfg.infl / 100, m / 12) : 1; return Math.round(r.end / d); };
-// ---- f1-v4.8c: ثلاثة أشكال للمسار المالي يختارها المستخدم من الإعدادات كالثيمات: آلة الزمن (الافتراضي)، رحلتك المالية، نخلتك المالية ----
+// ---- f1-v4.8c: شكلان للمسار المالي يختارهما المستخدم من الإعدادات: آلة الزمن (الافتراضي) ورحلتك المالية (f1-v4.16: حُذفت «نخلتك المالية») ----
 // الحساب واحد للثلاثة (FD.path و pathAt)؛ الشكل وحده يتغير. الاختيار محفوظ على هذا الجهاز (localStorage) ولا يدخل البيانات المالية.
-const PSTYLES = [['dial', 'آلة الزمن', 'قرص تديره فتختار السنة، مع قصة الرقم'], ['road', 'رحلتك المالية', 'طريق بمحطات وأعلام للأهداف'], ['palm', 'نخلتك المالية', 'نخلة تطول مع ثروتك، وتمرها أهدافك']];
+const PSTYLES = [['dial', 'آلة الزمن', 'قرص تديره فتختار السنة، مع قصة الرقم'], ['road', 'رحلتك المالية', 'طريق بمحطات وأعلام للأهداف']];
 const PS_KEY = 'flousi-pathview', pStyle = () => { try { const v = localStorage.getItem(PS_KEY); return PSTYLES.some(x => x[0] === v) ? v : 'dial'; } catch (e) { return 'dial'; } };
 const setPStyle = v => { try { localStorage.setItem(PS_KEY, v); } catch (e) {} };
 if (PV.m == null) PV.m = 60;
@@ -239,31 +275,10 @@ function pathRoad(P) { const s = scOf(P), rows = P.rows, ms = milestones(P, s), 
   const A = pathAdv(60), signs = A.slice(0, Math.min(4, rows.length - 1)).map((a, i) => { const p2 = pts[i + 1], x = p2[0] + (i % 2 ? 6 : -6), y = p2[1] - 62; // على الطريق قرب المحطة التالية، بعيداً عن بطاقتها
     return h('span', { class: 'rsg sgi ' + SIGN[a.lv][0], style: 'left:' + (x / W * 100).toFixed(1) + '%;top:' + (y - 17) + 'px', title: ADVT.road[a.k] }, h('b', {}, String(i + 1))); });
   return h('div', {}, h('div', { class: 'road', style: 'height:' + H + 'px' }, svg, ...signs, h('div', { class: 'you', style: 'right:20px;top:0' }, '📍 أنت هنا · ' + pShort(P.nw, P)), ...cards), storyEl(P, 60), signsEl(A), pathBreak(P, 60)); }
-// ===== 3) نخلتك المالية: النخلة تطول مع الثروة، والتمر أهداف مستديرة تصلها =====
-function pathPalm(P) { const box = h('div', {}), top = Math.max(P.nw, ...P.scen.map(x => pathAt(P, x.s, 300))) || 1, bot = Math.min(0, ...P.scen.map(x => pathAt(P, x.s, 300)));
-  const Y = v => 318 - Math.max(0, (v - bot) / (top - bot)) * 250; // ارتفاع رأس النخلة
-  const draw = () => { const m = PV.m, s = scOf(P), v = pathAt(P, s.s, m), hy = Y(v), ms = milestones(P, s).filter(x => x.m && x.m <= m), lv = P.scen.map(x => ({ x, y: Y(pathAt(P, x.s, m)) }));
-    const rings = []; for (let y = 312; y > hy + 14; y -= 18) rings.push(`<line x1="103" y1="${y}" x2="118" y2="${y - 2}" stroke="#6E4523" stroke-width="2"/>`);
-    const dates = ms.slice(0, 6).map((x, i) => `<circle cx="${98 + (i % 3) * 13}" cy="${hy + 12 + Math.floor(i / 3) * 12}" r="7" fill="${i % 2 ? '#E0B860' : '#C7A24B'}"/>`).join('');
-    const svg = svgEl(`<svg viewBox="0 0 362 380" width="100%" style="direction:ltr" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B4A3B"/><stop offset="1" stop-color="#13785F"/></linearGradient></defs>`
-      + `<rect width="362" height="322" fill="url(#sky)"/><rect y="322" width="362" height="58" fill="#E3CF97"/><circle cx="300" cy="${(200 - m / 3).toFixed(0)}" r="22" fill="#F5E6B0" opacity=".85"/>`
-      + `<path d="M110 322 C 106 240, 116 150, 112 ${Y(top).toFixed(0)}" stroke="#FFFBEA" stroke-opacity=".18" stroke-width="14" fill="none" stroke-dasharray="4 6"/>`
-      + `<ellipse cx="110" cy="324" rx="110" ry="8" fill="#B8954A" opacity=".5"/><path d="M110 324 C 106 ${(324 + hy) / 2 + 10}, 114 ${(324 + hy) / 2 - 10}, 111 ${hy.toFixed(1)}" stroke="#8B5E34" stroke-width="15" fill="none" stroke-linecap="round"/>` + rings.join('')
-      + `<g fill="none" stroke-linecap="round" stroke-width="7" transform="translate(0 ${(hy - 196).toFixed(1)})"><path d="M111 196 C 76 178, 50 186, 30 210" stroke="#2E9B6E"/><path d="M111 196 C 148 176, 174 184, 196 206" stroke="#2E9B6E"/><path d="M111 196 C 84 160, 60 152, 40 158" stroke="#3DB07F"/><path d="M111 196 C 140 158, 166 150, 186 156" stroke="#3DB07F"/><path d="M111 196 C 106 162, 114 142, 124 128" stroke="#48C38D"/></g>` + dates
-      + lv.filter(o => o.x.id !== s.id).map(o => `<line x1="140" y1="${o.y.toFixed(1)}" x2="262" y2="${o.y.toFixed(1)}" stroke="${o.x.id === 'up' ? '#B6F5D6' : '#FFD3C7'}" stroke-dasharray="3 4"/><text x="266" y="${(o.y + 4).toFixed(1)}" font-size="11" font-weight="700" fill="${o.x.id === 'up' ? '#B6F5D6' : '#FFD3C7'}">${SC_ICO[o.x.id]} ${esc(pShort(pathAt(P, o.x.s, m), P))}</text>`).join('')
-      + `<text x="181" y="356" text-anchor="middle" fill="#10312A" font-size="12.5" font-weight="700">🌱 جذورها اليوم: ${esc(pShort(P.nw, P))} · ${ms.length ? 'قطفت ' + ms.length + ' تمرة' : 'كل تمرة هدف تصله'}</text></svg>`, 'palmsvg');
-    const num = h('b', {}); num.dataset.v = box._last != null ? box._last : v; box._last = v;
-    const rng = h('input', { type: 'range', min: '0', max: '300', step: '1', value: String(Math.round(m)), class: 'prange', 'aria-label': 'الزمن' }); rng.oninput = () => { PV.m = +rng.value; draw(); const r2 = box.querySelector('.prange'); r2 && r2.focus(); };
-    box.replaceChildren(h('div', { class: 'scene' }, svg, h('div', { class: 'big' }, h('small', {}, (m < 0.5 ? 'اليوم' : 'بعد ' + yrsTxt(m) + ' · ' + yearAt(m)) + ' · ' + s.n), num, m >= 0.5 ? h('i', { class: v < P.nw ? 'down' : '' }, (v >= P.nw ? '▲ نمت ' : '▼ نقصت ') + pShort(Math.abs(v - P.nw), P)) : null)),
-      h('div', { class: 'slider noswipe' }, rng), h('div', { class: 'ticks' }, ['الآن', '5 س', '10 س', '15 س', '20 س', '25 س'].map(t => h('span', {}, t))),
-      ms.length ? h('div', { class: 'dates' }, ms.map(x => h('span', {}, '🌴 ' + pShort(x.t, P) + ' · ' + yearAt(x.m)))) : null, storyEl(P, m), pathBreak(P, m), careEl(m));
-    countTo(num, v, x => pShort(x, P)); };
-  draw(); return box; }
-// ---- استشارات المسار بثلاثة تصاميم: رسائل من المستقبل (آلة الزمن)، إشارات الطريق (الرحلة)، دليل العناية (النخلة) ----
+// ---- استشارات المسار بتصميمين: رسائل من المستقبل (آلة الزمن)، إشارات الطريق (الرحلة) ----
 const ADVT = {
   dial: { leak: 'أوقف النزيف', rate: 'ادّخر أولاً', shield: 'ابنِ درعك قبل أي شيء', idle: 'نقدك نائم', debt: 'تحرّر من الدين', fragile: 'لا تعتمد على راتب واحد', cut: '15% تصنع فرقاً', mile: 'محطتك القادمة', compound: 'دع الزمن يعمل لك', diversify: 'لا تضع البيض في سلة واحدة', fx: 'احمِ قيمة ثروتك', goal: 'هدفك ينتظرك', pyf: 'ادفع لنفسك أولاً', real: 'القيمة الحقيقية' },
-  road: { leak: 'منحدر خطر', rate: 'زِد السرعة', shield: 'محطة وقود قبل الطريق الطويل', idle: 'سيارة متوقفة', debt: 'حاجز على الطريق', fragile: 'طريق بمسار واحد', cut: 'طريق مختصر', mile: 'المحطة القادمة', compound: 'طريق سريع', diversify: 'لا تسلك طريقاً واحداً', fx: 'منعطف العملة', goal: 'محطة فاتتك', pyf: 'املأ الخزان أولاً', real: 'المسافة الحقيقية' },
-  palm: { leak: ['🐛', 'آفة في الجذع'], rate: ['💧', 'السقاية'], shield: ['🛡', 'سياج النخلة'], idle: ['🧺', 'تمر مكدّس بلا قطاف'], debt: ['🪓', 'جذع مُثقل'], fragile: ['🌬', 'ريح قوية قادمة'], cut: ['✂', 'التقليم'], mile: ['🌴', 'التمرة القادمة'], compound: ['🌱', 'فسائل الزمن'], diversify: ['🌳', 'بستان لا نخلة واحدة'], fx: ['🏜', 'تربة واحدة'], goal: ['🍂', 'سعفة ذابلة'], pyf: ['🚿', 'اسقِ أولاً'], real: ['⚖', 'وزن التمر الحقيقي'] } };
+  road: { leak: 'منحدر خطر', rate: 'زِد السرعة', shield: 'محطة وقود قبل الطريق الطويل', idle: 'سيارة متوقفة', debt: 'حاجز على الطريق', fragile: 'طريق بمسار واحد', cut: 'طريق مختصر', mile: 'المحطة القادمة', compound: 'طريق سريع', diversify: 'لا تسلك طريقاً واحداً', fx: 'منعطف العملة', goal: 'محطة فاتتك', pyf: 'املأ الخزان أولاً', real: 'المسافة الحقيقية' }, };
 const advDisc = () => h('p', { class: 'mut advd' }, 'استشارات مبنية على أرقامك وتتغير بتغيّرها، وهي قواعد عامة وليست استشارة مالية ملزمة.');
 const ADVM = {}; // ذاكرة قصيرة أثناء السحب: الحساب يتكرر فقط عند تغيّر السيناريو أو كل 6 أشهر أو تغيّر البيانات
 const pathAdv = m => { const k = PV.s + ':' + Math.round(m / 6) + ':' + S.tx.length + ':' + JSON.stringify(S.x.set.path || {}); if (ADVM.k === k) return ADVM.v; let v; try { v = FD.pathAdvice(S, L.today(), m, PV.s); } catch (e) { v = []; } ADVM.k = k; ADVM.v = v; return v; };
@@ -275,20 +290,17 @@ const SIGN = { red: ['sg-red', '⛔'], warn: ['sg-warn', '!'], ok: ['sg-ok', '�
 function signsEl(A) { if (!A.length) return null;
   const card = (a, i) => h('div', { class: 'sign' }, h('span', { class: 'sgi ' + SIGN[a.lv][0] }, h('b', {}, String(i + 1))), h('div', {}, h('h3', {}, ADVT.road[a.k] || ''), h('p', {}, a.body), h('p', { class: 'step' }, h('b', {}, '➜ '), a.step)));
   return h('div', { class: 'advp' }, h('h2', { class: 'sub' }, 'إشارات على طريقك'), ...A.slice(0, 4).map(card), A.length > 4 ? fold('إشارات أخرى (' + (A.length - 4) + ')', false, ...A.slice(4).map((a, i) => card(a, i + 4))) : null, advDisc()); }
-function careEl(m) { const A = pathAdv(m); if (!A.length) return null;
-  const card = a => { const [ic, t] = ADVT.palm[a.k] || ['🌴', '']; return h('div', { class: 'care lv-' + a.lv }, h('span', { class: 'cic' }, ic), h('div', {}, h('h3', {}, t), h('p', {}, a.body), h('p', { class: 'step' }, h('b', {}, '🌿 '), a.step))); };
-  return h('div', { class: 'advp' }, h('h2', { class: 'sub' }, 'دليل العناية بنخلتك'), ...A.slice(0, 3).map(card), A.length > 3 ? fold('نصائح أخرى (' + (A.length - 3) + ')', false, ...A.slice(3).map(card)) : null, advDisc()); }
 function pathCard() { let P; try { P = FD.path(S); } catch (e) { return null; } if (!P) return null; const st = PSTYLES.find(x => x[0] === pStyle()), v = P.rows.find(r => r.id === 'y5').v, cur = v[0], mult = P.nw > 0 ? cur.show / P.nw : null;
-  const el = sect('', h('div', { class: 'pc-h' }, h('span', {}, (st[0] === 'palm' ? '🌴 ' : st[0] === 'road' ? '🛣 ' : '⏳ ') + st[1] + ' · بعد 5 سنوات · ' + yearAt(60)), h('b', {}, pShort(cur.show, P)), mult != null ? h('small', { class: cur.show < P.nw ? 'badc' : 'okc' }, '× ' + mult.toFixed(1) + ' ثروتك اليوم') : null),
+  const el = sect('', h('div', { class: 'pc-h' }, h('span', {}, (st[0] === 'road' ? '🛣 ' : '⏳ ') + st[1] + ' · بعد 5 سنوات · ' + yearAt(60)), h('b', {}, pShort(cur.show, P)), mult != null ? h('small', { class: cur.show < P.nw ? 'badc' : 'okc' }, '× ' + mult.toFixed(1) + ' ثروتك اليوم') : null),
     h('div', { class: 'pc-l' }, v.map(x => h('span', {}, SC_ICO[x.id] + ' ' + x.n + ' ' + pShort(x.show, P)))), btn('افتح المسار المالي', () => go('insights', 'path'), 'alt'));
   el.classList.add('pcard', 'hero'); return el; }
 function pathScreen(sub) { let P; try { P = FD.path(S); } catch (e) { P = null; } const fromSet = view.p.from === 'set', back = backBtn(() => sub === 'assume' ? go('insights', 'path') : fromSet ? go('more', 'set', { s: 'pathview' }) : go('insights'));
   if (!P) return h('div', {}, back, h('h1', {}, 'المسار المالي المستقبلي'), h('p', { class: 'mut' }, 'سجّل الرصيد الافتتاحي وبعض الدخل والمصروف أولاً.'));
   if (sub === 'assume') return pathAssume(P, back);
   const hz = sub && P.rows.find(r => r.id === sub); if (hz) PV.m = hz.m;
-  const st = PSTYLES.find(x => x[0] === pStyle()), body = st[0] === 'road' ? pathRoad(P) : st[0] === 'palm' ? pathPalm(P) : pathDial(P);
+  const st = PSTYLES.find(x => x[0] === pStyle()), body = st[0] === 'road' ? pathRoad(P) : pathDial(P);
   return h('div', { class: 'pathv ps-' + st[0] }, back, h('div', { class: 'hdr' }, h('h1', {}, st[1]), seg([['IQD', 'د.ع'], ['USD', '$']], PV.cur, k => { PV.cur = k; render(); })),
-    h('p', { class: 'mut' }, st[0] === 'dial' ? 'أدِر القرص لتختار السنة، فتظهر ثروتك وقصتها.' : st[0] === 'road' ? 'كل محطة على الطريق = ثروتك المتوقعة. انزل لتسافر في الزمن.' : 'حرّك المؤشر وشاهد نخلتك تكبر. كل تمرة هدف تصله.'),
+    h('p', { class: 'mut' }, st[0] === 'dial' ? 'أدِر القرص لتختار السنة، فتظهر ثروتك وقصتها.' : 'كل محطة على الطريق = ثروتك المتوقعة. انزل لتسافر في الزمن.'),
     scenChips(P), body, sect('', pathNote(P), h('div', { class: 'quick' }, btn('الافتراضات', () => go('insights', 'path', { h: 'assume' }), 'alt'), btn('غيّر الشكل', () => go('more', 'set', { s: 'pathview' }), 'alt')))); }
 function pathViewPanel() { const cur = pStyle(), box = h('div', { class: 'skins' });
   PSTYLES.forEach(([id, n, d]) => box.append(h('button', { class: 'sk' + (id === cur ? ' on' : ''), 'aria-pressed': id === cur ? 'true' : 'false', 'data-pv': id, onclick: () => { setPStyle(id); toast('شكل المسار: ' + n); go('insights', 'path', { from: 'set' }); } },
@@ -337,7 +349,7 @@ const reconKey = () => { const t = L.today(), d = +t.slice(8); return d >= 25 ? 
 function reconBanner() { if (!S.x.openDate) return null; const k = reconKey(); if (!k || (S.x.reconDone || {})[k]) return null;
   return h('div', { class: 'ticker nudge', onclick: () => go('more', 'monthrecon') }, '🧮 مطابقة آخر الشهر: عدّ نقدك وتأكد أن أرصدتك في التطبيق مطابقة. دقيقة واحدة ›'); }
 MORE.push(['monthrecon', 'المطابقة الشهرية', () => { const A = userAccts(a => a.kind === 'asset' && a.liquid), k = reconKey() || L.mkey(L.today()), done = (S.x.reconDone || {})[k], ins = {};
-  if (!A.length) return emptyState('🧮', 'لا حسابات سائلة', 'أنشئ حساباً من «أموالي» أولاً.');
+  if (!A.length) return emptyState('🧮', 'لا حسابات سيولة', 'أنشئ حساباً من «أموالي» أولاً.');
   const rows = A.map(a => { const b = E.bal(S, a.id); if (a.cur === 'USD') return h('div', { class: 'tx' }, row(a.name, L.fmtUsd(b)), h('small', { class: 'mut' }, 'حساب الدولار: صحّحه بتحويل أو مصروف إن اختلف.'));
     ins[a.id] = h('input', { inputmode: 'numeric', placeholder: 'المسجّل: ' + L.fmt(b) }); return h('div', { class: 'tx' }, row(a.name, money(b)), h('label', { class: 'f' }, h('span', {}, 'الموجود فعلاً (اتركه فارغاً إن كان مطابقاً)'), ins[a.id])); });
   const mark = () => { S.x.reconDone = { ...(S.x.reconDone || {}), [k]: L.today() }; };
@@ -372,11 +384,11 @@ function editScreen(id) { const r = S.tx.find(x => x.id === id), back = backBtn(
   const ps = S.post.filter(p => p.tx === id), A = accOpts(), isUsd = a => a && S.acc[a] && S.acc[a].cur === 'USD', nat = (a, n) => isUsd(a) ? (Math.abs(n) / 100).toFixed(2) : String(Math.abs(n));
   const D = { k: 'date', l: 'التاريخ', t: 'date', v: r.date, req: true }, N = { k: 'note', l: 'ملاحظة', t: 'text', v: r.note || '' };
   const save = (fn, extra) => { if (!confirm('حفظ التعديل؟ تُعكس العملية القديمة (تبقى ظاهرة في السجل) وتُسجَّل الجديدة.')) return;
-    return act(() => { const o = S.tx.find(x => x.id === id); L.undo(S, id, L.today() > o.date ? L.today() : o.date); const nid = fn(); if (r.meta && r.meta.pyf) S.tx.find(x => x.id === nid).meta = { pyf: 1 }; return nid; }, 'عُدّلت العملية').then(x => { if (x) go('ops'); }); };
+    return act(() => { const o = S.tx.find(x => x.id === id); L.undo(S, id, L.today() > o.date ? L.today() : o.date); const nid = fn(); if (r.meta && r.meta.pyf) S.tx.find(x => x.id === nid).meta = { pyf: 1 }; S.x.audit.push({ t: Date.now(), action: 'edit', id, nid }); if (S.x.audit.length > 500) S.x.audit.shift(); return nid; }, 'عُدّلت العملية').then(x => { if (x) go('ops'); }); };
   const rt = (a, v) => isUsd(a) ? L.parseAmount(v.rate, 2) : null, amt = (a, v) => L.parseAmount(v.amount, isUsd(a) ? 2 : 0);
   let form;
   if (r.type === 'expense') { const c = ps.find(p => S.acc[p.a].kind === 'expense'), a = ps.find(p => S.acc[p.a].kind === 'asset');
-    form = buildForm([D, { k: 'acct', l: 'يُصرف من', t: 'select', opts: A, v: a.a }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, v: nat(a.a, a.n) }, { k: 'cat', l: 'الفئة', t: 'select', opts: L.CATS.map(x => [x[0], x[1]]), v: c.a },
+    form = buildForm([D, { k: 'acct', l: 'يُصرف من', t: 'select', opts: A, v: a.a }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, v: nat(a.a, a.n) }, { k: 'cat', l: 'الفئة', t: 'select', opts: catList(true).filter(x => !S.acc[x[0]].hideCat || x[0] === (ps.find(p => S.acc[p.a].kind === 'expense') || {}).a).map(x => [x[0], x[1]]), v: c.a },
       { ...rateDyn('date', v => isUsd(v.acct)), v: a.rate ? String(a.rate / 100) : undefined }, N], v => save(() => L.expense(S, { date: v.date, acct: v.acct, cat: v.cat, amount: amt(v.acct, v), r: rt(v.acct, v), note: v.note })), 'احفظ التعديل'); }
   else if (r.type === 'income') { const c = ps.find(p => S.acc[p.a].kind === 'income'), a = ps.find(p => S.acc[p.a].kind === 'asset');
     form = buildForm([D, { k: 'acct', l: 'يدخل إلى', t: 'select', opts: A, v: a.a }, { k: 'src', l: 'المصدر', t: 'select', opts: [['inc_salary', 'الراتب'], ['inc_other', 'دخل آخر']], v: c.a }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, v: nat(a.a, a.n) },
@@ -507,3 +519,69 @@ MORE.push(['badges', 'إنجازاتي', () => { const { on: now, st } = badgeOn
 // ---- 8: حركة موحّدة: الأرقام الكبيرة تعدّ صعوداً من آخر قيمة رأيتها، وتتوقف مع «تقليل الحركة» أو إخفاء الثروة ----
 const LASTN = new Map();
 function animNum(el, v, key, fmt) { const from = LASTN.has(key) ? LASTN.get(key) : v; LASTN.set(key, v); if (from === v || REDUCED() || privOn()) { el.textContent = fmt(v); return el; } el.textContent = fmt(from); el.dataset.v = from; requestAnimationFrame(() => countTo(el, v, fmt)); return el; }
+// ===== f1-v4.16 (المرحلة 4): إدارة الفئات (17)، التصفير مع نسخة كاملة قبله، وسجل التعديلات (18) =====
+// الفئة حساب مصروف عبر E.addAcc نفسه (كما في التهيئة). الإخفاء لا يحذف شيئاً: العمليات السابقة تبقى بفئتها.
+const auditAdd = (action, o) => { S.x.audit.push({ t: Date.now(), action, ...o }); if (S.x.audit.length > 500) S.x.audit.shift(); };
+const CGROUPS = Object.keys(L.GROUPS);
+function catCheck(name, except) { const n = String(name || '').trim(); if (!n) throw new Error('اكتب اسم الفئة'); if (n.length > 30) throw new Error('الاسم طويل (30 حرفاً كحد أقصى)');
+  if (catList(true).some(c => c[0] !== except && c[1].trim() === n)) throw new Error('توجد فئة بهذا الاسم'); return n; }
+MORE.push(['cats', 'الفئات', () => { const all = catList(true), used = {}; S.post.forEach(p => { if (S.acc[p.a] && S.acc[p.a].kind === 'expense') used[p.a] = (used[p.a] || 0) + 1; });
+  const name = h('input', { placeholder: 'اسم الفئة الجديدة (مثل: السيارة)', maxlength: '30' }), grp = h('select', {}, CGROUPS.map(g => h('option', { value: g, selected: g === 'أخرى' }, g)));
+  const add = () => act(() => { const n = catCheck(name.value); let i = 1; while (S.acc['cu' + i]) i++; const id = 'cu' + i; E.addAcc(S, id, 'expense'); S.acc[id].name = n; S.acc[id].group = grp.value; auditAdd('cat_add', { id, n }); return id; }, 'أُضيفت الفئة');
+  const ren = id => { const v = prompt('الاسم الجديد للفئة «' + S.acc[id].name + '»', S.acc[id].name); if (v == null) return; act(() => { const o = S.acc[id].name, n = catCheck(v, id); S.acc[id].name = n; auditAdd('cat_ren', { id, o, n }); }, 'تغيّر الاسم'); };
+  const tog = id => act(() => { const a = S.acc[id]; if (!a.hideCat && catList().length <= 1) throw new Error('يجب أن تبقى فئة واحدة ظاهرة على الأقل'); a.hideCat = !a.hideCat; if (!a.hideCat) delete a.hideCat; auditAdd(a.hideCat ? 'cat_hide' : 'cat_show', { id, n: a.name }); }, S.acc[id].hideCat ? 'ظهرت الفئة' : 'أُخفيت الفئة');
+  return h('div', {}, h('p', { class: 'mut' }, 'أضف فئة، أو غيّر اسمها، أو أخفِ فئة لا تستعملها. الإخفاء لا يحذف شيئاً: عملياتك السابقة تبقى بفئتها في السجل والتقارير.'),
+    sect('فئة جديدة', name, h('label', { class: 'f' }, h('span', {}, 'المجموعة (لحدود الصرف)'), grp), btn('أضف', add, 'prim')),
+    sect('فئاتك (' + all.filter(c => !S.acc[c[0]].hideCat).length + ' ظاهرة)', all.map(([id, n, g]) => { const hid = !!S.acc[id].hideCat; return h('div', { class: 'tx catrow' + (hid ? ' void' : ''), 'data-catid': id },
+      catIco(n), h('div', { class: 'cn' }, h('b', {}, n), h('small', { class: 'mut' }, [g !== n ? g : null, used[id] ? used[id] + ' عملية' : 'لم تُستعمل', hid ? 'مخفية' : null].filter(Boolean).join(' · '))),
+      h('div', { class: 'cb' }, btn('غيّر الاسم', () => ren(id), 'alt mini'), btn(hid ? 'أظهِر' : 'أخفِ', () => tog(id), 'alt mini'))); }))); }]);
+// التصفير: (1) التحليلات فقط، أو (2) كل شيء (الأرقام والسجل والتحليلات). قبله نسخة كاملة إلزامية، وبعده لقطة 30 يوماً للتراجع (آلية الاستعادة نفسها)
+const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+const RESET = { bak: 0 };
+// حذف السجل: تُحذف العمليات القديمة وتُستبدل بعملية افتتاحية واحدة تحمل أرصدتك الحالية كما هي. تبقى قطع الذهب والجمعيات بعملياتها (لحساب أرباحها)، والتحليلات المحفوظة والأهداف والحسابات.
+// تُجرَّب على نسخة، ولا يُحفظ شيء إلا إذا تطابقت الأرصدة وصافي الثروة تماماً قبل وبعد.
+function compactLog() {
+  const cp = o => JSON.parse(JSON.stringify(o)), d0 = FStore.dump(S), C = FStore.build(cp(d0.tx), { state: cp(d0.state), sec: S.sec });
+  if (!C.x.openDate) throw new Error('لا يوجد سجل لحذفه');
+  L.snapMonths(C); const bal = X => Object.fromEntries(Object.keys(X.acc).map(id => [id, E.bal(X, id)])), nw = X => L.nwv(X, E.snap(X)), b0 = bal(C), nw0 = nw(C), n0 = C.tx.length;
+  const actv = new Set(C.tx.filter(t => !t.voided && !t.reverses).map(t => t.id)), keepIds = new Set(C.tx.filter(t => actv.has(t.id) && (t.meta && (t.meta.piece || t.meta.jam) || C.post.some(p => p.tx === t.id && p.piece))).map(t => t.id));
+  const net = {}; C.post.filter(p => actv.has(p.tx) && !keepIds.has(p.tx)).forEach(p => { const a = C.acc[p.a]; if (!(a.kind === 'asset' || a.kind === 'liab')) return; const z = net[p.a] || (net[p.a] = { n: 0, iqd: 0 }); z.n += p.n; z.iqd += p.iqd; });
+  const od = new Date(C.x.openDate + 'T00:00:00Z'); od.setUTCDate(od.getUTCDate() - 1); const date = od.toISOString().slice(0, 10), ps = []; let sum = 0;
+  for (const id in net) { const z = net[id], a = C.acc[id]; if (a.cur === 'USD') { if (z.n === 0) continue; if (z.n < 0 || z.iqd <= 0) throw new Error('رصيد دولار غير متسق'); ps.push({ tx: 1, date, a: id, n: z.n, rate: Math.round(z.iqd * 1e6 / z.n), iqd: z.iqd, piece: null }); sum += z.iqd; } else { if (z.n === 0) continue; ps.push({ tx: 1, date, a: id, n: z.n, rate: null, iqd: z.iqd, piece: null }); sum += z.iqd; } }
+  const kept = C.tx.filter(t => keepIds.has(t.id)), idMap = new Map(kept.map((t, i) => [t.id, i + 2])), kp = C.post.filter(p => keepIds.has(p.tx)).map(p => ({ ...p, tx: idMap.get(p.tx) }));
+  if (sum !== 0) ps.push({ tx: 1, date, a: 'eq_open', n: -sum, rate: null, iqd: -sum, piece: null });
+  C.tx = [{ id: 1, date, type: 'opening', note: 'رصيد افتتاحي بعد حذف السجل', voided: false, reverses: null, meta: null }, ...kept.map(t => ({ ...t, id: idMap.get(t.id) }))]; C.post = [...ps, ...kp];
+  for (const k in C.x.snaps) delete C.x.snaps[k].stale; E.derive(C);
+  const b1 = bal(C); for (const id in b0) if (b0[id] !== b1[id] && ['asset', 'liab'].includes(C.acc[id].kind)) throw new Error('الأرصدة لم تتطابق، لم يتغير شيء');
+  if (nw(C) !== nw0) throw new Error('صافي الثروة لم يتطابق، لم يتغير شيء');
+  C.x.audit = [...(C.x.audit || []), { t: Date.now(), action: 'reset_log', n: n0 }].slice(-500); return { C, removed: n0 - C.tx.length };
+}
+const RESET_INFO = {
+  ana: { t: 'حذف التحليلات', del: ['لقطات الأشهر وبطاقات «شهري» والإنجازات والنصائح التي أخفيتها'], keep: ['كل عملياتك وأرصدتك وحساباتك وأهدافك'], note: 'تُحسب التحليلات من جديد من عملياتك تلقائياً.' },
+  log: { t: 'حذف السجل', del: ['تاريخ العمليات القديمة (كل مصروف ودخل وتحويل)', 'مصروفات ودخل الشهر الحالي في التقارير'], keep: ['أرصدتك الحالية بالضبط وصافي ثروتك (يُتحقق منها قبل الحفظ)', 'التحليلات المحفوظة', 'الحسابات والأهداف والفئات وقطع الذهب والجمعيات'], note: 'تُستبدل العمليات القديمة بعملية افتتاحية واحدة. لن تستطيع رؤية تفاصيلها بعد الآن، لكن النسخة الاحتياطية تُرجعها.' },
+  num: { t: 'تصفير الأرقام', del: ['كل الأرصدة والعمليات والذهب والديون والجمعيات', 'المبالغ المحجوزة للأهداف'], keep: ['أسماء حساباتك وأنواعها (الفيزا والنقد وغيرها)', 'الأهداف التي أضفتها بأهدافها ومواعيدها', 'الفئات والإعدادات والأسعار والمتكررات'], note: 'يُفتح الرصيد الافتتاحي من جديد بنفس حساباتك، فتكتب أرقامك الجديدة فقط.' },
+  all: { t: 'البدء من جديد', del: ['كل شيء: الحسابات والعمليات والأهداف والذهب والديون والتحليلات والسجل'], keep: ['حسابك والنسخ الاحتياطية خارج التطبيق', 'إعداداتك (اختياري)'], note: 'يعود التطبيق كأنك فتحته أول مرة.' }
+};
+MORE.push(['reset', 'التصفير', () => { const k = view.p.k || 'ana', keep = view.p.keep !== false, bakOk = S.x.backup && S.x.backup.t >= RESET.bak && RESET.bak > 0, I = RESET_INFO[k];
+  const word = h('input', { placeholder: 'اكتب: صفّر', autocomplete: 'off', 'aria-label': 'كلمة التأكيد' });
+  const info = () => cPanel('rinfo', [h('h2', {}, I.t), h('b', {}, 'يُحذف'), h('ul', {}, I.del.map(x => h('li', {}, x))), h('b', {}, 'يبقى'), h('ul', {}, I.keep.map(x => h('li', {}, x))), h('p', { class: 'mut' }, I.note + ' قبل أي حذف تُؤخذ نسخة كاملة، وتبقى لقطة منها 30 يوماً للتراجع.')]);
+  const run = async () => { if (L.norm(word.value).trim().replace(/[ً-ْ]/g, '') !== 'صفر') return toast('اكتب كلمة «صفّر» للتأكيد', true); if (!bakOk) return toast('خذ نسخة كاملة أولاً (الخطوة 1)', true);
+    const cp = o => JSON.parse(JSON.stringify(o)), commit = async (fresh, msg) => { await FStore.replaceAll(BE, FStore.dump(fresh), { sec: S.sec, prerestore: { t: Date.now(), dump: FStore.dump(S) } }); resetLsClear(); toast(msg + ' يُعاد التشغيل…'); setTimeout(() => location.reload(), 700); };
+    try {
+      if (k === 'ana') { const r = await act(() => { S.x.snaps = {}; auditAdd('reset_ana', {}); return true; }, 'صُفّرت التحليلات'); if (r) { resetLsClear(); go('home'); } return; }
+      if (k === 'log') { const { C } = compactLog(); await commit(C, 'حُذف السجل.'); return; }
+      const fresh = FStore.build([], {});
+      if (k === 'num') { Object.values(S.acc).forEach(a => { if (!a.debt) fresh.acc[a.id] = cp(a); });
+        fresh.rate = S.rate; fresh.price = cp(S.price); ['set', 'limits', 'goalsDef', 'rates', 'prices', 'seq', 'recur'].forEach(f => { if (S.x[f] !== undefined) fresh.x[f] = cp(S.x[f]); });
+        fresh.x.goalsDef.forEach(g => { g.skipped = 0; }); fresh.x.audit = [...cp(S.x.audit), { t: Date.now(), action: 'reset_num', n: S.tx.length }].slice(-500); await commit(fresh, 'صُفّرت الأرقام.'); return; }
+      if (keep) { fresh.x.set = cp(S.x.set); fresh.x.limits = cp(S.x.limits); }
+      fresh.x.audit = [{ t: Date.now(), action: 'reset_all', n: S.tx.length }]; await commit(fresh, 'صُفّر كل شيء.'); }
+    catch (e) { toast('تعذّر التصفير: ' + (e.message || e) + ' — لم يتغير شيء', true); } };
+  return h('div', {}, h('p', { class: 'mut' }, 'لا يحدث أي حذف إلا بعد نسخة كاملة لكل بياناتك، وتبقى لقطة منها 30 يوماً يمكنك التراجع إليها من «النسخ الاحتياطي».'),
+    sect('1. خذ نسخة كاملة الآن', h('p', { class: 'mut' }, 'كل العمليات والحسابات والأهداف والذهب والإعدادات، مشفّرة بمفتاحك.'), bakOk ? h('p', { class: 'okc' }, '✓ أُخذت النسخة') : null,
+      btn(bakOk ? 'خذ نسخة أخرى' : 'احفظ النسخة', async () => { if (!RESET.bak) RESET.bak = Date.now() - 1; await oneTapBackup(); render(); }, bakOk ? 'alt' : ''), btn('أرسلها إلى بوت تيليجرام', async () => { if (!RESET.bak) RESET.bak = Date.now() - 1; if (await tgSend(false)) render(); }, 'alt mini')),
+    sect('2. ماذا تريد أن تفعل؟', seg([['ana', 'حذف التحليلات'], ['log', 'حذف السجل'], ['num', 'تصفير الأرقام'], ['all', 'البدء من جديد']], k, v => go('more', 'reset', { ...view.p, k: v })),
+      h('div', { class: 'rinfo' }, h('b', {}, 'يُحذف: '), h('span', {}, I.del.join('، ')), h('br'), h('b', {}, 'يبقى: '), h('span', {}, I.keep.join('، ')), h('button', { type: 'button', class: 'ib hint', 'aria-label': 'شرح ما سيحدث', onclick: info }, '!')),
+      k === 'all' ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: keep, onchange: e => go('more', 'reset', { ...view.p, keep: e.target.checked }) }), ' أبقِ إعداداتي (الحدود، ادفع لنفسك أولاً، الأقسام، الخصوصية)') : null),
+    sect('3. التأكيد', h('p', { class: 'mut' }, 'اكتب «صفّر» ثم اضغط الزر.'), word, h('button', { class: 'prim badbtn', disabled: !bakOk, onclick: run }, I.t),
+      !bakOk ? h('p', { class: 'mut' }, 'الزر يعمل بعد أخذ النسخة في الخطوة 1.') : null)); }]);
