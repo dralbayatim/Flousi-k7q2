@@ -32,12 +32,15 @@ function insightsMain() {
       sv && sal ? row('المدخرات تعادل', sv.salaries + ' راتب') : null),
     (D => D.length ? sect('الديون والالتزامات', D.map(d => row((d.dir === 'lent' ? 'لي عند ' : 'عليّ لـ ') + d.person, money(d.remaining), d.overdue ? 'bad' : ''))) : null)(L.debts(S).filter(d => !d.settled))];
 }
+// f1-v4.16 (C): سعر أونصة الفضة الافتراضي: المعتمد إن وُجد، وإلا نبض السوق الحالي
+const silverDef = () => { if (S.x.prices.some(x => x.S != null)) return { v: String(S.price.S / 100), src: 'المعتمد' }; try { const q = FN.ind('xag_usd'); if (q && q.value > 0 && q.live === 'current') return { v: String(Math.round(q.value * 100) / 100), src: 'نبض السوق' }; } catch (e) {} return { v: '', src: '' }; };
 function buyScreen() {
   const r = NB.buy, I = NB.buyIn || {}; // تبقى مدخلاتك بعد الفحص لتعدّلها وتعيد الفحص
   const f = buildForm([{ k: 'amount', l: 'المبلغ (دينار)', t: 'num', req: true, v: I.amount ? String(I.amount) : '' }, { k: 'type', l: 'لماذا؟', t: 'select', opts: FM.TYPES, v: I.type || 'fun' },
     { k: 'grams', l: 'الوزن بالغرام', t: 'num', v: I.grams || '', show: v => v.type === 'gold' || v.type === 'silver' }, { k: 'karat', l: 'العيار', t: 'num', v: I.karat || '21', show: v => v.type === 'gold' },
+    (d => ({ k: 'oz', l: 'سعر أونصة الفضة بالدولار' + (d.src && !I.oz ? ' (' + d.src + '، عدّله إن شئت)' : ''), t: 'num', v: I.oz || d.v, show: v => v.type === 'silver' }))(silverDef()),
     { k: 'from', l: 'يُدفع من', t: 'select', opts: [['avail', 'المتاح للصرف'], ['savings', 'المدخرات']], v: I.from || 'avail', show: () => !!FM.savings(S) }, { k: 'note', l: 'وصف (اختياري)', t: 'text', v: I.note || '' }],
-    async v => { const amt = L.parseAmount(v.amount, 0); NB.buy = FM.buyCheck(S, { amount: amt, type: v.type, grams: v.grams ? Number(L.norm(v.grams)) : 0, karat: v.karat ? Number(L.norm(v.karat)) : 21, from: v.from || 'avail' }); NB.buyIn = { ...v, amount: amt }; render(); }, 'افحص القرار');
+    async v => { const amt = L.parseAmount(v.amount, 0); NB.buy = FM.buyCheck(S, { amount: amt, type: v.type, grams: v.grams ? Number(L.norm(v.grams)) : 0, karat: v.karat ? Number(L.norm(v.karat)) : 21, oz: v.type === 'silver' && v.oz && v.oz.trim() ? L.parseAmount(v.oz, 2) : 0, from: v.from || 'avail' }); NB.buyIn = { ...v, amount: amt }; render(); }, 'افحص القرار');
   const out = r ? sect('النتيجة', h('div', { class: 'adv a-' + r.lv }, h('b', {}, r.verdict), h('div', {}, r.head)), r.notes.map(t => h('p', {}, '• ' + t)),
     r.facts.map(([k, v]) => row(k, typeof v === 'number' ? money(v) : String(v), typeof v === 'number' && v < 0 ? 'bad' : '')), r.extra.length ? h('div', {}, h('h2', {}, 'رأي حسب النوع'), r.extra.map(t => h('p', {}, t))) : null,
     h('p', { class: 'mut' }, 'حساب فقط: لا يُسجَّل شيء. إن قرّرت الشراء فسجّله من «العمليات»، أو من «أموالي» ← «الصندوق الذهبي» للذهب والفضة.'),

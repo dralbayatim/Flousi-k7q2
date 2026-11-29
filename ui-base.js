@@ -248,9 +248,20 @@ const lastDate = a => a.length ? ' (' + a[a.length - 1].d + ')' : '';
 function ratesBlock() {
   const hasUsd = userAccts(a => a.cur === 'USD').length > 0, gp = S.x.prices.filter(x => x.G != null), sp = S.x.prices.filter(x => x.S != null), dt = a => a.length ? h('small', { class: 'tiny' }, ' ', h('bdi', { dir: 'ltr' }, a[a.length - 1].d)) : null;
   return pubSect('أسعارك المعتمدة', h('div', { class: 'r' }, h('span', {}, '100 دولار'), h('b', {}, S.x.rates.length ? L.fmtRate(S.rate) + ' د.ع' : (hasUsd ? '⚠ لم يُدخل بعد' : 'لم يُدخل'), dt(S.x.rates))),
-    h('div', { class: 'r' }, h('span', {}, 'أونصة الذهب'), h('b', {}, gp.length ? L.fmtUsd(S.price.G) : 'لم تُدخل', dt(gp))), h('div', { class: 'r' }, h('span', {}, 'أونصة الفضة'), h('b', {}, sp.length ? L.fmtUsd(S.price.S) : 'لم تُدخل', dt(sp))),
+    h('div', { class: 'r' }, h('span', {}, 'أونصة الذهب'), h('b', {}, gp.length ? L.fmtUsd(S.price.G) : 'لم تُدخل', dt(gp), pxEdit('G'))), h('div', { class: 'r' }, h('span', {}, 'أونصة الفضة'), h('b', {}, sp.length ? L.fmtUsd(S.price.S) : 'لم تُدخل', dt(sp), pxEdit('S'))),
     S.x.rates.length ? h('div', { class: 'r tiny' }, h('span', {}, 'عمر سعر الصرف'), rateAge()) : null,
     h('button', { class: 'prim', onclick: () => priceSheet() }, 'تحديث'), h('p', { class: 'mut tiny' }, 'تحديث الأسعار لا يغيّر أي عملية سابقة، بل التقييم فقط.')); }
+// f1-v4.16 (C): أول استعمال (بعد تسجيل الرصيد الافتتاحي) وبعد «البدء من جديد» فقط (لا سعر معتمد للمعدن أصلاً): تُملأ أونصة الذهب والفضة من نبض السوق إن كان حالياً، مع ✎ للتعديل.
+// «تصفير الأرقام» يُبقي الأسعار فلا يتكرر الملء. لا يُستعمل سعر قديم. المسار نفسه: L.setPrices
+let PXA = 0;
+const pxNeed = () => [['G', 'xau_usd'], ['S', 'xag_usd']].filter(([k]) => !S.x.prices.some(x => x[k] != null));
+function pxAutoFill() { if (!S || !S.x || !S.x.openDate || typeof FN === 'undefined' || INACT || Date.now() - PXA < 5 * 60e3 || !pxNeed().length) return; PXA = Date.now();
+  (FN.get() ? Promise.resolve() : FN.load()).catch(() => {}).then(() => { const o = {};
+    pxNeed().forEach(([k, id]) => { try { const q = FN.ind(id); if (q && q.value > 0 && q.live === 'current') o[k] = Math.round(q.value * 100); } catch (e) {} });
+    const ks = Object.keys(o); if (!ks.length) return;
+    return act(() => { L.setPrices(S, L.today(), o); S.x.pxAuto = { d: L.today(), ...o }; return true; }, 'مُلئ سعر ' + ks.map(k => k === 'G' ? 'الذهب' : 'الفضة').join(' و') + ' من نبض السوق. عدّله بـ ✎ في «أسعارك المعتمدة».'); }).catch(() => {}); }
+const pxAutoOf = k => { const a = S.x.pxAuto, xs = S.x.prices.filter(x => x[k] != null); return !!(a && a[k] != null && xs.length && xs[xs.length - 1].d === a.d && xs[xs.length - 1][k] === a[k]); };
+const pxEdit = k => pxAutoOf(k) && S.x.openDate ? h('button', { type: 'button', class: 'ib pxed', 'aria-label': 'تعديل السعر', title: 'من نبض السوق — اضغط للتعديل', onclick: () => priceSheet(k === 'G' ? 'g' : 's') }, '✎') : null;
 const PK = [['d', '💵 الدولار', 'سعر 100 دولار بالدينار'], ['g', '🟡 الذهب', 'سعر أونصة الذهب بالدولار'], ['s', '⚪ الفضة', 'سعر أونصة الفضة بالدولار']];
 function priceSheet(start) { if (!S.x.openDate) return; const old = $('#psheet'); if (old) old.remove();
   const st = { k: start || 'd', v: { d: '', g: '', s: '' }, date: L.today(), done: {} }, root = h('div', { id: 'psheet', role: 'dialog', 'aria-label': 'تحديث الأسعار' }), box = h('div', { class: 'psh' });

@@ -83,7 +83,9 @@ const FM = (() => {
     }
     if (t === 'gold' || t === 'silver') {
       const grams = Number(inp.grams) || 0, karat = t === 'gold' ? Number(inp.karat) || 21 : null;
-      const m = mkt ? FN.ind(t === 'gold' ? 'xau_usd' : 'xag_usd') : null, p = mkt ? (FN.ref ? FN.ref() : FN.ind('usd_iqd_parallel')) : null;
+      const oz = t === 'silver' && Number.isSafeInteger(inp.oz) && inp.oz > 0 ? inp.oz : 0; // f1-v4.16 (C): سعر الأونصة الذي أدخلته (سنت)
+      const m = oz ? { value: oz / 100, live: 'current' } : mkt ? FN.ind(t === 'gold' ? 'xau_usd' : 'xag_usd') : null;
+      let p = mkt ? (FN.ref ? FN.ref() : FN.ind('usd_iqd_parallel')) : null; if (oz && (!p || p.live === 'unavailable') && S.x.rates.length) p = { value: S.rate / 100, live: 'approved' };
       if (grams > 0 && m && p && m.live === 'current' && p.live !== 'unavailable') {
         const pure = t === 'gold' ? grams * karat / 24 : grams * 0.999, sale = Math.round(pure * m.value / OZ * p.value / 100), expected = t === 'gold' ? sale + MAKING * grams : sale;
         facts.push([t === 'gold' ? 'المتوقع مع المصنعية (5,000 للغرام)' : 'قيمتها بالأونصة المحوّلة', expected], ['قيمة البيع الفوري (بلا مصنعية)', sale]);
@@ -91,7 +93,7 @@ const FM = (() => {
         extra.push(diff < 1 ? 'سعر عادل مقارنة بالمتوقع.' : diff <= 3 ? 'مقبول، وتستطيع المفاوضة.' : 'السعر مرتفع عن المتوقع: قارن بصائغ أو بائع آخر.');
         if (diff > 3) bump('warn');
         extra.push(`لو بعت فوراً بعد الشراء لاسترددت قرابة ${L.fmt(sale)}، أي ${L.fmt(amt - sale)} (${r1((amt - sale) / amt * 100)}%) تذهب مصنعيةً وفرقاً. ${t === 'gold' ? 'الذهب للسنوات، لا للأشهر.' : 'فرق البيع والشراء في الفضة كبير: سبائك 999 فقط.'}`);
-        if (p.live !== 'current') extra.push('تنبيه: سعر الدولار المحلي المستعمل قديم، فالمقارنة تقريبية.');
+        if (oz) extra.push('بسعر أونصة ' + L.fmtUsd(oz) + (p.live === 'approved' ? ' وسعر الدولار المعتمد.' : '.')); if (p.live !== 'current' && p.live !== 'approved') extra.push('تنبيه: سعر الدولار المحلي المستعمل قديم، فالمقارنة تقريبية.');
       } else extra.push(grams > 0 ? 'سعر السوق غير متاح الآن أو قديم، فلا مقارنة بالسعر المتوقع.' : 'اكتب الوزن بالغرام لأقارن سعرك بالسعر المتوقع.');
       if (mkt && FN.analyze) { const A = FN.analyze(); if (t === 'gold' && A.verdict) extra.push(`رأي نبض السوق للذهب الآن: «${A.verdict}» (ثقة ${A.conf}).`); if (t === 'silver' && A.gsr) extra.push(`نسبة الذهب/الفضة ${A.gsr.v}: ${A.gsr.tip}.`); }
       const mp = S.x.set && S.x.set.metalsPct, al = alloc(S); if (mp != null && al.total) { const cur = al.parts.filter(x => x.n === 'ذهب' || x.n === 'فضة').reduce((a, x) => a + x.v, 0), after = (cur + amt) / (al.total) * 100;
