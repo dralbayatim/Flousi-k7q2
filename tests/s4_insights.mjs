@@ -46,8 +46,8 @@ try {
   ok(await ev(t => (S.x.set.decs || []).some(d => d.tx === t && d.why === 'القديمة خربت'), tx), 'decision saved in settings');
   ok(await ev(() => L.integrity(S).length === 0), 'integrity after decision');
   // بعد 3 أشهر: نتيجة مستحقة وسؤال التقييم
-  await page.clock.setFixedTime(new Date('2027-03-01T12:00:00+03:00')); await ev(() => { DGEN++; go('home'); }); await W(400);
-  ok((await txt()).includes('حان موعد نتيجة قرارك'), 'decision due in upn');
+  await page.clock.setFixedTime(new Date('2027-03-01T12:00:00+03:00')); await ev(() => { DGEN++; go('more', 'alerts'); }); await W(400);
+  ok((await txt()).includes('حان موعد نتيجة قرارك'), 'decision due in the alerts center');
   await ev(() => go('insights', 'decisions')); await W(); await page.click('button:has-text("👍 كان صائباً")'); await W();
   ok(await ev(t => { const d = S.x.set.decs.find(x => x.tx === t); return d.rate === 'good' && d.seen.includes(90); }, tx), 'rating saved');
   // قرار ذهب: النتيجة من الأسعار

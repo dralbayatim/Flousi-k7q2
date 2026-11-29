@@ -536,7 +536,7 @@ MORE.push(['cats', 'الفئات', () => { const all = catList(true), used = {};
       catIco(n), h('div', { class: 'cn' }, h('b', {}, n), h('small', { class: 'mut' }, [g !== n ? g : null, used[id] ? used[id] + ' عملية' : 'لم تُستعمل', hid ? 'مخفية' : null].filter(Boolean).join(' · '))),
       h('div', { class: 'cb' }, btn('غيّر الاسم', () => ren(id), 'alt mini'), btn(hid ? 'أظهِر' : 'أخفِ', () => tog(id), 'alt mini'))); }))); }]);
 // التصفير: (1) التحليلات فقط، أو (2) كل شيء (الأرقام والسجل والتحليلات). قبله نسخة كاملة إلزامية، وبعده لقطة 30 يوماً للتراجع (آلية الاستعادة نفسها)
-const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later', 'flousi-ac'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 const RESET = { bak: 0 };
 // حذف السجل: تُحذف العمليات القديمة وتُستبدل بعملية افتتاحية واحدة تحمل أرصدتك الحالية كما هي. تبقى قطع الذهب والجمعيات بعملياتها (لحساب أرباحها)، والتحليلات المحفوظة والأهداف والحسابات.
 // تُجرَّب على نسخة، ولا يُحفظ شيء إلا إذا تطابقت الأرصدة وصافي الثروة تماماً قبل وبعد.

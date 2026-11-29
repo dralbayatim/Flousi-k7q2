@@ -153,8 +153,8 @@ async function tgSend(silent) {
   tgBusy = true; const c = tgCfg(), sig = pendSig;
   try { const bytes = new Uint8Array(await pending.arrayBuffer()), r = await fetch(c.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: c.k, d: b64s(bytes), n: 'flousi-' + L.today() + '.flousibak', c: 'فلوسي · ' + S.tx.length + ' عملية · ' + L.today() }) }), j = await r.json();
     if (!j || !j.ok) throw new Error(j && j.e === 'denied' ? 'كلمة السر لا تطابق السكربت' : j && j.e === 'nochat' ? 'لم تُربط المحادثة (شغّل setup في السكربت)' : 'رفض تيليجرام الإرسال');
-    tgSave({ ...tgCfg(), last: Date.now(), sig }); await act(() => { S.x.backup = { t: Date.now(), tx: S.tx.length, how: 'telegram' }; }, silent ? 'أُرسلت نسخة احتياطية إلى تيليجرام تلقائياً' : 'أُرسلت النسخة إلى تيليجرام'); return true; }
-  catch (e) { if (!silent) toast('تعذّر الإرسال: ' + (/fetch|network|load failed/i.test(e.message) ? 'لا اتصال أو الرابط خاطئ' : e.message), true); return false; }
+    { const c2 = { ...tgCfg(), last: Date.now(), sig }; delete c2.err; tgSave(c2); } await act(() => { S.x.backup = { t: Date.now(), tx: S.tx.length, how: 'telegram' }; }, silent ? 'أُرسلت نسخة احتياطية إلى تيليجرام تلقائياً' : 'أُرسلت النسخة إلى تيليجرام'); return true; }
+  catch (e) { try { tgSave({ ...tgCfg(), err: { t: Date.now(), m: /fetch|network|load failed/i.test(e.message) ? 'لا اتصال أو الرابط خاطئ' : e.message } }); } catch (x) {} if (!silent) toast('تعذّر الإرسال: ' + (/fetch|network|load failed/i.test(e.message) ? 'لا اتصال أو الرابط خاطئ' : e.message), true); return false; }
   finally { tgBusy = false; } }
 // الإرسال التلقائي: عند فتح التطبيق إن مضت المدة (أسبوعياً افتراضياً) وتغيّرت بياناتك. تطبيق الويب لا يعمل وهو مغلق، فلا إرسال إلا والتطبيق مفتوح
 function tgAuto() { if (tgAutoTried || !S || !S.x.openDate || !tgReady() || tgBusy) return; const c = tgCfg(), mode = c.auto || 'w'; if (mode === 'off') return;

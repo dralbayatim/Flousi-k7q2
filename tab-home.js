@@ -12,24 +12,23 @@ function marketLine() { let m = null, r = null; try { if (FN.get()) { m = FP.uni
   return pubEl(h('button', { type: 'button', class: 'mline', onclick: () => go('nabd') }, body)); }
 // عناصر «يهمّك الآن»: { t, lv, ic, go(), x? (إخفاء اليوم), open? (تفصيل داخل الرئيسية) }
 function upnItems(st) { const out = [], add = (t, lv, ic, fn, extra) => out.push({ t, lv, ic, go: fn, ...(extra || {}) });
-  try { if (FN.get()) FP.alertsCheck(S).forEach(x => add(x.t.replace(/^🔔\s*/, ''), 'warn', '🔔', () => go('nabd', null, { t: 'mine' }))); } catch (e) {}
+  // f1-v4.16: تنبيهات السوق والمتكررات والمطابقة وقِدم السعر انتقلت إلى مركز التنبيهات 🔔 (ui-alerts.js)؛ ما يبقى هنا يغذّي المركز وبطاقة المستشار
   const rl = lsGet(RLATER, null); if (rl && S.acc[rl.acct]) add('مطابقة معلّقة: ' + S.acc[rl.acct].name + ' (نقص ' + money(Math.max(0, E.bal(S, rl.acct) - rl.counted)) + ')', 'warn', '⚖', () => go('accts', 'recon', { id: rl.acct, c: rl.counted }), { x: () => lsSet(RLATER, null) });
   const own = upnOwn();
   (ADV = advItems(st)).filter(it => it.sys || fOn('advisor')).filter(it => upnKeep(it, own)).forEach(it => add(it.title, it.lv, it.sys ? '📌' : '💡', () => advGo(it), it.sys ? null : { adv: 1 }));
   try { const ds = S.tx.filter(t => !['opening', 'opening_fix', 'reversal'].includes(t.type) && !t.voided).map(t => t.date).sort(), last = ds.length ? ds[ds.length - 1] : S.x.openDate, n = Math.round((Date.parse(L.today()) - Date.parse(last)) / 864e5);
     if (n >= 3 && LS.get(NUDGE) !== L.today()) add('لم تسجّل شيئاً منذ ' + n + ' أيام. ما صرفته وتنساه يضيع من الحساب.', 'warn', '✍', () => go('ops', null, { kind: 'expense' }), { x: () => LS.set(NUDGE, L.today()) }); } catch (e) {}
-  const rk = reconKey(); if (rk && !(S.x.reconDone || {})[rk]) add('مطابقة آخر الشهر: عدّ نقدك وتأكد أن أرصدتك مطابقة', 'info', '🧮', () => go('more', 'monthrecon'));
   try { const r = wishReady(); if (r.length) add('مرّ يوم على «' + r[0].name + '» (' + money(r[0].amount) + '). ما زلت تريده؟' + (r.length > 1 ? ' و' + (r.length - 1) + ' غيره' : ''), 'info', '🛍', () => goFrom('more', 'wish')); } catch (e) {}
   try { if (+L.today().slice(8) <= 7) { const k = L.prevMonth(L.mkey(L.today())); if (L.monthEnd(k) >= S.x.openDate && !LS.get('flousi-wrap-' + k)) add('شهرك (' + mName(k) + ') جاهز في «شهري»', 'ok', '🎴', () => go('insights', 'wrap', { k })); } } catch (e) {}
   try { const X = FD.seasons(S), x = X.find(e => LS.get('flousi-season-' + e.id) !== 'off'); if (x) add(x.n + ' بعد ' + x.days + ' يوماً: جنّب ' + money(x.weekly) + ' أسبوعياً', 'info', x.ic, null, { open: 'season' }); } catch (e) {}
   // حدود الصرف: تأتي من التنبيهات الأساسية أعلاه (سطر واحد لكل حد)
   try { decDue().forEach(d => add('حان موعد نتيجة قرارك: ' + d.label + ' (' + d.when + ')', 'info', '🧭', () => go('insights', 'decisions'))); } catch (e) {}
-  try { if (S.x.rates.length && userAccts(a => a.cur === 'USD').length) { const n = Math.round((Date.parse(L.today()) - Date.parse(S.x.rates[S.x.rates.length - 1].d)) / 864e5); if (n > 14) add('سعر الصرف المعتمد عمره ' + n + ' يوماً. حدّثه من نبض السوق', 'warn', '💱', () => go('nabd', null, { t: 'now', open: 'prices' })); } } catch (e) {}
   try { FD.wealthNotes(S).filter(n => (FM.savings(S) || !n.t.startsWith('سيولتك تكفي')) && !(n.t.includes('تركّز عالٍ') && ADV.some(a => a.id === 'W4' && fOn('advisor')))).forEach(n => add(n.t, n.lv === 'warn' ? 'warn' : n.lv === 'ok' ? 'ok' : 'info', n.lv === 'ok' ? '✓' : 'ℹ', () => go('accts'))); } catch (e) {}
   const O = { red: 0, warn: 1, ok: 2, info: 3 }; return out.map((x, i) => ({ ...x, i })).sort((a, b) => (O[a.lv] ?? 3) - (O[b.lv] ?? 3) || a.i - b.i); }
 // f1-v4.15: ما يظهر في «يهمّك الآن» من المستشار: لا «لا عمليات منذ أيام» (يكرر تذكير التسجيل)، ولا نصائح سوق إلا ما يخص ما تملكه
 function upnOwn() { try { const P = FM.alloc(S).parts, has = n => P.some(p => p.n === n && p.v > 0); return { gold: has('ذهب') || has('فضة'), usd: has('دولار') }; } catch (e) { return { gold: false, usd: false }; } }
-function upnKeep(it, own) { const id = String(it.id || ''); if (it.sys) return true; if (id === 'H1') return false;
+function upnKeep(it, own) { const id = String(it.id || ''); if (it.sys) return !(it.go && it.go[1] === 'recurring'); // المتكرر المستحق له أزراره في مركز التنبيهات
+  if (id === 'H1') return false;
   if (/^M\d/.test(id)) return (own.gold && /^M[134]$/.test(id)) || (own.usd && /^M(8|9|10)$/.test(id)); return true; }
 const UPN_ADV = 2; // f1-v4.15: تذكيرات التطبيق تظهر كلها، ونصائح المستشار أهم اثنتين فقط (البقية في صفحته)
 function upnLine(x) { const tap = () => { if (x.open) { UPN_OPEN = UPN_OPEN === x.open ? null : x.open; render(); } else if (x.go) x.go(); };
@@ -68,4 +67,4 @@ SCREENS.home = () => {
   return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'فلوسي'), gearBtn()),
     hero, decisionCard(),
     h('div', { class: 'qgrid qhome' }, qk('minus', 'مصروف', () => go('ops', null, { kind: 'expense' })), qk('plus', 'دخل', () => go('ops', null, { kind: 'income' })), qk('ops', 'تحويل', () => go('ops', null, { kind: 'transfer' }), 1), qk('tag', 'طابق', recon, 1)),
-    apprLine(), (A => [advisorCard(A), upnSect(st, A)])(upnItems(st))); };
+    apprLine(), (A => [advisorCard(A)])(upnItems(st))); }; // f1-v4.16: «يهمّك الآن» صار مركز التنبيهات 🔔؛ تبقى هنا بطاقة المستشار

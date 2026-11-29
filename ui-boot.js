@@ -3,7 +3,7 @@
 const TABS = [['home', 'الرئيسية'], ['ops', 'العمليات'], ['accts', 'أموالي'], ['nabd', 'نبض السوق'], ['insights', 'تحليلاتي']]; // f1-v4.14: «الأصول» دُمج في «أموالي»
 // المرحلة 2: لا «المزيد». صفحاته الفرعية تبقى بمساراتها نفسها (go('more', x)) لكنها تتبع زراً واضحاً في الشريط، ورجوعها إليه.
 // الإعدادات والأدوات تُفتح من زر ⚙ أعلى الرئيسية.
-const PARENT = { badges: 'insights', wish: 'insights', debts: 'accts', jams: 'accts', recurring: 'accts', goals: 'accts', reports: 'insights' }; // ما لم يُذكر يتبع الرئيسية (⚙)
+const PARENT = { alerts: 'home', badges: 'insights', wish: 'insights', debts: 'accts', jams: 'accts', recurring: 'accts', goals: 'accts', reports: 'insights' }; // ما لم يُذكر يتبع الرئيسية (⚙)
 const parOf = sub => sub === 'goals' && !fOn('assets') ? 'accts' : PARENT[sub]; // الأهداف تتبع «أموالي» إن أُوقفت «الأصول»
 const navTab = () => view.tab === 'more' ? (parOf(view.sub) || 'home') : view.tab === 'assets' ? 'accts' : view.tab; // f1-v4.14: صفحات «الأصول» الفرعية تتبع «أموالي»
 const MONEY_LINKS = [['debts', 'الديون'], ['jams', 'الجمعيات'], ['recurring', 'المتكررات والراتب']];
@@ -25,7 +25,7 @@ function globalErr(e) { if (bootErr) return; const m = (e && (e.message || Strin
   if (m === lastErr.m && Date.now() - lastErr.t < 3000) return; lastErr = { m, t: Date.now() }; toast('حدث خطأ غير متوقع: ' + m, true); }
 let LASTTAB = null;
 function renderView() {
-  const app = $('#app'); app.replaceChildren(); const scr = SCREENS[view.tab] || SCREENS.home, bb = S.x.openDate && view.sub !== 'backup' ? backupBanner() : null; app.append(...[integBanner(), bb, scr(view.sub, view.p)].filter(Boolean)); // append(null) في المتصفح يكتب النص null
+  const app = $('#app'); app.replaceChildren(); const scr = SCREENS[view.tab] || SCREENS.home; app.append(...[integBanner(), scr(view.sub, view.p)].filter(Boolean)); try { acBackFix(app); } catch (e) { /* الرجوع لا يُسقط الشاشة */ } // f1-v4.16: تذكير النسخة انتقل إلى مركز التنبيهات، وتبقى هنا سلامة البيانات فقط // append(null) في المتصفح يكتب النص null
   if (S.x.openDate && !sessionDismiss && FB.status(S).level === 'block') { sessionDismiss = true; if (confirm('مضى أكثر من 14 يوماً على آخر نسخة احتياطية. فتح صفحة النسخ الآن؟')) { view = { tab: 'more', sub: 'backup', p: {} }; return render(); } }
   try { if (!view.sub && TABS.some(t => t[0] === view.tab)) { const t1 = app.querySelector('h1'), hd0 = t1 && t1.closest('.hdr'); if (t1 && !hd0) { const hd = h('div', { class: 'hdr' }); t1.replaceWith(hd); hd.append(t1, gearBtn()); } else if (hd0 && !hd0.querySelector('.gear')) hd0.append(gearBtn()); } } catch (e) { /* الترويسة لا تُسقط الشاشة */ }
   if (view.tab === 'home' && !view.sub) badgeCheck(); if (LASTTAB !== view.tab && !REDUCED()) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } LASTTAB = view.tab;
@@ -73,7 +73,7 @@ function bootFail(why, e) {
     if (S.x.openDate) { INACT++; try { await FStore.run(BE, S, () => L.snapMonths(S)); } catch (e) {} INACT--; DGEN++; }
     try { integ = L.integrity(S); } catch (e) { integ = ['تعذّر تشغيل فحص السلامة: ' + (e.message || e)]; }
     privObs = new MutationObserver(() => privApply()); const st0 = S.x.set.start === 'assets' ? 'accts' : S.x.set.start; if (S.x.openDate && st0 && fOn(st0) && TABS.some(t => t[0] === st0)) view = { tab: st0, sub: null, p: {} }; // البند 19: شاشة البداية
-    setTimeout(() => prebuild(), 2500); renderView();
+    setTimeout(() => prebuild(), 2500); renderView(); try { acBoot(); } catch (e) {}
     // f1-v4.16: مسح قاعدة تجربة المرحلة 0 (flousi-p0: سجلات تجريبية فقط) مرة واحدة. الاسم حرفي، ولا تُمس قاعدة بياناتك flousi
     try { if (!localStorage.getItem('flousi-p0-cleared')) { const rq = indexedDB.deleteDatabase('flousi-p0'); rq.onsuccess = () => { try { localStorage.setItem('flousi-p0-cleared', '1'); } catch (x) {} }; } } catch (x) {} // الإقلاع يبقى كما اعتُمد: خطأ الشاشة الأولى يذهب إلى bootFail
     addEventListener('error', ev => globalErr(ev.error || ev.message)); addEventListener('unhandledrejection', ev => globalErr(ev.reason));

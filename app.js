@@ -13,7 +13,7 @@ const toast = (m, bad) => { const t = $('#toast'); t.textContent = m; t.classNam
 const goFrom = (tab, sub) => go(tab, sub, { from: [view.tab, view.sub, view.p] }); // f1-v4.15: الرجوع إلى الصفحة التي فُتحت منها
 // f1-v4.16: يُحفظ موضع التمرير لكل صفحة، ويُستعاد عند الرجوع (زر «رجوع» أو السحب من الحافة) بدل العودة إلى أعلاها
 const SCRY = {}, vkey = v => v.tab + '/' + (v.sub || ''); let BACKNAV = false;
-const go = (tab, sub, p) => { SCRY[vkey(view)] = window.scrollY; const back = BACKNAV; BACKNAV = false; view = { tab, sub: sub || null, p: p || {} }; render(); window.scrollTo(0, back ? (SCRY[vkey(view)] || 0) : 0); };
+const go = (tab, sub, p) => { SCRY[vkey(view)] = window.scrollY; const back = BACKNAV, ac = typeof ACX !== 'undefined' && ACX; BACKNAV = false; if (ac) ACX = false; view = { tab, sub: sub || null, p: ac ? { ...(p || {}), acBack: 1 } : (p || {}) }; render(); window.scrollTo(0, back ? (SCRY[vkey(view)] || 0) : 0); };
 // البند 9.2: لا عملية بتاريخ في المستقبل. يوم واحد سماحاً لفروق التوقيت. يُفحص داخل المعاملة فيُلغى كل شيء إن فشل
 const futureLim = () => L.iso(new Date(Date.now() + 864e5));
 function noFuture(n, g) { const lim = futureLim(), bad = [...S.tx.slice(n).map(t => t.date), ...S.goals.slice(g).map(x => x.date).filter(Boolean), ...S.x.rates.map(r => r.d), ...S.x.prices.map(r => r.d), ...(S.x.vals || []).map(r => r.d)].find(d => d > lim);
@@ -37,7 +37,8 @@ const ICO = { home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0
 const ico = n => { const s = h('span', { class: 'ic', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24">' + (ICO[n] || ICO.tag) + '</svg>'; return s; };
 const catIco = l => ico(/راتب|دخل/.test(l) ? 'down' : /تحويل|مطابقة/.test(l) ? 'ops' : /طعام|مطعم|مواد|غذاء/.test(l) ? 'food' : /سيارة|وقود|نقل|مواصلات/.test(l) ? 'car' : /فواتير|اتصالات|كهرباء|إنترنت/.test(l) ? 'bolt' : 'tag');
 // f1-v4.16: زر الإعدادات الكبير بعنوانه، في ترويسة كل بوابة رئيسية
-const gearBtn = () => h('button', { class: 'gear', 'aria-label': 'الإعدادات والأدوات', onclick: () => go('more') }, h('span', { class: 'gi', 'aria-hidden': 'true' }, '⚙'), h('small', {}, 'الإعدادات'));
+const gearBtn = () => { const g = h('button', { class: 'gear', 'aria-label': 'الإعدادات والأدوات', onclick: () => go('more') }, h('span', { class: 'gi', 'aria-hidden': 'true' }, '⚙'), h('small', {}, 'الإعدادات'));
+  let b = null; try { if (typeof bellBtn === 'function' && S && S.x.openDate) b = bellBtn(); } catch (e) {} return b ? h('span', { class: 'hbtns' }, b, g) : g; }; // f1-v4.16: 🔔 مركز التنبيهات بجانب ⚙
 const backBtn = f => { const b = h('button', { class: 'back', type: 'button', 'aria-label': 'رجوع', onclick: () => { BACKNAV = true; try { f(); } finally { BACKNAV = false; } } }); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; b.append(h('span', {}, 'رجوع')); return b; };
 const btn = (t, f, cls) => h('button', { class: cls || '', onclick: f }, t);
 // ===== f1-v3.2: شرح المصطلحات (ⓘ)، النسخ بضغطة، واعتماد سعر نبض السوق =====

@@ -47,7 +47,7 @@ try {
   ok(!(await txt()).includes('إنجازاتي'), 'badges row moved out of settings'); ok((await txt()).includes('الشروح على الشاشات'), 'coach row in settings');
   await ev(() => act(() => { delete S.x.set.start; }));
   // التعليمات: كل الأقسام تُفتح بلا خطأ
-  await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الخمسة') && ht.includes('«يهمّك الآن» في الرئيسية') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v4.15'), 'help sections');
+  await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الخمسة') && ht.includes('🔔 مركز التنبيهات') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v4.15'), 'help sections');
   // الإصدار
   eq(await ev(() => VER), 'f1-v4.15', 'version');
   for (const tb of ['home', 'ops', 'accts', 'nabd', 'insights']) { await ev(x => go(x), tb); await W(); ok(!(await txt()).includes('تعذّر عرض'), 'tab renders ' + tb); }

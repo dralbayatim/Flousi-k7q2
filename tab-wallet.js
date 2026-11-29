@@ -112,7 +112,7 @@ function reconScreen(id) { if (!id) return reconPick(); const a = S.acc[id]; if 
     if (d < 0) return res.replaceChildren(sect('نقص ' + money(-d), h('p', { class: 'mut' }, 'في جيبك أقل مما في التطبيق. غالباً مصروفات صغيرة لم تُسجَّل.'),
       btn('أتذكّرها الآن', () => { RECON = { acct: id, counted: c }; QX.acct = id; QX.amt = ''; go('ops', null, { kind: 'expense' }); }, 'prim'),
       btn('ضعها في الخُردة', () => reconDo(id, c, 'سُجّل النقص في «الخُردة»').then(r => { if (r !== undefined) go('accts', 'acct', { id }); }), 'alt'),
-      btn('لاحقاً', () => { lsSet(RLATER, { acct: id, counted: c, d: L.today() }); toast('سيبقى تذكير في «يهمّك الآن»'); go('home'); }, 'alt'),
+      btn('لاحقاً', () => { lsSet(RLATER, { acct: id, counted: c, d: L.today() }); toast('سيبقى تذكير في «التنبيهات» 🔔'); go('home'); }, 'alt'),
       h('p', { class: 'mut' }, ti('«الخُردة»', 'المطابقة') , ': تُسجَّل في «فروقات المطابقة»، لا دخلاً ولا مصروفاً، وتظهر في «شهري».')));
     res.replaceChildren(sect('زيادة ' + money(d), h('p', { class: 'mut' }, 'في جيبك أكثر مما في التطبيق.'), btn('أتذكّر دخلاً', () => go('ops', null, { kind: 'income', acct: id }), 'alt'),
       btn('سجّلها «مبلغ غير مسجّل»', () => reconDo(id, c, 'سُجّلت الزيادة «مبلغ غير مسجّل»').then(r => { if (r !== undefined) go('accts', 'acct', { id }); }), 'prim'))); };
