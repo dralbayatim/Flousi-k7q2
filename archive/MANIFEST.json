@@ -2,12 +2,12 @@
  "schema": "nabd-archive-manifest/1",
  "files": {
   "2026-11.jsonl": {
-   "lines": 473,
-   "bytes": 78657,
-   "sha256": "9676e591ceca22d131b3400baa36535dd89e696197682fd1667b3f057080fac3"
+   "lines": 475,
+   "bytes": 78970,
+   "sha256": "ae0dba616ea2e30c6fe76db807fcca32afe905e87d9dc74a2088cd8674360d3e"
   }
  },
  "rtfx": {},
- "count": 473,
- "head": "4a6805386358b9522cfaa286f6c1a8dac3bcac8a226d389c96a28612c5d8193d"
+ "count": 475,
+ "head": "170c64edcab151503f40be626d77c8c6f89ec485be6fd125de9fead03a9762af"
 }
