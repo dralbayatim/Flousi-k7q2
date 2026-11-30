@@ -488,3 +488,7 @@
 {"n":488,"id":"xag_usd","v":43.34,"t":"2026-11-30T16:09:59.000Z","at":"2026-11-30T16:10:02.242Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":489,"id":"xau_usd","v":3663.62,"t":"2026-11-30T17:21:30.000Z","at":"2026-11-30T17:21:47.790Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":490,"id":"xag_usd","v":43.4,"t":"2026-11-30T17:21:29.000Z","at":"2026-11-30T17:21:47.790Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":491,"id":"xau_usd","v":3666.75,"t":"2026-11-30T18:29:00.000Z","at":"2026-11-30T18:29:22.753Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":492,"id":"xag_usd","v":43.44,"t":"2026-11-30T18:28:59.000Z","at":"2026-11-30T18:29:22.753Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":493,"id":"fed_target_upper","v":4,"t":"2026-11-30","at":"2026-11-30T18:29:22.753Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":494,"id":"fed_target_lower","v":3.75,"t":"2026-11-30","at":"2026-11-30T18:29:22.753Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
