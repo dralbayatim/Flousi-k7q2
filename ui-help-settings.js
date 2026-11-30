@@ -137,11 +137,21 @@ function swipeBack() { const b = $('#app .back'); if (!b) return false; b.click(
 (() => { let x0 = 0, y0 = 0, t0 = 0, on = false, edge = 0, axis = 0, dx = 0; const EDGE = 28, app = () => $('#app');
   const NO = 'input,select,textarea,svg,.chart,table,#eye,#tipbox,.noswipe';
   const canGo = d => { const i = pageIdx(), P = livePages(); return i >= 0 && i + d >= 0 && i + d < P.length; };
-  const setX = (x, t) => { const a = app(); if (!a) return; a.style.transition = t ? 'transform ' + t + 'ms cubic-bezier(.2,.8,.2,1), opacity ' + t + 'ms' : 'none'; a.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : ''; a.style.opacity = x ? String(Math.max(.55, 1 - Math.abs(x) / innerWidth * .6)) : ''; };
-  const clear = () => { const a = app(); if (a) { a.style.transition = ''; a.style.transform = ''; a.style.opacity = ''; } };
+  // f1-v4.16: معاينة الصفحة المجاورة أثناء السحب كالإنستغرام: الصفحة الحالية تخرج والمجاورة تدخل معها، لا خلفية فارغة
+  let pv = null; // { d: اتجاه الصفحة المجاورة، el: عنصر المعاينة، tab }
+  const pvKill = () => { if (pv) { pv.el.remove(); pv = null; } };
+  const pvMake = d => { const P = livePages(), i = pageIdx(), j = i + d; if (REDUCED() || i < 0 || j < 0 || j >= P.length) return null; const tab = P[j].tab, v0 = view, a = app(), r = a.getBoundingClientRect(), cs = getComputedStyle(document.body);
+    const box = h('div', { id: 'swprev', 'aria-hidden': 'true' }); box.style.cssText = 'position:fixed;top:' + (parseFloat(cs.paddingTop) || 0) + 'px;left:' + r.left + 'px;width:' + r.width + 'px;height:calc(100vh - ' + (parseFloat(cs.paddingTop) || 0) + 'px);overflow:hidden;pointer-events:none;z-index:1;will-change:transform';
+    try { view = { tab, sub: null, p: {} }; box.append(...[(SCREENS[tab] || SCREENS.home)(null, {})].filter(Boolean));
+      const t1 = box.querySelector('h1'), hd0 = t1 && t1.closest('.hdr'); if (t1 && !hd0) { const hd = h('div', { class: 'hdr' }); t1.replaceWith(hd); hd.append(t1, gearBtn()); } else if (hd0 && !hd0.querySelector('.gear')) hd0.append(gearBtn());
+    } catch (e) { return null; } finally { view = v0; }
+    box.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); document.body.append(box); return { d, el: box, tab }; };
+  const setX = (x, t) => { const a = app(); if (!a) return; const tr = t ? 'transform ' + t + 'ms cubic-bezier(.2,.8,.2,1)' : 'none'; a.style.transition = tr; a.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
+    if (pv) { pv.el.style.transition = tr; pv.el.style.transform = 'translate3d(' + (x - pv.d * innerWidth) + 'px,0,0)'; } };
+  const clear = () => { const a = app(); if (a) { a.style.transition = ''; a.style.transform = ''; a.style.opacity = ''; } pvKill(); };
   const finish = (dir, act) => { if (REDUCED()) { act(); clear(); return; } const W = innerWidth; setX(dir * W, 170);
-    setTimeout(() => { act(); const a = app(); if (!a) return; a.style.transition = 'none'; a.style.transform = 'translate3d(' + (-dir * W * .28) + 'px,0,0)'; a.style.opacity = '.4'; void a.offsetWidth; setX(0, 220); setTimeout(clear, 240); }, 170); };
-  document.addEventListener('touchstart', e => { on = false; edge = 0; axis = 0; dx = 0; if (e.touches.length !== 1 || !S || bootErr || !unlocked) return; const lk = $('#lock'); if (lk && !lk.hidden) return;
+    setTimeout(() => { if (pv && pv.d === dir) LASTTAB = pv.tab; const a = app(); if (a) a.style.transition = 'none'; act(); clear(); }, 175); };
+  document.addEventListener('touchstart', e => { on = false; edge = 0; axis = 0; dx = 0; if (e.touches.length !== 1 || !S || bootErr || !unlocked) return; const lk = $('#lock'); if (lk && !lk.hidden) return; if (document.getElementById('coach')) return;
     const p = e.touches[0], atL = p.clientX < EDGE, atR = p.clientX > innerWidth - EDGE;
     if (atL || atR) { if ($('#app .back')) { edge = atL ? 1 : -1; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); on = true; } return; } // الحافة: رجوع فقط
     const t = e.target; if (t && t.closest && t.closest(NO)) return; const ae = document.activeElement; if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
@@ -149,11 +159,13 @@ function swipeBack() { const b = $('#app .back'); if (!b) return false; b.click(
   document.addEventListener('touchmove', e => { if (!on) return; if (e.touches.length !== 1) { on = false; clear(); return; } const p = e.touches[0], mx = p.clientX - x0, my = p.clientY - y0;
     if (!axis) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; axis = Math.abs(mx) > 1.2 * Math.abs(my) ? 1 : 2; if (axis === 2) { on = false; return; } }
     if (edge && mx * edge < 0) { dx = 0; setX(0); return; }
-    dx = mx; const ok = edge ? true : canGo(dx > 0 ? 1 : -1); if (e.cancelable) e.preventDefault(); if (!REDUCED()) setX(ok ? dx : dx * .25); }, { passive: false });
-  document.addEventListener('touchcancel', () => { if (on) setX(0, 200); on = false; }, { passive: true });
+    dx = mx; const dd = dx > 0 ? 1 : -1, ok = edge ? true : canGo(dd); if (e.cancelable) e.preventDefault();
+    if (!edge && ok && (!pv || pv.d !== dd)) { pvKill(); pv = pvMake(dd); } else if (!ok) pvKill();
+    if (!REDUCED()) setX(ok ? dx : dx * .25); }, { passive: false });
+  document.addEventListener('touchcancel', () => { if (on) { setX(0, 200); setTimeout(pvKill, 210); } on = false; }, { passive: true });
   document.addEventListener('touchend', e => { if (!on) return; on = false; if (axis !== 1) return; const dt = Math.max(1, Date.now() - t0), v = Math.abs(dx) / dt, pass = Math.abs(dx) > innerWidth / 3 || (v > .45 && Math.abs(dx) > 40);
     if (edge) { if (pass && dx * edge > 0) finish(edge, () => swipeBack()); else setX(0, 220); return; }
-    const d = dx > 0 ? 1 : -1; if (pass && canGo(d)) finish(d, () => swipeGo(d, true)); else setX(0, 220); }, { passive: true });
+    const d = dx > 0 ? 1 : -1; if (pass && canGo(d)) finish(d, () => swipeGo(d, true)); else { setX(0, 220); setTimeout(pvKill, 230); } }, { passive: true });
   // iOS: يمنع تكبير الصفحة بالقرص أو بالنقر المزدوج
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
   document.addEventListener('dblclick', e => { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });

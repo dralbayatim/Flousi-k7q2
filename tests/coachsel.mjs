@@ -1,5 +1,5 @@
 // يتحقق أن كل محدِّد في الشروح يجد عنصره في شاشته ببيانات تجريبية (حتى لا يوجد شرح لا يظهر أبداً)
-import { open, seed } from '/home/claude/tests/lib.mjs';
+import { open, seed } from './lib.mjs';
 const { ev, W, close } = await open(process.argv[2] || '/home/claude/repo', +(process.argv[3] || 8981));
 const id = await seed(ev); let bad = [], n = 0;
 const keys = await ev(() => Object.keys(COACH).filter(k => !ONCE.includes(k)));

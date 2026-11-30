@@ -41,7 +41,7 @@ const COACH = {
   'reconbar': [['section.reconbar', 'الباقي غير المسجّل.', 'كلما سجّلت مصروفاً تتذكره يقل الباقي. «الباقي خُردة» يسجّل ما لم تتذكره.']] };
 // ===== f1-v4.16: «ما الجديد» — بعد كل تحديث جولة على الجديد فقط، تنقلك لكل مكان وتشرحه بنفس الطريقة، وعلامة «جديد» أسبوعاً =====
 // خطوة الجولة: [المسار [تبويب، صفحة، معطيات] أو null، المحدِّد أو null (فقاعة في الوسط)، العنوان، الشرح، 'try']
-const NEWS = { 'f1-v4.16': { steps: [
+const NEWS = { 'f1-v4.17': { steps: [
     [null, null, 'جديد في فلوسي', 'أضفنا أشياء تجعل متابعة أموالك أسهل وأجمل. تعال نتجوّل عليها معاً.'],
     [['accts'], '.whero', 'خزائنك في مكان واحد', 'ثروتك كلها بنظرة: كم تملك، وكم تغيّرت هذا الشهر، وأين يتوزّع مالك.'],
     [['accts'], '[data-vault="lia"] .vhead', 'جرّب: افتح خزنة «الالتزامات»', 'ما عليك من ديون وأقساط، مرتّب ومستقل عن مالك.', 'try'],
@@ -78,7 +78,7 @@ function coachRun(steps, opt) { coachClose(); const once = !!opt.once, tour = !!
     const bh = bub.offsetHeight || 90, below = r.top - 6 + hh + 14 + bh < vh - 150; bub.className = 'cbub ' + (below ? 'dn' : 'up') + (steps[i] && steps[i].kind ? ' try' : '');
     bub.style.top = Math.max(8, below ? r.top - 6 + hh + 14 : r.top - 20 - bh) + 'px'; const bb = bub.getBoundingClientRect(); bub.style.setProperty('--ax', Math.round(Math.min(bb.width - 22, Math.max(22, r.left + r.width / 2 - bb.left))) + 'px'); };
   const show = () => { const st = steps[i], tr = st.kind === 'try'; el = st.sel ? coachFind(st.sel) : null; if (st.sel && !coachVis(el)) { i++; return step(); }
-    ring.className = 'cring' + (tr ? ' try' : '');
+    ring.style.transition = ''; ring.className = 'cring' + (tr ? ' try' : '');
     bub.replaceChildren(h('small', { class: 'cstep' }, (tour ? '✨ ما الجديد' : tr ? '👆 جرّب بنفسك' : '👁 شاهد') + (tour && tr ? ' · 👆 جرّب' : '') + (steps.length > 1 ? ' · ' + (i + 1) + ' من ' + steps.length : '')), h('b', { class: 'ct' }, st.t), st.d ? h('p', { class: 'cd' }, st.d) : null);
     foot.replaceChildren(h('small', {}, tr ? 'اضغط الزر المضيء نفسه' : 'المس أي مكان للتالي'),
       ...(once ? [] : [h('button', { type: 'button', class: 'alt', 'data-c': 'skip' }, i < steps.length - 1 ? 'تخطَّ هذه الخطوة' : 'إنهاء'), h('button', { type: 'button', class: 'alt', 'data-c': 'off' }, tour ? 'أنهِ الجولة' : 'أوقف كل الشروح')]));
@@ -99,9 +99,13 @@ function coachRun(steps, opt) { coachClose(); const once = !!opt.once, tour = !!
     e.preventDefault(); e.stopPropagation();
     if (tr) { bub.classList.remove('shake'); void bub.offsetWidth; bub.classList.add('shake'); return; }
     if (once) return finish(); i++; step(); };
-  const mv = () => place();
+  // الارتجاف: التوهج كان يتحرك بانتقال .18 ث والفقاعة فوراً، فيتأخر أحدهما عن الآخر أثناء التمرير. أثناء التمرير والتغيير يتبعان العنصر فوراً وبإطار واحد لكل حركة
+  let mvq = 0; const mv = () => { if (mvq) return; mvq = requestAnimationFrame(() => { mvq = 0; ring.style.transition = 'none'; place(); }); };
+  // قفل الجولة: ما دامت اللوحة ظاهرة لا تتحرك الصفحة تحتها بالسحب أو العجلة (التمرير البرمجي إلى العنصر يبقى يعمل)
+  const lock = e => { if (e.cancelable) e.preventDefault(); };
+  document.addEventListener('touchmove', lock, { capture: true, passive: false }); document.addEventListener('wheel', lock, { capture: true, passive: false });
   document.addEventListener('click', tap, true); addEventListener('scroll', mv, { passive: true }); addEventListener('resize', mv);
-  coachOff = () => { COACH_TOUR = false; document.removeEventListener('click', tap, true); removeEventListener('scroll', mv); removeEventListener('resize', mv); };
+  coachOff = () => { COACH_TOUR = false; if (mvq) cancelAnimationFrame(mvq); document.removeEventListener('touchmove', lock, true); document.removeEventListener('wheel', lock, true); document.removeEventListener('click', tap, true); removeEventListener('scroll', mv); removeEventListener('resize', mv); };
   document.body.append(ov); step(); }
 function coachShow(key, force) { const st = coachSt(); if (!force && (st.off || st.seen[key])) return;
   const steps = (COACH[key] || []).map(([sel, t, d, kind]) => ({ sel, t, d, kind })).filter(x => { try { return coachVis(coachFind(x.sel)); } catch (e) { return false; } }).slice(0, 6); if (!steps.length) return;

@@ -91,7 +91,7 @@ try {
   // ---- د21: خط ثروتك = حساب كل شهر من الصفر ----
   const eqw = await ev(() => { const a = wealthSeries(1200); DGEN++; const b = wealthSeries(1200), c = wealthSeries(12); return JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a.slice(-12)) === JSON.stringify(c) && a.every(m => m.nw === wealthAt(m.d).nw); });
   ok(eqw, 'wealth series memo/slice equals full recompute');
-  eq(await ev(() => VER), 'f1-v4.16', 'version');
+  eq(await ev(() => VER), 'f1-v4.17', 'version');
 } catch (e) { ok(false, 'exception', String(e).slice(0, 300)); }
 ok(errs.length === 0, 'no page errors', errs.slice(0, 3));
 await close(); process.exit(done() ? 1 : 0);

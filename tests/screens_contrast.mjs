@@ -1,5 +1,5 @@
 // f1-v4.15 (اختبار دائم): فحص كل الشاشات في كل الثيمات: تباين كل نص ظاهر مع خلفيته الفعلية، الفيض الأفقي، أهداف لمس صغيرة
-import { open, seed } from '/home/claude/tests/lib.mjs';
+import { open, seed } from './lib.mjs';
 import fs from 'node:fs';
 const D = process.argv[2], { page, ev, W, close, errs } = await open(D, +(process.argv[3] || 9610));
 const id = await seed(ev); const pc = await ev(() => Object.keys(S.pieces)[0]);
