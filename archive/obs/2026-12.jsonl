@@ -18,3 +18,11 @@
 {"n":522,"id":"usd_iqd_shops_baghdad","v":{"sell":167500,"buy":166500},"t":"2026-12-01T13:43:17.000Z","at":"2026-12-01T14:42:56.684Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-slips-in-Baghdad-Erbil-markets-5-0","kind":"obs"}
 {"n":523,"id":"fed_target_upper","v":4,"t":"2026-12-01","at":"2026-12-01T14:42:56.684Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":524,"id":"fed_target_lower","v":3.75,"t":"2026-12-01","at":"2026-12-01T14:42:56.684Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":525,"id":"xau_usd","v":3604.67,"t":"2026-12-01T16:37:43.000Z","at":"2026-12-01T16:38:08.105Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":526,"id":"xag_usd","v":43.17,"t":"2026-12-01T16:37:42.000Z","at":"2026-12-01T16:38:08.105Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":527,"id":"ust10y","v":4.93,"t":"2026-11-30","at":"2026-12-01T16:38:08.105Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":528,"id":"ust2y","v":4.74,"t":"2026-11-30","at":"2026-12-01T16:38:08.105Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":529,"id":"real10y","v":2.78,"t":"2026-11-30","at":"2026-12-01T16:38:08.105Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":530,"id":"dxy","v":104.29,"t":"2026-12-01","at":"2026-12-01T16:38:08.105Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
+{"n":531,"id":"cot_gold","v":{"net_noncommercial":157349,"change_week":-8783,"open_interest":373563},"t":"2026-11-24","at":"2026-12-01T16:38:08.105Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
+{"n":532,"id":"cot_silver","v":{"net_noncommercial":15839,"change_week":-2452,"open_interest":116578},"t":"2026-11-24","at":"2026-12-01T16:38:08.105Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
