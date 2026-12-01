@@ -5,9 +5,14 @@
    "lines": 504,
    "bytes": 83868,
    "sha256": "5ad2a5595601d3903b3a371075f426e7588b2d9cbc2cecf774b5ad45ead48871"
+  },
+  "2026-12.jsonl": {
+   "lines": 4,
+   "bytes": 692,
+   "sha256": "2befb245dabbda9ec59c271d851cefcef9aadb55577ffcacbda7383836ac878c"
   }
  },
  "rtfx": {},
- "count": 504,
- "head": "eced61ac6cd0aaf5a457b6867665dc3d71c1b43724dfb2df920584e96b524a9c"
+ "count": 508,
+ "head": "1568dd23b505d52384a214fd0f38df485bb537d978735edb422a3160cfcab786"
 }
