@@ -38,3 +38,5 @@
 {"n":542,"id":"xag_usd","v":42.51,"t":"2026-12-02T02:55:44.000Z","at":"2026-12-02T02:56:11.649Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":543,"id":"xau_usd","v":3601.62,"t":"2026-12-02T05:04:44.000Z","at":"2026-12-02T05:05:07.010Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":544,"id":"xag_usd","v":43.09,"t":"2026-12-02T05:04:43.000Z","at":"2026-12-02T05:05:07.010Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":545,"id":"xau_usd","v":3608.85,"t":"2026-12-02T07:36:14.000Z","at":"2026-12-02T07:36:26.955Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":546,"id":"xag_usd","v":43.36,"t":"2026-12-02T07:36:14.000Z","at":"2026-12-02T07:36:26.955Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
