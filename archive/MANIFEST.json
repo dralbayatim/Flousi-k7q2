@@ -7,12 +7,12 @@
    "sha256": "5ad2a5595601d3903b3a371075f426e7588b2d9cbc2cecf774b5ad45ead48871"
   },
   "2026-12.jsonl": {
-   "lines": 52,
-   "bytes": 9187,
-   "sha256": "afc45a92b671a49c34e664973b0cd2a07f2692e82605d0952e95e208fab24cee"
+   "lines": 58,
+   "bytes": 10292,
+   "sha256": "f492dfae0b016f1e7f454781bb07d59bf0280ea27a19b23339517be35860f516"
   }
  },
  "rtfx": {},
- "count": 556,
- "head": "8899d5a2568d1a1c96bc3043acfff241cd792a7ff3250c1d55deadce3f6c470e"
+ "count": 562,
+ "head": "e8278fe370d513b2c62c7b3153fe657b2cc61eebb0c531667ee5346505a7766a"
 }
