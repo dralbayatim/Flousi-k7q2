@@ -40,3 +40,7 @@
 {"n":544,"id":"xag_usd","v":43.09,"t":"2026-12-02T05:04:43.000Z","at":"2026-12-02T05:05:07.010Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":545,"id":"xau_usd","v":3608.85,"t":"2026-12-02T07:36:14.000Z","at":"2026-12-02T07:36:26.955Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":546,"id":"xag_usd","v":43.36,"t":"2026-12-02T07:36:14.000Z","at":"2026-12-02T07:36:26.955Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":547,"id":"xau_usd","v":3624.73,"t":"2026-12-02T10:11:15.000Z","at":"2026-12-02T10:11:37.945Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":548,"id":"xag_usd","v":43.67,"t":"2026-12-02T10:11:14.000Z","at":"2026-12-02T10:11:37.945Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":549,"id":"usd_iqd_parallel","v":167100,"t":"2026-12-02T08:17:11.000Z","at":"2026-12-02T10:11:37.945Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/ar/Economy/USD-IQD-exchange-rates-dip-in-Baghdad-and-Erbil-9","kind":"obs"}
+{"n":550,"id":"usd_iqd_shops_baghdad","v":{"sell":167500,"buy":166500},"t":"2026-12-02T08:17:11.000Z","at":"2026-12-02T10:11:37.945Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/ar/Economy/USD-IQD-exchange-rates-dip-in-Baghdad-and-Erbil-9","kind":"obs"}
