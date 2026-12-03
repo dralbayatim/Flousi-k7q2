@@ -14,7 +14,7 @@ try {
   eq(await ev(() => document.querySelectorAll('.gear').length), 1, 'زر إعدادات واحد فقط');
   ok(await dot(), 'نقطة حمراء: لا نسخة احتياطية (تنبيه جديد)');
   const t0 = await txt(); ok(!t0.includes('يهمّك الآن'), 'الرئيسية بلا «يهمّك الآن»'); ok(!t0.includes('اضغط لأخذ نسخة'), 'شريط النسخة غادر الرئيسية');
-  for (const t of ['ops', 'accts', 'nabd', 'insights']) { await ev(t_ => go(t_), t); await W(200); ok(await ev(() => !!document.querySelector('.hdr .bell')), 'الجرس في ' + t); }
+  for (const t of ['accts', 'nabd', 'insights']) { await ev(t_ => go(t_), t); await W(200); ok(await ev(() => !!document.querySelector('.hdr .bell')), 'الجرس في ' + t); }
   await ev(() => go('home')); await W(300);
   await W(1500); await clr(); await page.locator('.bell').click(); await W(400); eq(await view_(), 'more/alerts', 'الجرس يفتح مركز التنبيهات');
   let ids = await cards(); ok(ids.some(x => x.startsWith('bak-')), 'تنبيه النسخة موجود', ids);
@@ -26,9 +26,9 @@ try {
   ok(await dot(), 'تنبيه جديد (دين يقترب موعده) يعيد النقطة');
   await clr(); await page.locator('.bell').click(); await W(400); ids = await cards();
   ok(ids.some(x => x.startsWith('dd-')), 'دين اقترب موعده خلال 3 أيام', ids); ok((await txt()).includes('بعد 2 أيام') || (await txt()).includes('اقترب موعد سداد'), 'نص الدين');
-  // جمعية قريبة
-  await ev(async () => { await act(() => { L.jamNew(S, { name: 'جمعية الحي', N: 10, s: 100000, turn: 4, start: '2026-11-23' }); }); }); await W(300);
-  ids = await cards(); ok(ids.some(x => x.startsWith('jm-')), 'جمعية اقترب موعدها', ids);
+  // f1-v5: قسط جمعية فات شهره ولم يُدفع
+  await ev(async () => { await act(() => { FPL.jamNew2(S, { name: 'جمعية الحي', s: 100000, members: [{ name: 'أ', sh: 1 }, { name: 'ب', sh: 1 }, { name: 'ج', sh: 1 }], me: 2, start: '2026-10', pre: [] }); }); }); await W(300);
+  ids = await cards(); ok(ids.some(x => x.startsWith('late-jam-')), 'جمعية فات شهرها', ids);
   // الإخفاء يثبت بعد إعادة التحميل
   ok(await ev(() => !![...document.querySelector('[data-ac^="jm-"]').querySelectorAll('button')].find(b => b.textContent === 'إخفاء')), 'الجمعية قابلة للإخفاء');
   await page.locator('[data-ac^="jm-"] button', { hasText: 'إخفاء' }).click(); await W(300); ids = await cards(); ok(!ids.some(x => x.startsWith('jm-')), 'أُخفيت الجمعية', ids);

@@ -1,7 +1,7 @@
 'use strict';
 // ===== f1-v4.16: مركز التنبيهات 🔔 =====
 // زر 🔔 بجانب ⚙ ونقطة حمراء عند وصول تنبيه جديد (تزول بفتح القائمة). يجمع تنبيهات المال والنظام والسوق في صفحة واحدة.
-// تبقى التنبيهات حتى تُعالج (يزول سببها) أو تُخفى. لا يمس المحرك المحاسبي: التسجيل بأزراره يمرّ بالدوال المعتمدة نفسها (recurConfirm/recurSkip) ومعه تراجع 7 ثوانٍ.
+// تبقى التنبيهات حتى تُعالج (يزول سببها) أو تُخفى. لا يمس المحرك المحاسبي: أزراره تفتح الشاشات المعتمدة نفسها («استلمت»، الجمعية، القسط).
 // حالة الواجهة فقط (المخفي، المرئي، تنبيهات السوق، تعلّم يوم الراتب) تُحفظ في localStorage خارج بياناتك ونسختك الاحتياطية.
 const AC_KEY = 'flousi-ac', AC_GRP = [['fin', 'المال'], ['sys', 'النظام'], ['mkt', 'السوق']], AC_LV = { red: 0, warn: 1, ok: 2, info: 3 };
 const acLoad = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(AC_KEY) || '{}') || {}; } catch (e) {}
@@ -11,33 +11,26 @@ const acDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), ac
 let ACX = false; // يُضبط مؤقتاً قبل فتح شاشة من تنبيه: go() يعلّمها فيعود الرجوع (الزر أو سحب الحافة) إلى مركز التنبيهات
 const acRun = f => { ACX = true; try { return f(); } finally { ACX = false; } };
 const acGo = (tab, sub, p) => acRun(() => go(tab, sub, p));
-const gdPending = () => { const today = L.today(), mk = L.mkey(today), st = gdSt(); if (st.m === mk && (st.s === 'skip' || st.s === 'done' || (st.s === 'later' && st.until > today))) return false; return L.goalView(S).some(g => !g.done && g.monthly > 0 && g.paidMonth < g.monthly); };
-// ---- أزرار المتكرر: سجّل الآن بالمبلغ المعتاد (تراجع 7 ثوانٍ)، تخطَّ، غيّر المبلغ ----
-async function acRecNow(id) { const r = S.x.recur.find(x => x.id === id); if (!r) return; const prev = r.last, d = L.today(), a = r.amount;
-  const tid = await saveTx(() => L.recurConfirm(S, { id, date: d, amount: a }), (r.salary ? 'الراتب ' : r.name + ' ') + money(a), () => { r.last = prev; });
-  if (tid && r.salary && r.kind === 'income') { try { acRun(() => pyfAfterSalary(a, r.acct, d)); } catch (e) {} } } // بعد الراتب: التدفق المعتمد «ادفع لنفسك أولاً» كما في شاشة المتكررات، ويعود رجوعه إلى التنبيهات
-const acRecSkip = id => act(() => L.recurSkip(S, id), 'تُخطّي هذه المرة');
 // ---- بناء القائمة ----
 function acItems() { if (!S || !S.x.openDate) return [];
   const st = acLoad(), today = L.today(), mk = L.mkey(today), out = [], add = o => { if (!st.hid[o.id]) out.push({ x: true, acts: [], ...o }); };
   let st0 = null; try { st0 = L.status(S); } catch (e) {}
-  // 1) المتكررات المستحقة: أزرار حقيقية
-  try { L.recurDue(S).forEach(x => { const r = x.r, sal = r.salary && r.kind === 'income';
-    add({ id: 'rec-' + r.id + '-' + mk, g: 'fin', lv: x.overdue ? 'red' : 'warn', ic: sal ? '💼' : '🔁',
-      t: (sal ? 'موعد الراتب: ' : r.kind === 'income' ? 'دخل متكرر: ' : 'مصروف متكرر: ') + r.name + ' · ' + money(r.amount) + ' · ' + (x.overdue ? 'فات موعده (' + x.due + ')' : 'الموعد ' + x.due), x: false,
-      acts: [['سجّل الآن بالمبلغ المعتاد', () => acRecNow(r.id), 'mini'], ['تخطَّ هذه المرة', () => acRecSkip(r.id), 'alt mini'], ['غيّر المبلغ', () => acGo('more', 'recurring', { confirm: r.id }), 'alt mini']] }); }); } catch (e) {}
-  // 2) بدأ الشهر: توزيع الأهداف
-  try { if (+today.slice(8) <= 10 && gdPending()) add({ id: 'gd-' + mk, g: 'fin', lv: 'info', ic: '🎯', t: 'بدأ الشهر: وزّع مبلغك الشهري على أهدافك',
-    acts: [['وزّع الآن', () => { const c = goalDistCard(); if (c) cPanel('gdpanel', [c], why => { if (why === 'x' || why === 'out') gdLater(); }); }, 'mini']] }); } catch (e) {}
-  // 3) انتهى الشهر (أو قارب): المطابقة
-  try { const rk = reconKey(); if (rk && !(S.x.reconDone || {})[rk]) add({ id: 'rc-' + rk, g: 'fin', lv: 'info', ic: '🧮', t: (+today.slice(8) >= 25 ? 'قارب الشهر على الانتهاء' : 'انتهى الشهر') + ': عدّ نقدك وتأكد أن أرصدتك مطابقة',
-    acts: [['افتح المطابقة', () => acGo('more', 'monthrecon'), 'mini']] }); } catch (e) {}
-  // 4) دين أو جمعية اقترب موعدها (خلال 3 أيام)
+  // 1) f1-v5: إغلاق الشهر لم يكتمل (يومياً حتى يكتمل)، والدخل الثابت في موعده أو بعده ولم يُستلم
+  try { if (S.x.round) { const i = S.x.incs.find(x => x.id === S.x.round.inc); add({ id: 'round-' + today, g: 'fin', lv: 'red', ic: '🗓', x: false, t: 'إغلاق الشهر لم يكتمل' + (i ? ' («' + i.name + '»)' : '') + '. الراتب لا يُضاف حتى يكتمل.', acts: [['أكمله', () => acGo('ops', null, { kind: 'round' }), 'mini']] }); }
+    else FPL.incView(S, today).filter(i => i.today).forEach(i => add({ id: 'inc-' + i.id + '-' + mk, g: 'fin', lv: i.late ? 'red' : 'warn', ic: '💼', x: false,
+      t: (i.late ? 'فات موعد «' + i.name + '» (' + dmy(i.due) + '): هل استلمته؟' : 'موعد «' + i.name + '» اليوم: هل استلمته؟') + ' · ' + (S.acc[i.acct] && S.acc[i.acct].cur === 'USD' ? L.fmtUsd(i.amount) : money(i.amount)),
+      acts: [['استلمت', () => receiveP(i), 'mini'], ['افتح الدخل', () => acGo('ops', null, { kind: 'income' }), 'alt mini']] })); } catch (e) {}
+  // 2) التزامات فات شهرها ولم تُدفع (جمعيات وأقساط)
+  try { FPL.dueNow(S, today).filter(x => x.late).forEach(x => add({ id: 'late-' + x.k + '-' + x.id + '-' + (x.slot != null ? x.slot : x.m), g: 'fin', lv: 'warn', ic: x.k === 'jam' ? '👥' : '🧾',
+      t: (x.k === 'jam' ? 'جمعية «' + x.name + '»: قسط ' + mOnly(x.m) + ' لم يُدفع' : 'قسط «' + x.name + '» لشهر ' + mOnly(x.m) + ' لم يُدفع') + ' (' + money(x.amount) + ')',
+      acts: [['افتحه', () => x.k === 'jam' ? acGo('accts', 'jam', { id: x.id }) : acGo('accts', 'insts'), 'mini']] })); } catch (e) {}
+  // 3) جمعية انتهت مدتها: أرشفها أو عدّلها (لا تمديد تلقائي)
+  try { S.x.jams.filter(j => FPL.isV2(j) && !j.arch).forEach(j => { const I = FPL.jamInfo(S, j, today); if (I.ended && !I.owe.length) add({ id: 'jend-' + j.id, g: 'fin', lv: 'info', ic: '👥', t: 'انتهت جمعية «' + j.name + '»: أرشفها، أو عدّلها إن امتدت',
+      acts: [['أرشفها', () => ask('أرشفة «' + j.name + '»؟', null, 'نعم', () => act(() => FPL.jamArchive(S, j.id), 'أُرشفت')), 'mini'], ['عدّلها', () => { wzReset('jamedit:' + j.id); acGo('accts', 'jamedit', { id: j.id }); }, 'alt mini']] }); }); } catch (e) {}
+  // 4) دين اقترب موعده (خلال 3 أيام)
   try { L.debts(S).filter(d => !d.settled && d.due && d.due >= today && acDays(today, d.due) <= 3).forEach(d => { const n = acDays(today, d.due);
     add({ id: 'dd-' + d.id + '-' + d.due, g: 'fin', lv: 'warn', ic: '🤝', t: (d.dir === 'lent' ? 'اقترب موعد استرداد دينك عند ' : 'اقترب موعد سداد دينك لـ ') + d.person + ' (' + money(d.remaining) + ') ' + (n === 0 ? 'اليوم' : n === 1 ? 'غداً' : 'بعد ' + n + ' أيام'),
-      acts: [['افتح الدين', () => acGo('more', 'debts', { id: d.id }), 'mini']] }); }); } catch (e) {}
-  try { (S.x.jams || []).map(j => L.jamState(S, j)).filter(j => !j.done && j.next && j.next >= today && acDays(today, j.next) <= 3).forEach(j => { const n = acDays(today, j.next);
-    add({ id: 'jm-' + j.id + '-' + j.next, g: 'fin', lv: 'warn', ic: '👥', t: 'اقترب موعد جمعية «' + j.name + '» (' + money(j.s) + ') ' + (n === 0 ? 'اليوم' : n === 1 ? 'غداً' : 'بعد ' + n + ' أيام'), acts: [['افتح الجمعية', () => acGo('more', 'jams'), 'mini']] }); }); } catch (e) {}
+      acts: [['افتح', () => acGo('accts', 'person', { name: d.person }), 'mini']] }); }); } catch (e) {}
   // 5) تنبيهات التطبيق القائمة (الحدود، الأهداف، الديون المتأخرة، لم تسجّل، المطابقة المعلّقة، الرغبات، شهري، المواسم، القرارات...)
   try { upnItems(st0).filter(x => !x.adv).forEach(x => add({ id: 'u-' + mk + '-' + acNorm(x.t), g: 'fin', lv: x.lv, ic: x.ic, t: x.t, hideFn: x.x,
     acts: x.open ? [['التفاصيل', () => { UPN_OPEN = UPN_OPEN === x.open ? null : x.open; render(); }, 'mini']] : x.go ? [['افتح', () => acRun(x.go), 'mini']] : [], open: x.open })); } catch (e) {}
@@ -92,13 +85,8 @@ async function acMarketTick(force) { if (acBusy || !S || !S.x.openDate || typeof
     st.mk = st.mk.filter(m => Date.now() - m.ts < 48 * 36e5); Object.keys(st.sent).forEach(k => { if (Date.now() - st.sent[k] > 3 * 864e5) delete st.sent[k]; });
     acMarketCheck(st, today); acSave(st); acCache.k = ''; bellRefresh(); } catch (e) { /* السوق لا يُسقط التطبيق */ } finally { acBusy = false; } }
 // ---- تعلّم يوم الراتب: استُلم (أو سُجّل) يوماً واحداً مختلفاً عن المسجّل ثلاثة أشهر متتالية (1–28) ← يُغيَّر اليوم تلقائياً مع تنبيه وتراجع ----
-function acSalaryFind(r, today) { const ds = {}; S.tx.filter(t => !t.voided && !t.reverses && t.note === r.name && t.type === (r.kind === 'income' ? 'income' : 'expense') && t.date <= today).forEach(t => { const k = L.mkey(t.date); if (!ds[k] || t.date > ds[k]) ds[k] = t.date; });
-  const m3 = L.mkey(today); for (let m = m3, i = 0; i < 2; i++) { /* آخر شهر فيه تسجيل */ if (ds[m]) break; m = L.prevMonth(m); if (i === 1) return null; }
-  const ks = Object.keys(ds).sort(), last = ks[ks.length - 1]; if (!last) return null; const k2 = L.prevMonth(last), k1 = L.prevMonth(k2); if (!ds[k2] || !ds[k1]) return null;
-  const d = +ds[last].slice(8); if (+ds[k2].slice(8) !== d || +ds[k1].slice(8) !== d || d < 1 || d > 28 || d === r.day) return null; return { d, first: k1, last }; }
-async function acSalaryLearn() { if (!S || !S.x.openDate) return; const st = acLoad(), today = L.today(); if (st.sl === today) return; st.sl = today; acSave(st);
-  for (const r of S.x.recur.filter(x => x.active)) { let f = null; try { f = acSalaryFind(r, today); } catch (e) {} if (!f || (st.nl[r.id] && f.first <= st.nl[r.id])) continue;
-    const from = r.day, ok = await act(() => { r.day = f.d; return true; }); if (!ok) continue; const s2 = acLoad(); s2.nl[r.id] = f.last; s2.sd.unshift({ id: 'sd-' + r.id + '-' + f.last, rid: r.id, name: r.name, from, to: f.d, t: Date.now() }); s2.sd = s2.sd.slice(0, 10); acSave(s2); acCache.k = ''; bellRefresh(); } }
-async function acSalUndo(s) { const r = S.x.recur.find(x => x.id === s.rid); if (!r) return; const ok = await act(() => { r.day = s.from; return true; }, 'رجع موعد «' + s.name + '» إلى يوم ' + s.from); if (!ok) return;
-  const st = acLoad(); st.sd = st.sd.filter(x => x.id !== s.id); st.hid[s.id] = 1; acSave(st); acCache.k = ''; render(); }
-function acBoot() { setTimeout(() => { acSalaryLearn().catch(() => {}); acMarketTick().catch(() => {}); }, 1200); }
+// f1-v5: تعلّم يوم الاستلام يتم عند «إتمام» إغلاق الشهر (FPL.incLearn). هنا الإشعار به مع «تراجع»
+function acSalNote(inc, lr) { const st = acLoad(); st.sd.unshift({ id: 'sd-' + inc.id + '-' + L.today(), rid: inc.id, name: inc.name, from: lr.from, to: lr.to, t: Date.now() }); st.sd = st.sd.slice(0, 10); acSave(st); acCache.k = ''; bellRefresh(); }
+async function acSalUndo(s) { const i = S.x.incs.find(x => x.id === s.rid); if (!i) return; const ok = await act(() => { i.day = s.from; i.hist = []; return true; }, 'رجع موعد «' + s.name + '» إلى يوم ' + s.from);
+  if (ok) { const st = acLoad(); st.sd = st.sd.filter(x => x.id !== s.id); acSave(st); acCache.k = ''; bellRefresh(); render(); } }
+function acBoot() { setTimeout(() => { acMarketTick().catch(() => {}); }, 1200); }

@@ -44,7 +44,7 @@ try {
 
   // ---- المطابقة الشهرية في آخر الشهر + الإخفاء ----
   await page.clock.setSystemTime(new Date('2026-11-27T12:00:00+03:00')); await setAc({}); await ev(() => { acCache.k = ''; go('more', 'alerts'); }); await W(300); ids = await cards();
-  ok(ids.includes('rc-2026-11'), 'تنبيه المطابقة آخر الشهر', ids); ok((await ev(() => document.querySelector('[data-ac="rc-2026-11"]').textContent)).includes('قارب الشهر'), 'نص «قارب الشهر»');
+  ok(!ids.includes('rc-2026-11'), 'f1-v5: المطابقة الشهرية صارت أول «إغلاق الشهر» (لا تنبيه منفصل)', ids);
   await ev(() => go('home')); await W(1600); await clr(); ok(!(await ev(() => document.querySelector('#app').textContent.includes('مطابقة آخر الشهر'))), 'المطابقة غادرت الرئيسية');
   await ev(() => go('more', 'alerts')); await W(300); await page.locator('[data-ac="rc-2026-11"] button', { hasText: 'إخفاء' }).click(); await W(300); ok(!(await cards()).includes('rc-2026-11'), 'أُخفيت المطابقة');
   await page.clock.setSystemTime(new Date('2026-12-02T12:00:00+03:00')); await ev(() => { acCache.k = ''; go('more', 'alerts'); }); await W(300); ok(!(await cards()).includes('rc-2026-11'), 'المطابقة المخفاة تبقى مخفاة في أول الشهر التالي (المعرّف نفسه)');

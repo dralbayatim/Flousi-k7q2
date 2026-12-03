@@ -51,20 +51,27 @@ function apprLine() { const hasG = S.x.prices.some(x => x.G != null), hasR = S.x
     h('div', { class: 'ap' }, coin, h('div', {}, h('small', {}, 'مثقال ذهب 21'), h('b', {}, m21 != null ? nI(m21) : '—'))),
     h('div', { class: 'ap' }, note, h('div', {}, h('small', {}, '100 دولار'), h('b', {}, hasR ? L.fmtRate(S.rate) : '—'))),
     h('small', { class: 'adate' }, 'بأسعارك المعتمدة · ', h('bdi', { dir: 'ltr' }, (rd > (gd || '') ? rd : gd || rd) || '')))); }
+// f1-v5: تنبيهات تحتاج عملاً الآن (في الرئيسية فقط حين تخصّك اليوم): إغلاق شهر لم يكتمل، ودخل ثابت موعده اليوم أو فات
+function homeBanners() { const out = [];
+  if (S.x.round) { const i = S.x.incs.find(x => x.id === S.x.round.inc); out.push(h('div', { class: 'rbanner' }, h('span', {}, '🗓 إغلاق الشهر لم يكتمل' + (i ? ' («' + i.name + '»)' : '')), btn('أكمله', () => go('ops', null, { kind: 'round' }), 'mini'))); }
+  else FPL.incView(S).filter(i => i.today).slice(0, 2).forEach(i => out.push(h('div', { class: 'rbanner' }, h('span', {}, '💵 ' + (i.late ? 'فات موعد «' + i.name + '»: هل استلمته؟' : 'هل استلمت «' + i.name + '» اليوم؟')), btn('استلمت', () => receiveP(i), 'mini'))));
+  return out; }
 SCREENS.home = () => {
   if (!S.x.openDate && !S.x.set.featDone) return firstRunFeat();
   if (!S.x.openDate) return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'أهلاً بك في فلوسي'), gearBtn()), h('p', { class: 'mut' }, 'ثلاث خطوات فقط لتبدأ. لديك نسخة احتياطية؟ ⚙ ثم «النسخ الاحتياطي والتصدير» لاستعادتها.'),
     h('div', { class: 'card' }, h('h2', {}, '1. ما تملكه اليوم'), h('p', { class: 'mut' }, 'نقد، فيزا، دولار. تبدأ منها.'), btn('ابدأ الخطوة 1', () => go('accts', 'open'))),
-    h('div', { class: 'card dim' }, h('h2', {}, '2. الراتب'), h('p', { class: 'mut' }, 'يُفتح بعد الخطوة 1: «أموالي» ← «+ إضافة» ← «بند متكرر أو الراتب».')),
-    h('div', { class: 'card dim' }, h('h2', {}, '3. الذهب والفضة'), h('p', { class: 'mut' }, 'يُفتح بعد الخطوة 1: «أموالي» ← «الصندوق الذهبي» ← «كانت عندي قبل البدء».')));
+    h('div', { class: 'card dim' }, h('h2', {}, '2. الدخل الثابت'), h('p', { class: 'mut' }, 'يُفتح بعد الخطوة 1: «دخل» في الرئيسية ← «+ دخل» ← «دخل ثابت».')),
+    h('div', { class: 'card dim' }, h('h2', {}, '3. الذهب والفضة'), h('p', { class: 'mut' }, 'يُفتح بعد الخطوة 1: «أموالي» ← المعادن ← «أضف قطعة».')));
   tickTimers.forEach(clearInterval); tickTimers = [];
-  const st = L.status(S), p = L.panel(S), ex = exclInfo(), dm = p.dMonth, lv = availLevel(st);
-  const hero = sect(ti('المتاح للصرف'), animNum(h('div', { class: 'big ' + lv[0], onclick: () => go('insights', 'wrap') }), st.avail, 'avail', money), h('p', { class: 'mut ' + lv[0] }, lv[1]), nwTrend(),
-    row(ti('السيولة'), money(st.liq)), row('دخل هذا الشهر', money(st.income)), row('مصروف هذا الشهر', money(st.expense)), row('المتبقي من دخل الشهر', sgn(st.left)),
-    h('div', { class: 'r wbig' }, h('span', {}, ti('صافي الثروة')), h('span', {}, animNum(h('b', {}), p.nw - ex.amt, 'nw', money), !dm ? null : h('small', { class: dm < 0 ? 'badc' : 'okc' }, ' ' + (dm > 0 ? '▲ +' : dm < 0 ? '▼ ' : '') + L.fmt(dm)))),
-    ex.names.length ? h('p', { class: 'mut' }, 'دون: ' + ex.names.join('، ')) : null, monthsShield()); hero.classList.add('hero');
+  const st = L.status(S), p = L.panel(S), ex = exclInfo(), dm = p.dMonth, A = FPL.avail(S), lv = A.avail < 0 ? ['badc', 'التزامات هذا الشهر وأهدافك أكبر من سيولتك'] : availLevel(st);
+  const hero = sect(ti('المتاح للصرف'), animNum(h('div', { class: 'big ' + lv[0], onclick: () => go('insights', 'wrap') }), A.avail, 'avail', money), h('p', { class: 'mut ' + lv[0] }, lv[1]),
+    h('div', { class: 'r wbig' }, h('span', {}, ti('صافي الثروة')), h('span', {}, animNum(h('b', {}), p.nw - ex.amt, 'nw', money), !dm ? null : h('small', { class: dm < 0 ? 'badc' : 'okc' }, ' ' + (dm > 0 ? '▲ +' : dm < 0 ? '▼ ' : '') + L.fmt(dm)))), nwTrend(),
+    fold('المزيد', false, row(ti('السيولة'), money(A.liq)), A.saved ? row('محجوز للادخار', '− ' + L.fmt(A.saved)) : null, A.due ? row('التزامات مستحقة هذا الشهر', '− ' + L.fmt(A.due)) : null,
+      row('دخل هذا الشهر', money(st.income)), row('مصروف هذا الشهر', money(st.expense)), row('المتبقي من دخل الشهر', sgn(st.left)), ex.names.length ? h('p', { class: 'mut' }, 'صافي الثروة دون: ' + ex.names.join('، ')) : null, monthsShield())); hero.classList.add('hero');
   const liqIq = userAccts(a => a.kind === 'asset' && a.liquid && a.cur === 'IQD'), recon = () => liqIq.length === 1 ? go('accts', 'recon', { id: liqIq[0].id }) : go('accts', 'recon', {});
-  return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'فلوسي'), gearBtn()),
-    hero, decisionCard(),
-    h('div', { class: 'qgrid qhome' }, qk('minus', 'مصروف', () => go('ops', null, { kind: 'expense' })), qk('plus', 'دخل', () => go('ops', null, { kind: 'income' })), qk('ops', 'تحويل', () => go('ops', null, { kind: 'transfer' }), 1), qk('tag', 'طابق', recon, 1)),
-    apprLine(), (A => [advisorCard(A)])(upnItems(st))); }; // f1-v4.16: «يهمّك الآن» صار مركز التنبيهات 🔔؛ تبقى هنا بطاقة المستشار
+  const opn = k => () => { wzReset(k === 'expense' ? 'exp' : k === 'transfer' ? 'tr' : 'x'); go('ops', null, { kind: k }); };
+  return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'فلوسي'), gearBtn()), ...homeBanners(),
+    hero, apprLine(),
+    h('div', { class: 'qgrid2 qhome' }, qk('minus', 'مصروف', opn('expense')), qk('plus', 'دخل', opn('income')), qk('ops', 'تحويل', opn('transfer'), 1), qk('tag', 'طابق', recon, 1)),
+    h('button', { type: 'button', class: 'loglink', onclick: () => go('ops', null, { kind: 'log' }) }, '🧾 السجل ›'),
+    decisionCard(), (A2 => advisorCard(A2))(upnItems(st))); };

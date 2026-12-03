@@ -14,8 +14,7 @@ const FD = (() => {
     + S.goals.filter(g => g.pyf && (!g.date || g.date <= to)).reduce((s, g) => s + g.amount, 0);
   // ---- الالتزامات القادمة حتى آخر الشهر (البند 31 كما عُدّل): المتكررة غير المسجّلة، أقساط الجمعيات، الديون التي عليك، وأقساط الأهداف بخيار ----
   function commitments(S, today = L.today(), withGoals = !!(S.x.set && S.x.set.decGoals)) { const m = L.mkey(today), end = dEnd(today), out = [];
-    (S.x.recur || []).filter(r => r.active && r.kind === 'expense' && r.last !== m).forEach(r => out.push({ k: 'recur', t: r.name, d: m + '-' + String(r.day).padStart(2, '0'), amt: r.amount }));
-    (S.x.jams || []).map(j => L.jamState(S, j)).filter(j => !j.done && j.paid < j.N && j.next <= end).forEach(j => out.push({ k: 'jam', t: 'قسط جمعية «' + j.name + '»', d: j.next, amt: j.s }));
+    if (typeof FPL !== 'undefined') FPL.dueNow(S, today).forEach(x => out.push({ k: x.k === 'jam' ? 'jam' : 'recur', t: (x.k === 'jam' ? 'قسط جمعية «' : 'قسط «') + x.name + '»', d: x.m + '-01' < today ? today : x.m + '-01', amt: x.amount })); // f1-v5: المستحق غير المدفوع (جمعيات وأقساط)
     L.debts(S, today).filter(d => d.dir === 'borrowed' && !d.settled && d.due && d.due <= end).forEach(d => out.push({ k: 'debt', t: 'دين لـ ' + d.person, d: d.due, amt: d.remaining }));
     if (withGoals) L.goalView(S, today).filter(g => !g.done && g.behind > 0).forEach(g => out.push({ k: 'goal', t: 'قسط هدف «' + g.name + '»', d: end, amt: g.cur === 'USD' ? E.usdToIqd(g.behind, S.rate) : g.behind }));
     return out.sort((a, b) => a.d < b.d ? -1 : 1); }
@@ -29,9 +28,9 @@ const FD = (() => {
     return { inc, exp, saved, pool, avail: s.avail, base, base0, commit: C, commitTotal: ct, days, safe: per, spentToday, leftToday: per - spentToday, short: base0 - ct < 0 ? ct - base0 : 0, noIncome: inc <= 0 }; }
   // ---- المتوقع آخر الشهر (35): الدخل المسجّل + الدخل المتكرر المنتظر، والمصروف المسجّل + المتغيّر بوتيرة هذا الشهر + الالتزامات القادمة ----
   function forecast(S, today = L.today()) { if (!S.x.openDate) return null; const m = L.mkey(today), start = m + '-01' < S.x.openDate ? S.x.openDate : m + '-01', r = L.monthReport(S, m);
-    const pendInc = (S.x.recur || []).filter(x => x.active && x.kind === 'income' && x.last !== m).reduce((a, x) => a + x.amount, 0);
-    const recNames = new Set((S.x.recur || []).filter(x => x.kind === 'expense').map(x => x.name)), sofar = spend(S, start, today).total;
-    const fixedDone = live(S).filter(t => t.type === 'expense' && t.date >= start && t.date <= today && recNames.has(t.note)).reduce((a, t) => a + pt(S, t.id).filter(p => S.acc[p.a].kind === 'expense').reduce((x, p) => x + p.iqd, 0), 0);
+    const pendInc = typeof FPL !== 'undefined' ? FPL.incView(S, today).filter(x => !x.got && x.active !== false).reduce((a, x) => a + (S.acc[x.acct] && S.acc[x.acct].cur === 'USD' ? E.usdToIqd(x.amount, S.rate) : x.amount), 0) : 0; // f1-v5: الدخل الثابت المنتظر هذا الشهر
+    const sofar = spend(S, start, today).total;
+    const fixedDone = live(S).filter(t => t.type === 'expense' && t.date >= start && t.date <= today && t.meta && (t.meta.inst || t.meta.jam)).reduce((a, t) => a + pt(S, t.id).filter(p => S.acc[p.a].kind === 'expense').reduce((x, p) => x + p.iqd, 0), 0);
     const elapsed = Math.round((Date.parse(today) - Date.parse(start)) / DAY) + 1, rest = daysLeft(today) - 1, pace = Math.max(0, sofar - fixedDone) / elapsed;
     const commit = commitments(S, today).reduce((a, c) => a + c.amt, 0), income = r.income + pendInc, expense = Math.round(sofar + pace * rest + commit);
     return { income, incSoFar: r.income, pendInc, expense, sofar, pace: Math.round(pace), rest, commit, savings: income - expense, rate: income > 0 ? r1((income - expense) / income * 100) : null, early: elapsed < 7 }; }

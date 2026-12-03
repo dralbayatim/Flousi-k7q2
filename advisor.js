@@ -17,7 +17,7 @@ const FA = (() => {
   function context(S, today) {
     const sn = E.snap(S), sal = M.salary(S, today), ms = M.months(S, 7, today), cur = ms[ms.length - 1], done = ms.slice(0, -1), prev = done[done.length - 1];
     const avg = (arr, f) => arr.length ? arr.reduce((a, x) => a + f(x), 0) / arr.length : null, last3 = done.slice(-3);
-    const sv = M.savings(S), moves = sv ? S.goals.filter(g => g.name === sv.id && g.date) : [];
+    const sv = M.savings(S), moves = sv ? S.goals.filter(g => (sv.ids ? sv.ids.includes(g.name) : g.name === sv.id) && g.date) : [];
     const mkt = typeof FN !== 'undefined' && FN.get() ? FN : null;
     const lastTx = S.tx.filter(t => !t.voided && t.type !== 'opening').map(t => t.date).sort().pop();
     return { lastTx, S, today, sn, sal, ms, cur, prev, done, last3, avgExp: avg(last3, m => m.expense), avgInc: avg(last3, m => m.income), sv, moves, mkt, al: M.alloc(S), day: +today.slice(8) };
@@ -29,30 +29,30 @@ const FA = (() => {
     // ===== أ. المدخرات (= الطوارئ). تُقاس بهدفك أنت =====
     if (!sv) R('S0', 'info', 14, 0, 'حدّد هدف المدخرات', [
       'لم تحدد هدفاً للمدخرات بعد. من «أموالي» ← «+ إضافة» ← «هدف» أنشئ هدفاً (المبلغ والموعد)، ثم علّمه «مدخرات» في ⚙ الإعدادات، فيبدأ المستشار بقياس أمانك المالي عليه.',
-      'المدخرات هي وسادة أمانك. حدّد مبلغها وموعدها بنفسك في «الأهداف»، واجعله «هدف المدخرات» من الإعدادات، وسأتابعه معك شهرياً.'], ['more', 'goals']);
+      'المدخرات هي وسادة أمانك. حدّد مبلغها وموعدها بنفسك في «الأهداف»، واجعله «هدف المدخرات» من الإعدادات، وسأتابعه معك شهرياً.'], ['accts', 'save']);
     if (sv && sal) {
       const m = sv.amount / sal.amount, gap = Math.max(0, sv.target - sv.amount), mon = sv.monthly > 0 ? Math.ceil(gap / sv.monthly) : null;
       if (sv.amount >= sv.target) R('S4', 'ok', 30, 0, 'اكتمل هدف المدخرات — مرحلة التجميع', [
         `اكتمل هدف المدخرات: ${fmt(sv.amount)} (${r1(m)} راتب). من الآن كل إضافة ادخار صافٍ يبني ثروتك، والاستثمار له قسمه حين تقرر.`,
         `وضع مالي مريح: مدخراتك ${r1(m)} راتب، وبلغت هدفك. القرارات الكبيرة صارت أسهل وأأمن.`,
-        `أحسنت، هذا إنجاز حقيقي. حافظ على المدخرات فوق هدفك (${fmt(sv.target)}) واستمر بالإضافة الشهرية.`], ['more', 'goals']);
+        `أحسنت، هذا إنجاز حقيقي. حافظ على المدخرات فوق هدفك (${fmt(sv.target)}) واستمر بالإضافة الشهرية.`], ['accts', 'save']);
       else if (m < 1) R('S1', 'red', 1, 1 - m, 'المدخرات أقل من راتب واحد', [
         `مدخراتك ${fmt(sv.amount)} لا تغطي راتباً واحداً. أي طارئ الآن يعني استدانة. اجعل الادخار أول بند بعد استلام الراتب، قبل أي مصروف.`,
         `وضعك هشّ مالياً: المدخرات أقل من راتب شهر. هدف قريب واقعي: راتب واحد خلال ${nMon(Math.max(1, Math.ceil((sal.amount - sv.amount) / Math.max(1, sv.monthly || sal.amount * 0.1))))}.`,
-        `لا توجد وسادة أمان كافية بعد. ابدأ بمبلغ ثابت كل شهر (${fmt(Math.max(sv.monthly, sal.amount * 0.1))})؛ الاستمرار أهم من الحجم.`], ['more', 'goals']);
+        `لا توجد وسادة أمان كافية بعد. ابدأ بمبلغ ثابت كل شهر (${fmt(Math.max(sv.monthly, sal.amount * 0.1))})؛ الاستمرار أهم من الحجم.`], ['accts', 'save']);
       else if (m < 3) R('S2', 'red', 1, 3 - m, `المدخرات ${r1(m)} راتب — تحت الحد الآمن`, [
         `مدخراتك تعادل ${r1(m)} راتب، والحد الأدنى الآمن 3. لو انقطع دخلك فلديك ${r1(m)} شهر فقط. أجّل المشتريات غير الضرورية حتى تتجاوز 3 رواتب.`,
         `أنت عند ${r1(m)} راتب فقط، والحد الآمن 3 رواتب. كل إضافة الآن قيمتها مضاعفة لأمانك.`,
-        `ينقصك ${fmt(Math.max(0, 3 * sal.amount - sv.amount))} لتبلغ 3 رواتب. بقسطك الحالي تصل في ${sv.monthly > 0 ? nMon(Math.max(1, Math.ceil(Math.max(0, 3 * sal.amount - sv.amount) / sv.monthly))) : 'مدة غير محددة'}.`], ['more', 'goals']);
+        `ينقصك ${fmt(Math.max(0, 3 * sal.amount - sv.amount))} لتبلغ 3 رواتب. بقسطك الحالي تصل في ${sv.monthly > 0 ? nMon(Math.max(1, Math.ceil(Math.max(0, 3 * sal.amount - sv.amount) / sv.monthly))) : 'مدة غير محددة'}.`], ['accts', 'save']);
       else R('S3', 'warn', 7, gap / sv.target, `المدخرات ${sv.pct}% من هدفك`, [
         `مدخراتك ${r1(m)} راتب: منطقة مقبولة. بقي ${fmt(gap)} على هدفك${mon ? '، أي ' + nMon(mon) + ' بقسطك الحالي' : ''}.`,
         `وضع مستقر نسبياً. نصف الطريق أو أكثر خلفك؛ استمر بالإضافة المنتظمة لتكون في وضع مريح.`,
-        `هدفك ${fmt(sv.target)} بحلول ${sv.date}. القسط المطلوب ${fmt(sv.monthly)} شهرياً.`], ['more', 'goals']);
+        sv.date ? `هدفك ${fmt(sv.target)} بحلول ${sv.date}. القسط المطلوب ${fmt(sv.monthly)} شهرياً.` : `هدفك ${fmt(sv.target)}، وادخارك الشهري المخطط ${fmt(sv.monthly)}.`], ['accts', 'save']);
       const recent = moves.filter(x => days(x.date, today) <= 7 && x.amount < 0);
       if (recent.length) { const amt = -recent.reduce((a, x) => a + x.amount, 0); R('S5', 'warn', 3, amt / sal.amount, 'سحب من المدخرات', [
         `سحبت ${fmt(amt)} من مدخراتك، فصارت ${r1(m)} راتب. إن كان طارئاً فهذا دورها؛ أعد بناءها خلال ${nMon(Math.max(1, Math.ceil(amt / Math.max(1, sv.monthly || sal.amount * 0.1))))}.`,
         `لاحظت سحباً من المدخرات (${fmt(amt)}). هل كان طارئاً أم مصروفاً يمكن تأجيله؟`,
-        `المدخرات نزلت بعد سحب ${fmt(amt)}. خطة إعادة البناء: ${fmt(Math.max(sv.monthly, sal.amount * 0.1))} شهرياً.`], ['more', 'goals']); }
+        `المدخرات نزلت بعد سحب ${fmt(amt)}. خطة إعادة البناء: ${fmt(Math.max(sv.monthly, sal.amount * 0.1))} شهرياً.`], ['accts', 'save']); }
       const w60 = moves.filter(x => days(x.date, today) <= 60 && x.amount < 0);
       if (w60.length >= 2) R('S6', 'red', 7, w60.length, 'سحوبات متكررة من المدخرات', [
         `سحبت من المدخرات ${nTimes(w60.length)} خلال شهرين بمجموع ${fmt(-w60.reduce((a, x) => a + x.amount, 0))}. هذا يعني أن الراتب لا يكفي المصروف. راجع أكبر فئة في «تحليلاتي».`,
@@ -63,7 +63,7 @@ const FA = (() => {
         'الادخار تأخر هذا الشهر. أضف الآن قبل أن يذوب المبلغ في المصروف.',
         'هل تريد تخطّي الادخار هذا الشهر؟ لا بأس مرة، لكن لا تجعلها شهرين متتاليين.'] : [
         'شهران دون إضافة للمدخرات. هدفك يتأخر؛ عُد ولو بنصف المبلغ المعتاد.',
-        `التخطّي صار متكرراً. السبب الأبرز في مصروفك: ${topCat(c) || '—'}.`], ['more', 'goals']);
+        `التخطّي صار متكرراً. السبب الأبرز في مصروفك: ${topCat(c) || '—'}.`], ['accts', 'save']);
       const depAvg = (() => { const by = {}; moves.filter(x => x.amount > 0).forEach(x => { const mk = L.mkey(x.date); by[mk] = (by[mk] || 0) + x.amount; }); const v = Object.entries(by).filter(([mk]) => mk !== k).map(([, a]) => a); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
       if (depMonth && depAvg && depMonth > depAvg * 1.3) R('S9', 'ok', 14, 0, 'إضافة ممتازة للمدخرات', [
         `أضفت ${fmt(depMonth)} هذا الشهر، أعلى من معدلك بـ ${Math.round((depMonth / depAvg - 1) * 100)}%. صرت عند ${r1(m)} راتب.`,
@@ -116,19 +116,19 @@ const FA = (() => {
     if (cur && c.day >= 10) { const recentTx = c.lastTx && days(c.lastTx, today) <= 2, spentDays = new Set(S.tx.filter(t => t.type === 'expense' && !t.voided && L.mkey(t.date) === cur.k).map(t => t.date)).size, free = c.day - spentDays;
       if (spentDays >= 3 && recentTx && free >= Math.max(5, c.day * 0.4)) R('E14', 'ok', 14, 0, 'أيام بلا مصروف', [`${nDays(free)} بلا أي مصروف هذا الشهر. عادة ممتازة.`]); }
     // ===== د. الالتزامات =====
-    if (c.sal) { const rec = (S.x.recur || []).filter(r => r.active && r.kind === 'expense').reduce((a, r) => a + r.amount, 0), jam = (S.x.jams || []).map(j => L.jamState(S, j)).filter(j => !j.done).reduce((a, j) => a + j.s, 0), tot = rec + jam, p = tot / c.sal.amount;
+    if (c.sal) { const mc = typeof FPL !== 'undefined' ? FPL.monthlyCommit(S) : { jam: 0, inst: 0 }, tot = mc.jam + mc.inst, p = tot / c.sal.amount;
       if (p > 0.3) R('D1', 'red', 7, p, 'الالتزامات الشهرية فوق 30% من الدخل', [
         `التزاماتك الثابتة ${fmt(tot)} شهرياً، أي ${Math.round(p * 100)}% من راتبك. فوق 30% يصبح أي طارئ مشكلة: لا التزامات جديدة الآن.`,
         `ثلث دخلك تقريباً يذهب للالتزامات (${Math.round(p * 100)}%). أعطِ المدخرات الأولوية قبل أي التزام جديد.`], ['accts']);
       else if (p > 0.2) R('D2', 'warn', 14, p, 'الالتزامات بين 20 و30% من الدخل', [`التزاماتك ${Math.round(p * 100)}% من راتبك. مقبول، لكن لا مجال لالتزام إضافي.`], ['accts']); }
     (S.x.jams || []).map(j => L.jamState(S, j)).forEach(j => { if (!j.done && j.received && j.remaining > 0 && j.remaining <= 2) R('D5:' + j.id, 'ok', 30, 0, `«${j.name}» تقترب من النهاية`, [
-      `بقي ${j.remaining === 1 ? 'قسط واحد' : j.remaining === 2 ? 'قسطان' : j.remaining + ' أقساط'} على «${j.name}». بعدها يتحرر ${fmt(j.s)} شهرياً، فحدّد من الآن وجهته (المدخرات مثلاً).`], ['more', 'jams']); });
+      `بقي ${j.remaining === 1 ? 'قسط واحد' : j.remaining === 2 ? 'قسطان' : j.remaining + ' أقساط'} على «${j.name}». بعدها يتحرر ${fmt(j.s)} شهرياً، فحدّد من الآن وجهته (المدخرات مثلاً).`], ['accts']); });
     // ===== هـ. الأهداف =====
     L.goalView(S, today).forEach(g => { if (sv && g.id === sv.id) return;
-      if (g.pct >= 90 && g.pct < 100) R('G3:' + g.id, 'ok', 14, 0, `«${g.name}» يقترب من الاكتمال`, [`«${g.name}» اكتمل بنسبة ${g.pct}%. بقي القليل، وهو في متناولك هذا الشهر.`], ['more', 'goals']);
+      if (g.pct >= 90 && g.pct < 100) R('G3:' + g.id, 'ok', 14, 0, `«${g.name}» يقترب من الاكتمال`, [`«${g.name}» اكتمل بنسبة ${g.pct}%. بقي القليل، وهو في متناولك هذا الشهر.`], ['accts', 'save']);
       const last = S.goals.filter(x => x.name === g.id && x.amount > 0 && x.date).map(x => x.date).sort().pop();
-      if (g.pct < 100 && last && days(last, today) > 62 && days(g.created || last, today) > 62) R('G5:' + g.id, 'warn', 14, 0, `«${g.name}» متوقف`, [`«${g.name}» لم يتحرك منذ شهرين. هل ما زال مهماً لك؟ عدّله أو أجّله بدل أن يبقى معلّقاً.`], ['more', 'goals']); });
-    if (c.sal) { const tot = L.goalView(S, c.today).filter(g => g.pct < 100).reduce((a, g) => a + (g.iqd ? g.iqd.monthly : g.monthly), 0); if (tot > c.sal.amount * 0.4) R('G6', 'warn', 30, tot / c.sal.amount, 'أقساط الأهداف تضغط الدخل', [`أهدافك تطلب ${fmt(tot)} شهرياً (${Math.round(tot / c.sal.amount * 100)}% من راتبك). رتّبها حسب الأولوية ومدّد الأقل أهمية.`], ['more', 'goals']); }
+      if (g.pct < 100 && last && days(last, today) > 62 && days(g.created || last, today) > 62) R('G5:' + g.id, 'warn', 14, 0, `«${g.name}» متوقف`, [`«${g.name}» لم يتحرك منذ شهرين. هل ما زال مهماً لك؟ عدّله أو أجّله بدل أن يبقى معلّقاً.`], ['accts', 'save']); });
+    if (c.sal) { const tot = L.goalView(S, c.today).filter(g => g.pct < 100).reduce((a, g) => a + (g.iqd ? g.iqd.monthly : g.monthly), 0); if (tot > c.sal.amount * 0.4) R('G6', 'warn', 30, tot / c.sal.amount, 'أقساط الأهداف تضغط الدخل', [`أهدافك تطلب ${fmt(tot)} شهرياً (${Math.round(tot / c.sal.amount * 100)}% من راتبك). رتّبها حسب الأولوية ومدّد الأقل أهمية.`], ['accts', 'save']); }
     // ===== و. الثروة والأصول =====
     if (prev && done.length >= 2) { const pp = done[done.length - 2]; if (pp.nw > 0 && prev.nw < pp.nw * 0.95) R('W1', 'warn', 14, 1 - prev.nw / pp.nw, 'صافي الثروة انخفض الشهر الماضي', [
       `صافي ثروتك نزل ${r1((1 - prev.nw / pp.nw) * 100)}% في ${prev.k}. إن كان من حركة الأسعار فهو دفتري، وإن كان من المصروف فيحتاج انتباهاً.`]); }

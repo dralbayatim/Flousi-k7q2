@@ -1,15 +1,15 @@
 'use strict'; // جزء من الواجهة (f1-v4.13): مقسوم حرفياً من app.js بالترتيب نفسه
 // ===== الإطار: التنقل والإقلاع =====
-const TABS = [['home', 'الرئيسية'], ['ops', 'العمليات'], ['accts', 'أموالي'], ['nabd', 'نبض السوق'], ['insights', 'تحليلاتي']]; // f1-v4.14: «الأصول» دُمج في «أموالي»
+const TABS = [['home', 'الرئيسية'], ['accts', 'أموالي'], ['nabd', 'نبض السوق'], ['insights', 'تحليلاتي']]; // f1-v5: «العمليات» صارت أزراراً في الرئيسية // f1-v4.14: «الأصول» دُمج في «أموالي»
 // المرحلة 2: لا «المزيد». صفحاته الفرعية تبقى بمساراتها نفسها (go('more', x)) لكنها تتبع زراً واضحاً في الشريط، ورجوعها إليه.
 // الإعدادات والأدوات تُفتح من زر ⚙ أعلى الرئيسية.
 const PARENT = { alerts: 'home', badges: 'insights', wish: 'insights', debts: 'accts', jams: 'accts', recurring: 'accts', goals: 'accts', reports: 'insights' }; // ما لم يُذكر يتبع الرئيسية (⚙)
 const parOf = sub => sub === 'goals' && !fOn('assets') ? 'accts' : PARENT[sub]; // الأهداف تتبع «أموالي» إن أُوقفت «الأصول»
-const navTab = () => view.tab === 'more' ? (parOf(view.sub) || 'home') : view.tab === 'assets' ? 'accts' : view.tab; // f1-v4.14: صفحات «الأصول» الفرعية تتبع «أموالي»
+const navTab = () => view.tab === 'more' ? (parOf(view.sub) || 'home') : view.tab === 'assets' ? 'accts' : view.tab === 'ops' ? 'home' : view.tab; // f1-v5: شاشات العمليات تتبع الرئيسية // f1-v4.14: صفحات «الأصول» الفرعية تتبع «أموالي»
 const MONEY_LINKS = [['debts', 'الديون'], ['jams', 'الجمعيات'], ['recurring', 'المتكررات والراتب']];
 // ===== معالج الأخطاء العام بعد الإقلاع =====
 // render لا يرمي أبداً: إن تعطّلت شاشة يظهر بدلها تنبيه مع التبويبات، فلا تبقى الشاشة فارغة. لا يكتب في التخزين.
-function render() { try { renderView(); } catch (e) { screenFail(e); } try { newsMaybe(); newsBadges(); hintsDraw(); coachMaybe(); goalDistMaybe(); } catch (e) { /* الشروح لا تُسقط الشاشة */ } }
+function render() { try { const fb = document.getElementById('fabw'); if (fb && view.tab !== 'nabd') fb.remove(); } catch (e) {} try { renderView(); } catch (e) { screenFail(e); } try { newsMaybe(); newsBadges(); hintsDraw(); coachMaybe(); goalDistMaybe(); } catch (e) { /* الشروح لا تُسقط الشاشة */ } }
 const errInfo = e => VER + ' — ' + view.tab + (view.sub ? '/' + view.sub : '') + ': ' + ((e && (e.message || String(e))) || '');
 const copyInfo = t => async () => { try { await navigator.clipboard.writeText(t); toast('نُسخت التفاصيل'); } catch (x) { toast('تعذّر النسخ', true); } };
 function screenFail(e) {
@@ -29,7 +29,7 @@ function renderView() {
   if (S.x.openDate && !sessionDismiss && FB.status(S).level === 'block') { sessionDismiss = true; if (confirm('مضى أكثر من 14 يوماً على آخر نسخة احتياطية. فتح صفحة النسخ الآن؟')) { view = { tab: 'more', sub: 'backup', p: {} }; return render(); } }
   try { if (!view.sub && TABS.some(t => t[0] === view.tab)) { const t1 = app.querySelector('h1'), hd0 = t1 && t1.closest('.hdr'); if (t1 && !hd0) { const hd = h('div', { class: 'hdr' }); t1.replaceWith(hd); hd.append(t1, gearBtn()); } else if (hd0 && !hd0.querySelector('.gear')) hd0.append(gearBtn()); } } catch (e) { /* الترويسة لا تُسقط الشاشة */ }
   if (view.tab === 'home' && !view.sub) badgeCheck(); if (LASTTAB !== view.tab && !REDUCED()) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } LASTTAB = view.tab;
-  $('#nav').replaceChildren(...TABS.filter(([k]) => fOn(k) || k === navTab()).map(([k, t]) => h('button', { class: k === navTab() ? 'on' : '', onclick: () => go(k) }, ico(k), h('span', {}, t))));
+  $('#nav').replaceChildren(...TABS.filter(([k]) => fOn(k) || k === navTab()).map(([k, t]) => h('button', { class: k === navTab() ? 'on' : '', onclick: () => navGo(k) }, ico(k), h('span', {}, t))));
   privApply();
 }
 // شاشة خطأ الإقلاع: تحل محل «…» عند أي فشل. للقراءة فقط: لا تكتب في التخزين ولا تحذف شيئاً، إلا إذا اخترتَ الاستعادة بنفسك

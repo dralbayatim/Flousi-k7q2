@@ -68,9 +68,9 @@ const FL = {};
   const pos = n => { if (!Number.isSafeInteger(n) || n <= 0) throw new Error('المبلغ يجب أن يكون موجباً'); return n; };
   const cash = (S, a, n, r) => { const acc = assetAcc(S, a); return acc.cur === 'USD' ? { leg: { a, n, r: r || (() => { throw new Error('سعر الصرف مطلوب'); })() }, iqd: E.usdToIqd(n, r) } : { leg: { a, n }, iqd: n }; };
   function income(S, o) { pos(o.amount); const c = cash(S, o.acct, o.amount, o.r); const src = S.acc[o.src]; if (!src || src.kind !== 'income') throw new Error('مصدر دخل غير صالح');
-    return E.post(S, o.date, 'income', [c.leg, { a: o.src, n: -c.iqd }], o.note || ''); }
+    return E.post(S, o.date, 'income', [c.leg, { a: o.src, n: -c.iqd }], o.note || '', o.meta || null); } // f1-v5: meta اختياري (مصدر ثابت، جمعية)
   function expense(S, o) { pos(o.amount); const c = cash(S, o.acct, -o.amount, o.r); const cat = S.acc[o.cat]; if (!cat || cat.kind !== 'expense') throw new Error('فئة غير صالحة');
-    return E.post(S, o.date, 'expense', [{ a: o.cat, n: -c.iqd }, c.leg], o.note || ''); }
+    return E.post(S, o.date, 'expense', [{ a: o.cat, n: -c.iqd }, c.leg], o.note || '', o.meta || null); }
   const rateFrom = (iqd, cents) => Number(E.rd(BigInt(iqd) * 1000000n, BigInt(cents)));
   function transfer(S, o) { // من وإلى حسابين لك: لا دخل ولا مصروف
     const f = assetAcc(S, o.from), t = assetAcc(S, o.to); if (o.from === o.to) throw new Error('الحسابان متطابقان'); pos(o.amount);
@@ -233,7 +233,7 @@ const FL = {};
     if (iq > avail) throw new Error('المتاح للصرف (' + FL.fmt(avail) + ') أقل من ' + FL.fmt(iq) + ' (ما يعادل ' + FL.fmtUsd(o.amount) + ')'); E.goalAlloc(S, g.id, iq, o.date); return last(); }
   function goalSkip(S, id) { const g = S.x.goalsDef.find(x => x.id === id); if (!g) throw new Error('هدف غير معروف'); g.targetDate = FL.addMonths(g.targetDate, 1); g.skipped++; }
   function goalView(S, today = FL.today()) {
-    return S.x.goalsDef.map(g => { const a = goalAlloc(S, g.id), rem = Math.max(0, g.target - a), left = Math.max(1, FL.monthsDiff(today, g.targetDate)), T = Math.max(1, FL.monthsDiff(g.created, g.targetDate)), m = Math.min(T, Math.max(1, FL.monthsDiff(g.created, today) + 1));
+    return S.x.goalsDef.filter(g => (!g.t || g.t === 'target') && !g.arch).map(g => { const a = goalAlloc(S, g.id), rem = Math.max(0, g.target - a), left = Math.max(1, FL.monthsDiff(today, g.targetDate)), T = Math.max(1, FL.monthsDiff(g.created, g.targetDate)), m = Math.min(T, Math.max(1, FL.monthsDiff(g.created, today) + 1));
       const expected = Math.floor((g.target * m + T - 1) / T), month = FL.mkey(today);
       const u = isUsdGoal(g), eq = n => u ? E.usdToIqd(n, S.rate) : n; // ما يعادله بالدينار بآخر سعر صرف (عرض فقط)
       return { ...g, cur: u ? 'USD' : 'IQD', allocated: a, remaining: rem, iqd: u ? { target: eq(g.target), allocated: eq(a), remaining: eq(rem), monthly: eq(Math.ceil(rem / left)), reserved: goalIqd(S, g.id) } : null, pct: Math.min(100, Math.floor(a * 100 / g.target)), monthly: Math.ceil(rem / left), behind: Math.max(0, Math.min(expected, g.target) - a), firstMonth: FL.mkey(g.created) === month, done: a >= g.target,
@@ -301,12 +301,12 @@ const FL = {};
   function alerts(S, today = FL.today()) { const out = [], s = E.snap(S), push = (lv, t, go) => out.push({ lv, t, go });
     if (!S.x.openDate) return [{ lv: 'info', t: 'سجّل الرصيد الافتتاحي لتبدأ التقارير', go: ['accts', 'open'] }];
     const b = (typeof FB !== 'undefined' ? FB : require('./backup.js')).status(S); if (b.level === 'block') push('red', `مضى أكثر من 14 يوماً على آخر نسخة احتياطية`, ['more', 'backup']); else if (b.level === 'red') push('red', b.days == null ? 'لا توجد نسخة احتياطية خارجية' : `نسخة قديمة: ${b.days} يوماً و${b.since} عملية جديدة`, ['more', 'backup']);
-    if (s.avail < 0) push('red', 'المخصص للأهداف أكبر من السيولة المتاحة', ['more', 'goals']);
+    if (s.avail < 0) push('red', 'المخصص للأهداف أكبر من السيولة المتاحة', ['accts', 'save']);
     if (userHasUsd(S) && !S.x.rates.length) push('red', 'لم تُدخل سعر صرف الدولار: التقييم غير دقيق', ['assets']);
-    L2.recurDue(S, today).forEach(x => push(x.overdue ? 'red' : 'warn', (x.r.salary ? 'هل استلمت الراتب؟ ' : 'مستحق: ') + x.r.name, ['more', 'recurring']));
-    L2.debts(S, today).filter(d => d.overdue).forEach(d => push('red', 'دين متأخر: ' + d.person + ' (' + FL.fmt(d.remaining) + ')', ['more', 'debts']));
+    L2.recurDue(S, today).forEach(x => push(x.overdue ? 'red' : 'warn', (x.r.salary ? 'هل استلمت الراتب؟ ' : 'مستحق: ') + x.r.name, ['ops', null, { kind: 'income' }]));
+    L2.debts(S, today).filter(d => d.overdue).forEach(d => push('red', 'دين متأخر: ' + d.person + ' (' + FL.fmt(d.remaining) + ')', ['accts']));
     budget(S, today).forEach(x => { if (x.over) push('red', `تجاوزتَ حد «${x.g}» هذا الشهر (${FL.fmt(x.spent)} من ${FL.fmt(x.limit)})`, ['more', 'reports']); else if (x.near) push('warn', `اقتربتَ من حد «${x.g}» (${FL.fmt(x.spent)} من ${FL.fmt(x.limit)})`, ['more', 'reports']); else if (x.pace) push('warn', `إنفاقك على «${x.g}» أسرع من وتيرة الشهر`, ['more', 'reports']); });
-    L2.goalView(S, today).filter(g => !g.done && g.behind > 0 && !g.firstMonth).forEach(g => push('warn', `الهدف «${g.name}» متأخر ${FL.goalFmt(g, g.behind)}`, ['more', 'goals']));
+    L2.goalView(S, today).filter(g => !g.done && g.behind > 0 && !g.firstMonth).forEach(g => push('warn', `الهدف «${g.name}» متأخر ${FL.goalFmt(g, g.behind)}`, ['accts', 'save']));
     snapStale(S).forEach(k => push('warn', `تغيّرت أرقام شهر ${k} بعد إغلاقه`, ['more', 'reports']));
     return out.sort((a, c) => ({ red: 0, warn: 1, info: 2 })[a.lv] - ({ red: 0, warn: 1, info: 2 })[c.lv]); }
   const userHasUsd = S => Object.values(S.acc).some(a => a.cur === 'USD' && a.kind === 'asset');
@@ -372,7 +372,7 @@ const FL = {};
     S.tx.forEach(t => { if (!sums.has(t.id)) add('العملية ' + t.id + ' بلا قيود'); else if (sums.get(t.id) !== 0) add('العملية ' + t.id + ' غير متوازنة بالدينار'); });
     const has = id => !!S.acc[id];
     S.x.debts.forEach(d => { if (!has(d.acct)) add('دين «' + d.person + '» يشير إلى حساب غير موجود'); });
-    S.x.jams.forEach(j => { if (!has(j.asset) || !has(j.liab)) add('جمعية «' + j.name + '» تشير إلى حساب غير موجود'); });
+    S.x.jams.filter(j => j.v !== 2).forEach(j => { if (!has(j.asset) || !has(j.liab)) add('جمعية «' + j.name + '» تشير إلى حساب غير موجود'); });
     S.x.recur.forEach(r => { if (!has(r.acct) || (r.cat && !has(r.cat)) || (r.src && !has(r.src))) add('البند المتكرر «' + r.name + '» يشير إلى حساب أو فئة غير موجودة'); });
     (S.x.vals || []).forEach(v => { if (!has(v.a)) add('تقييم يدوي لحساب غير موجود (' + v.a + ')'); });
     const gids = new Set(S.x.goalsDef.map(g => g.id)); S.goals.forEach(g => { if (!gids.has(g.name)) add('تخصيص لهدف غير موجود (' + g.name + ')'); });

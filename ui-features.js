@@ -2,52 +2,78 @@
 // ===== f1-v4.5 (المرحلة 2): الأسهم في «الأصول» (12، 13) — الحساب في stocks.js =====
 const qTxt = q => (q / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }), pTxt = (p, cur) => cur === 'USD' ? L.fmtUsd(p) : money(p), pAmt = (s, cur) => L.parseAmount(s, cur === 'USD' ? 2 : 0);
 function stocksBlock() { const X = FSK.view(S).filter(x => !x.hidden), live = X.filter(x => x.qty > 0), tm = live.reduce((a, x) => a + x.mkt, 0), tu = live.reduce((a, x) => a + x.unreal, 0), rz = FSK.realized(S);
-  return sect('الأسهم', h('p', { class: 'mut' }, 'الأسعار يدوية تحدّثها أنت. الشراء تحويل من حسابك وليس مصروفاً.'), btn('+ سهم جديد', () => go('assets', 'stock', { mode: 'new' })), X.length ? btn('💰 توزيعات الأسهم', () => go('assets', 'stock', { mode: 'divs' }), 'alt') : null,
+  return sect('الأسهم', h('p', { class: 'mut' }, 'الأسعار يدوية تحدّثها أنت. الشراء تحويل من حسابك وليس مصروفاً.'), btn('+ سهم جديد', () => stockGo('new')), X.length ? btn('💰 توزيعات الأسهم', () => stockGo('divs'), 'alt') : null,
     X.length ? X.map(x => h('div', { class: 'tx', 'data-stock': x.id }, h('div', {}, h('b', {}, x.name), ' · ' + (x.cur === 'USD' ? 'بالدولار' : 'بالدينار')),
       row('العدد', qTxt(x.qty)), x.qty > 0 ? row('متوسط الشراء للسهم', money(x.avg)) : null, x.price != null ? row('آخر سعر · ' + nWhen(x.priceDate), pTxt(x.price, x.cur)) : null,
       x.qty > 0 ? row('القيمة الحالية', money(x.mkt) + (x.cur === 'USD' ? ' (' + L.fmtUsd(x.mktNative) + ')' : '')) : null, x.qty > 0 ? row('التكلفة', money(x.cost)) : null,
       x.qty > 0 ? row(ti('غير محقق'), sgn(x.unreal), x.unreal < 0 ? 'bad' : '') : null, x.realized ? row(ti('محقق من البيع', 'محقق'), sgn(x.realized), x.realized < 0 ? 'bad' : '') : null, x.divs ? row('توزيعات مستلمة', money(x.divs)) : null,
-      h('div', { class: 'quick' }, btn('شراء', () => go('assets', 'stock', { mode: 'buy', id: x.id }), 'mini'), x.qty > 0 ? btn('بيع', () => go('assets', 'stock', { mode: 'sell', id: x.id }), 'mini') : null,
-        x.qty > 0 ? btn('حدّث السعر', () => go('assets', 'stock', { mode: 'price', id: x.id }), 'mini alt') : null,
+      h('div', { class: 'quick' }, btn('شراء', () => stockGo('buy', x.id), 'mini'), x.qty > 0 ? btn('بيع', () => stockGo('sell', x.id), 'mini') : null,
+        x.qty > 0 ? btn('حدّث السعر', () => stockGo('price', x.id), 'mini alt') : null,
         x.qty === 0 && !S.tx.some(t => t.meta && t.meta.stock === x.id && !t.voided && !t.reverses) ? btn('إخفاء', () => act(() => { S.acc[x.id].hidden = true; }, 'أُخفي السهم'), 'mini alt') : null)))
       : emptyState('📈', 'لا أسهم بعد', 'أضف سهماً بزر «+ سهم جديد» لتتابع قيمته وربحك.'),
     live.length ? h('div', {}, row('مجموع القيمة الحالية', money(tm)), row(ti('مجموع غير المحقق', 'غير محقق'), sgn(tu), tu < 0 ? 'bad' : '')) : null, rz ? row(ti('محقق من الأسهم حتى الآن', 'محقق'), sgn(rz), rz < 0 ? 'bad' : '') : null); }
-function stockScreen(mode, id) { const st = id ? FSK.list(S).find(x => x.id === id) : null, nm = st ? S.acc[id].name : '', back = backBtn(() => go('accts', 'stocks'));
-  const pay = accOpts(a => a.kind === 'asset' && a.liquid), isUsd = k => k && S.acc[k] && S.acc[k].cur === 'USD', done = r => { if (r) go('accts', 'stocks'); };
-  if (!pay.length) return h('div', {}, back, h('p', { class: 'mut' }, 'أنشئ حساب سيولة أولاً (نقد أو فيزا أو دولار).'));
-  // المدفوع/المستلم: إن كانت عملة الحساب مثل عملة السهم يُحسب تلقائياً (العدد × السعر) ويمكن تعديله للعمولة؛ وإلا فهو مطلوب
-  const amtF = (k, l, acctK, curOf) => ({ k, l, t: 'num', dyn: (c, v) => { const same = S.acc[v[acctK]] && (S.acc[v[acctK]].cur === curOf(v)); c.placeholder = same ? 'فارغ = العدد × السعر' : 'مطلوب: بعملة الحساب (' + (isUsd(v[acctK]) ? 'دولار' : 'دينار') + ')'; } });
-  const amtOf = (v, k, acctK, cur) => { if (String(v[k] || '').trim()) return L.parseAmount(v[k], isUsd(v[acctK]) ? 2 : 0); if ((isUsd(v[acctK]) ? 'USD' : 'IQD') !== cur) throw new Error('اكتب المبلغ بعملة الحساب'); return FSK.native(L.parseAmount(v.qty, 3), pAmt(v.price, cur)); };
-  const rt = (v, k) => isUsd(v[k]) ? L.parseAmount(v.rate, 2) : null;
-  if (mode === 'new') return h('div', {}, back, h('h1', {}, 'سهم جديد'), buildForm([{ k: 'name', l: 'اسم السهم أو الشركة', t: 'text', req: true }, { k: 'cur', l: 'عملة السعر', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار']] },
-      { k: 'how', l: 'كيف صار عندك؟', t: 'select', opts: [['buy', 'اشتريته الآن من حساب'], ['old', 'كان عندي قبل البدء (' + S.x.openDate + ')']] }, { k: 'qty', l: 'عدد الأسهم (حتى 3 منازل)', t: 'num', req: true },
-      { k: 'price', l: 'سعر السهم عند الشراء (بعملة السعر)', t: 'num', req: true, dyn: (c, v) => { c.parentNode.firstChild.textContent = v.how === 'old' ? 'متوسط سعر شراء السهم (بعملة السعر)' : 'سعر السهم عند الشراء (بعملة السعر)'; } },
-      { k: 'date', l: 'تاريخ الشراء', t: 'date', v: L.today(), req: true, show: v => v.how === 'buy' }, { k: 'from', l: 'دُفع من', t: 'select', opts: pay, show: v => v.how === 'buy' },
-      { ...amtF('paid', 'المدفوع فعلاً شاملاً العمولة', 'from', v => v.cur), show: v => v.how === 'buy' }, { ...rateDyn('date', v => v.how === 'buy' && isUsd(v.from)) },
-      { k: 'today', l: 'سعر السهم اليوم (اختياري)', t: 'num' }],
-    v => act(() => { const nid = FSK.add(S, { name: v.name, cur: v.cur }), q = L.parseAmount(v.qty, 3), p = pAmt(v.price, v.cur);
-      if (v.how === 'old') FSK.addOld(S, { id: nid, qty: q, avg: p }); else FSK.buy(S, { id: nid, date: v.date, qty: q, price: p, from: v.from, paid: amtOf(v, 'paid', 'from', v.cur), r: rt(v, 'from') });
-      if (String(v.today || '').trim()) FSK.setPrice(S, nid, L.today(), pAmt(v.today, v.cur)); return nid; }, 'أُضيف السهم').then(done), 'أضف السهم'));
+// f1-v5: كل إجراءات الأسهم بخطوات (3 على الأكثر) مثل باقي التطبيق
+const stockGo = (mode, id, x) => { wzReset('stk:' + mode + ':' + (id || '')); go('assets', 'stock', Object.assign({ mode, id }, x || {})); };
+function stockScreen(mode, id) { const st = id ? FSK.list(S).find(x => x.id === id) : null, nm = st ? S.acc[id].name : '', toList = () => go('accts', 'stocks'), back = backBtn(toList);
+  const pay = () => liqOpts(), isUsd = k => !!(k && S.acc[k] && S.acc[k].cur === 'USD'), K = 'stk:' + mode + ':' + (id || '');
+  if (mode === 'view') return h('div', {}, back, h('h1', {}, 'الأسهم'), stocksBlock());
+  if (!pay().length) return h('div', {}, back, h('p', { class: 'mut' }, 'أنشئ حساب سيولة أولاً (نقد أو فيزا أو دولار).'));
+  const qIn = d => decIn(d.qty || '', 3, '0', v => { d.qty = v; }), pIn = (d, k, cur) => cur === 'USD' ? decIn(d[k] || '', 2, '0.00', v => { d[k] = v; }) : amtIn(d[k] || '', '0', n => { d[k] = n ? String(n) : ''; });
+  const num = (v, dec) => { try { return v && String(v).trim() ? L.parseAmount(String(v), dec) : 0; } catch (e) { return -1; } };
+  const qOf = d => num(d.qty, 3), pOf = (d, cur, k) => num(d[k || 'price'], cur === 'USD' ? 2 : 0);
+  // المبلغ الفعلي بعملة الحساب: إن تطابقت العملتان يُقترح العدد × السعر ويمكن تعديله للعمولة
+  const same = (d, ak, cur) => (isUsd(d[ak]) ? 'USD' : 'IQD') === cur, sugg = (d, ak, cur) => same(d, ak, cur) && qOf(d) > 0 && pOf(d, cur) > 0 ? FSK.native(qOf(d), pOf(d, cur)) : 0;
+  const realOf = (d, k, ak, cur) => { const v = num(d[k], isUsd(d[ak]) ? 2 : 0); return v > 0 ? v : sugg(d, ak, cur); };
+  const realIn = (d, k, ak, cur, label) => { const sg = sugg(d, ak, cur), dec = isUsd(d[ak]) ? 2 : 0; return field(label + (isUsd(d[ak]) ? ' ($)' : ' (د.ع)') + (sg ? '. فارغ = ' + (dec ? L.fmtUsd(sg) : L.fmt(sg)) : ''),
+    dec ? decIn(d[k] || '', 2, sg ? (sg / 100).toFixed(2) : '0.00', v => { d[k] = v; }) : amtIn(d[k] || '', sg ? L.fmt(sg) : '0', n => { d[k] = n ? String(n) : ''; })); };
+  const qpCheck = cur => d => !(qOf(d) > 0) ? 'اكتب عدد الأسهم' : !(pOf(d, cur) > 0) ? 'اكتب سعر السهم' : null;
+  const acctCheck = (k, ak, cur) => d => !d[ak] ? 'اختر الحساب' : !(realOf(d, k, ak, cur) > 0) ? 'اكتب المبلغ بعملة الحساب' : null;
+  const fin = (fn, msg, after) => async d => { let out; const r = await act(() => { out = fn(d); return out === undefined ? true : out; }, msg); if (r) { (after || toList)(d, out); return true; } return false; };
+  if (mode === 'new') { const cur = d => d.cur || 'IQD';
+    return wizard({ key: K, title: 'سهم جديد', exit: toList, init: () => ({ cur: 'IQD', how: 'buy', from: firstLiq(), date: L.today() }),
+      steps: [{ t: 'السهم', body: d => h('div', {}, field('اسم السهم أو الشركة', h('input', { value: d.name || '', oninput: e => { d.name = e.target.value; } })), field('عملة السعر', pick([['IQD', 'دينار'], ['USD', 'دولار']], cur(d), k => { if (k !== d.cur) { d.price = ''; d.paid = ''; } d.cur = k; render(); })),
+          field('كيف صار عندك؟', pick([['buy', 'اشتريته الآن'], ['old', 'كان عندي قبل البدء']], d.how, k => { d.how = k; render(); }))), check: d => !String(d.name || '').trim() ? 'اكتب اسم السهم' : null },
+        { t: 'العدد والسعر', body: d => h('div', {}, field('عدد الأسهم', qIn(d)), field((d.how === 'old' ? 'متوسط سعر شراء السهم' : 'سعر السهم عند الشراء') + (cur(d) === 'USD' ? ' ($)' : ' (د.ع)'), pIn(d, 'price', cur(d)))), check: d => qpCheck(cur(d))(d) },
+        { t: ((WZ[K] || {}).d || {}).how === 'old' ? 'مراجعة' : 'الدفع والتاريخ', body: d => d.how === 'old' ? h('div', {}, h('div', { class: 'wzsum' }, row('السهم', d.name), row('العدد', qTxt(qOf(d))), row('متوسط السعر', pTxt(pOf(d, cur(d)), cur(d)))), h('p', { class: 'mut' }, 'يُسجَّل كأنه كان عندك يوم البدء (' + S.x.openDate + ').'))
+          : h('div', {}, field('دُفع من', pick(pay(), d.from, k => { d.from = k; d.paid = ''; render(); }, 'data-acct')), realIn(d, 'paid', 'from', cur(d), 'المدفوع فعلاً مع العمولة'), isUsd(d.from) ? rateField(d) : null, ...dayPick(d, 'date')),
+          check: d => d.how === 'old' ? null : acctCheck('paid', 'from', cur(d))(d) }],
+      finish: fin(d => { const c = cur(d), nid = FSK.add(S, { name: d.name, cur: c }), q = qOf(d), p = pOf(d, c);
+        if (d.how === 'old') FSK.addOld(S, { id: nid, qty: q, avg: p }); else FSK.buy(S, { id: nid, date: d.date, qty: q, price: p, from: d.from, paid: realOf(d, 'paid', 'from', c), r: isUsd(d.from) ? rateOf(d) : null }); return nid; }, 'أُضيف السهم') }); }
   if (mode === 'divs') { const X = FSK.list(S).filter(x => !S.acc[x.id].hidden), D = FSK.divs(S), tot = D.reduce((a, d) => a + d.iqd, 0); // f1-v4.16 (D)
     if (!X.length) return h('div', {}, back, h('p', { class: 'mut' }, 'أضف سهماً أولاً.'));
     return h('div', {}, back, h('h1', {}, 'توزيعات الأسهم'), h('p', { class: 'mut' }, 'التوزيع دخل عادي يدخل حسابك، موسوم بالسهم. لا يغيّر عدد الأسهم ولا تكلفتها.'),
-      sect('توزيع جديد', buildForm([{ k: 'stock', l: 'السهم', t: 'select', opts: X.map(x => [x.id, S.acc[x.id].name]), v: id || X[0].id }, { k: 'amount', l: 'المبلغ المستلم', t: 'num', req: true, dyn: (c, v) => { c.parentNode.firstChild.textContent = 'المبلغ المستلم ' + (isUsd(v.acct) ? '(دولار)' : '(دينار)'); } },
-        dt(), { k: 'acct', l: 'الحساب', t: 'select', opts: pay }, rateDyn('date', v => isUsd(v.acct)), { k: 'note', l: 'ملاحظة', t: 'text' }],
-        v => act(() => FSK.dividend(S, { id: v.stock, date: v.date, amount: L.parseAmount(v.amount, isUsd(v.acct) ? 2 : 0), acct: v.acct, r: rt(v, 'acct'), note: v.note }), 'سُجّل التوزيع').then(r => { if (r) go('assets', 'stock', { mode: 'divs' }); }), 'سجّل التوزيع')),
+      h('div', { class: 'quick' }, btn('+ توزيع جديد', () => stockGo('divnew', id), 'prim')),
       sect('السجل', D.length ? [row('المجموع', money(tot)), ...D.map(d => h('div', { class: 'tx', 'data-div': d.tx }, row(d.name + ' · ' + d.date, d.cur === 'USD' ? L.fmtUsd(d.native) + ' (' + money(d.iqd) + ')' : money(d.iqd)), h('div', { class: 'mut' }, 'إلى ' + d.acctName + (d.note ? ' · ' + d.note : '')),
-        btn('تراجع', () => { if (confirm('عكس هذا التوزيع؟ يبقى ظاهراً في السجل.')) act(undoTx(d.tx), 'عُكس التوزيع'); }, 'mini alt')))] : emptyState('💰', 'لا توزيعات بعد', 'سجّل ما يصلك من أرباح أسهمك هنا، فيُحسب دخلاً ويظهر تحت كل سهم.'))); }
+        btn('تراجع', () => ask('عكس هذا التوزيع؟', 'يبقى ظاهراً في السجل.', 'نعم، اعكسه', () => act(undoTx(d.tx), 'عُكس التوزيع')), 'mini alt')))] : emptyState('💰', 'لا توزيعات بعد', 'سجّل ما يصلك من أرباح أسهمك هنا، فيُحسب دخلاً ويظهر تحت كل سهم.'))); }
+  if (mode === 'divnew') { const X = FSK.list(S).filter(x => !S.acc[x.id].hidden), toDivs = () => go('assets', 'stock', { mode: 'divs' });
+    if (!X.length) return h('div', {}, back, h('p', { class: 'mut' }, 'أضف سهماً أولاً.'));
+    return wizard({ key: K, title: 'توزيع أرباح', exit: toDivs, init: () => ({ stock: id || X[0].id, acct: firstLiq(), date: L.today() }),
+      steps: [{ t: 'السهم والحساب', body: d => h('div', {}, field('السهم', pick(X.map(x => [x.id, S.acc[x.id].name]), d.stock, k => { d.stock = k; render(); })), field('دخل إلى', pick(pay(), d.acct, k => { d.acct = k; d.amt = ''; render(); }, 'data-acct'))), check: d => !d.acct ? 'اختر الحساب' : null },
+        { t: 'المبلغ', body: d => h('div', {}, field('المبلغ المستلم' + (isUsd(d.acct) ? ' ($)' : ' (د.ع)'), pIn(d, 'amt', isUsd(d.acct) ? 'USD' : 'IQD')), isUsd(d.acct) ? rateField(d) : null), check: d => !(num(d.amt, isUsd(d.acct) ? 2 : 0) > 0) ? 'اكتب المبلغ' : null },
+        { t: 'التاريخ', body: d => h('div', {}, ...dayPick(d, 'date'), field('ملاحظة (اختياري)', h('input', { value: d.note || '', oninput: e => { d.note = e.target.value; } }))) }],
+      finish: fin(d => FSK.dividend(S, { id: d.stock, date: d.date, amount: num(d.amt, isUsd(d.acct) ? 2 : 0), acct: d.acct, r: isUsd(d.acct) ? rateOf(d) : null, note: String(d.note || '').trim() }), 'سُجّل التوزيع', toDivs) }); }
   if (!st) return h('div', {}, back, h('p', {}, 'السهم غير موجود.'));
-  const cur = st.cur, held = FSK.qtyAt(S, id), head = h('p', { class: 'mut' }, 'تملك ' + qTxt(held) + ' سهماً · العملة: ' + (cur === 'USD' ? 'دولار' : 'دينار'));
-  if (mode === 'price') return h('div', {}, back, h('h1', {}, 'سعر «' + nm + '»'), head, buildForm([dt(), { k: 'price', l: 'سعر السهم (بعملة السعر)', t: 'num', req: true }],
-    v => act(() => FSK.setPrice(S, id, v.date, pAmt(v.price, cur)), 'حُدّث السعر').then(() => go('accts', 'stocks')), 'حدّث'));
-  if (mode === 'sell') return h('div', {}, back, h('h1', {}, 'بيع «' + nm + '»'), head, buildForm([dt('date', 'تاريخ البيع'), { k: 'qty', l: 'عدد الأسهم المبيعة', t: 'num', req: true, v: qTxt(held).replace(/,/g, '') }, { k: 'price', l: 'سعر البيع للسهم (بعملة السعر)', t: 'num', req: true },
-      { k: 'to', l: 'تذهب النقود إلى', t: 'select', opts: pay }, amtF('proceeds', 'صافي ما استلمته بعد العمولة', 'to', () => cur), rateDyn('date', v => isUsd(v.to)), { k: 'note', l: 'ملاحظة', t: 'text' }],
-    v => { const q = L.parseAmount(v.qty, 3), o = { id, date: v.date, qty: q, price: pAmt(v.price, cur), to: v.to, proceeds: amtOf(v, 'proceeds', 'to', cur), r: rt(v, 'to'), note: v.note };
-      if (!confirm('تأكيد بيع ' + qTxt(q) + ' من «' + nm + '»؟')) return; let rz = 0;
-      return act(() => { const tid = FSK.sell(S, o); rz = S.tx.find(t => t.id === tid).meta.realized; }, 'سُجّل البيع').then(() => { toast('سُجّل البيع · المحقق ' + sgn(rz), rz < 0); go('accts', 'stocks'); }); }, 'أكّد البيع'));
-  return h('div', {}, back, h('h1', {}, 'شراء «' + nm + '»'), head, buildForm([dt('date', 'تاريخ الشراء'), { k: 'qty', l: 'عدد الأسهم', t: 'num', req: true }, { k: 'price', l: 'سعر السهم (بعملة السعر)', t: 'num', req: true },
-      { k: 'from', l: 'دُفع من', t: 'select', opts: pay }, amtF('paid', 'المدفوع فعلاً شاملاً العمولة', 'from', () => cur), rateDyn('date', v => isUsd(v.from)), { k: 'note', l: 'ملاحظة', t: 'text' }],
-    v => act(() => FSK.buy(S, { id, date: v.date, qty: L.parseAmount(v.qty, 3), price: pAmt(v.price, cur), from: v.from, paid: amtOf(v, 'paid', 'from', cur), r: rt(v, 'from'), note: v.note }), 'سُجّل الشراء').then(done), 'سجّل الشراء')); }
+  const cur = st.cur, held = FSK.qtyAt(S, id), head = 'تملك ' + qTxt(held) + ' سهماً · ' + (cur === 'USD' ? 'بالدولار' : 'بالدينار');
+  if (mode === 'price') return wizard({ key: K, title: 'سعر «' + nm + '»', exit: toList, init: () => ({ date: L.today() }),
+    steps: [{ t: 'السعر', body: d => h('div', {}, h('p', { class: 'mut' }, head), field('سعر السهم' + (cur === 'USD' ? ' ($)' : ' (د.ع)'), pIn(d, 'price', cur)), ...dayPick(d, 'date')), check: d => !(pOf(d, cur) > 0) ? 'اكتب السعر' : null }],
+    finish: fin(d => { FSK.setPrice(S, id, d.date, pOf(d, cur)); }, 'حُدّث السعر'), finishLabel: 'حدّث' });
+  if (mode === 'sell') { let rz = 0;
+    return wizard({ key: K, title: 'بيع «' + nm + '»', exit: toList, init: () => ({ qty: qTxt(held).replace(/,/g, ''), to: firstLiq(), date: L.today() }),
+      steps: [{ t: 'العدد والسعر', body: d => h('div', {}, h('p', { class: 'mut' }, head), field('عدد الأسهم المبيعة', qIn(d)), field('سعر البيع للسهم' + (cur === 'USD' ? ' ($)' : ' (د.ع)'), pIn(d, 'price', cur))),
+          check: d => { const e = qpCheck(cur)(d); return e || (qOf(d) > held ? 'تملك ' + qTxt(held) + ' سهماً فقط' : null); } },
+        { t: 'الحساب والمبلغ', body: d => h('div', {}, field('تذهب النقود إلى', pick(pay(), d.to, k => { d.to = k; d.proceeds = ''; render(); }, 'data-acct')), realIn(d, 'proceeds', 'to', cur, 'صافي ما استلمته بعد العمولة'), isUsd(d.to) ? rateField(d) : null), check: acctCheck('proceeds', 'to', cur) },
+        { t: 'التاريخ', body: d => h('div', {}, ...dayPick(d, 'date'), field('ملاحظة (اختياري)', h('input', { value: d.note || '', oninput: e => { d.note = e.target.value; } })),
+          h('div', { class: 'wzsum' }, row('تبيع', qTxt(qOf(d)) + ' سهم'), row('تستلم', amtStr(realOf(d, 'proceeds', 'to', cur), isUsd(d.to) ? 'USD' : 'IQD')), row('إلى', S.acc[d.to].name))) }],
+      confirm: d => ['تأكيد البيع', 'بيع ' + qTxt(qOf(d)) + ' من «' + nm + '»؟', 'نعم، بِع'], finishLabel: 'أكّد البيع',
+      finish: fin(d => { const tid = FSK.sell(S, { id, date: d.date, qty: qOf(d), price: pOf(d, cur), to: d.to, proceeds: realOf(d, 'proceeds', 'to', cur), r: isUsd(d.to) ? rateOf(d) : null, note: String(d.note || '').trim() }); rz = S.tx.find(t => t.id === tid).meta.realized; return tid; }, 'سُجّل البيع',
+        () => { toast('سُجّل البيع · المحقق ' + sgn(rz), rz < 0); toList(); }) }); }
+  return wizard({ key: 'stk:buy:' + id, title: 'شراء «' + nm + '»', exit: toList, init: () => ({ from: firstLiq(), date: L.today() }),
+    steps: [{ t: 'العدد والسعر', body: d => h('div', {}, h('p', { class: 'mut' }, head), field('عدد الأسهم', qIn(d)), field('سعر السهم' + (cur === 'USD' ? ' ($)' : ' (د.ع)'), pIn(d, 'price', cur))), check: qpCheck(cur) },
+      { t: 'الحساب والمبلغ', body: d => h('div', {}, field('دُفع من', pick(pay(), d.from, k => { d.from = k; d.paid = ''; render(); }, 'data-acct')), realIn(d, 'paid', 'from', cur, 'المدفوع فعلاً مع العمولة'), isUsd(d.from) ? rateField(d) : null), check: acctCheck('paid', 'from', cur) },
+      { t: 'التاريخ', body: d => h('div', {}, ...dayPick(d, 'date'), field('ملاحظة (اختياري)', h('input', { value: d.note || '', oninput: e => { d.note = e.target.value; } })),
+        h('div', { class: 'wzsum' }, row('تشتري', qTxt(qOf(d)) + ' سهم'), row('تدفع', amtStr(realOf(d, 'paid', 'from', cur), isUsd(d.from) ? 'USD' : 'IQD')), row('من', S.acc[d.from].name))) }],
+    consult: d => { let n = realOf(d, 'paid', 'from', cur); try { if (isUsd(d.from)) n = E.usdToIqd(n, rateOf(d)); } catch (e) { return null; } return n > 0 ? consultSpend(n, { title: 'شراء ' + nm }) : null; },
+    finish: fin(d => FSK.buy(S, { id, date: d.date, qty: qOf(d), price: pOf(d, cur), from: d.from, paid: realOf(d, 'paid', 'from', cur), r: isUsd(d.from) ? rateOf(d) : null, note: String(d.note || '').trim() }), 'سُجّل الشراء') }); }
 // ===== f1-v4.6 (المرحلة 3): التسجيل السريع (2)، شريط التراجع بعد الحفظ (3، 8)، الشرائح المتكررة (21)، ادفع لنفسك أولاً (24) =====
 // ---- شريط التراجع: يظهر بعد الحفظ 7 ثوانٍ. «تراجع» يعكس العملية عكساً ظاهراً (تبقى في السجل للأمانة)، كما يفعل زر «تراجع» في القائمة ----
 // extra: [نص، دالة] زر إضافي اختياري (f1-v4.14: «لماذا قررت؟»)
@@ -371,8 +397,8 @@ const editable = r => r && !r.voided && !r.reverses && ['expense', 'income', 'tr
 function txRow(t, r) { return h('div', { class: 'tx' + (t.voided || t.reversal ? ' void' : '') },
   h('div', { class: 'r' }, h('span', {}, h('span', { class: 'cat' }, catIco(t.label)), t.date + ' · ' + t.label), h('b', {}, money(t.amount) + (t.usd ? ' (' + L.fmtUsd(t.usd) + ')' : ''))),
   h('div', { class: 'mut' }, (t.from ? t.from + ' ← ' : '') + t.to + (t.note ? ' — ' + t.note : '') + (t.voided ? ' (معكوسة)' : '')),
-  (!t.voided && !t.reversal && t.label !== 'رصيد افتتاحي' && t.label !== 'تصحيح افتتاحي') ? h('div', { class: 'quick' }, editable(r) ? btn('تعديل', () => go('ops', 'edit', { id: t.id }), 'mini alt') : null,
-    btn('تراجع', () => { if (confirm('عكس هذه العملية؟ تبقى ظاهرة في السجل.')) act(() => { const o = S.tx.find(x => x.id === t.id); L.undo(S, t.id, L.today() > o.date ? L.today() : o.date); }, 'عُكست العملية'); }, 'mini alt')) : null); }
+  (!t.voided && !t.reversal && t.label !== 'رصيد افتتاحي' && t.label !== 'تصحيح افتتاحي') ? h('div', { class: 'quick' }, editable(r) ? btn('تعديل', () => { wzReset('edit:' + t.id); go('ops', 'edit', { id: t.id, back: view.p }); }, 'mini alt') : null,
+    btn('تراجع', () => ask('عكس هذه العملية؟', 'تبقى ظاهرة في السجل.', 'نعم، اعكسها', () => act(() => { const o = S.tx.find(x => x.id === t.id); L.undo(S, t.id, L.today() > o.date ? L.today() : o.date); }, 'عُكست العملية')), 'mini alt')) : null); }
 function txList2() { const all = L.listTx(S), raw = new Map(S.tx.map(t => [t.id, t])), list = h('div', {}), sum = h('p', { class: 'mut' });
   if (!all.filter(t => t.label !== 'رصيد افتتاحي').length) return sect('العمليات', emptyState('🧾', 'لا عمليات بعد', 'سجّل أول مصروف من الأعلى، وستظهر عملياتك هنا مع البحث والتصفية.'));
   const q = h('input', { type: 'search', placeholder: '🔍 ابحث: ملاحظة، مبلغ، فئة، حساب', value: TXF.q, autocomplete: 'off', 'aria-label': 'بحث في العمليات' });
@@ -386,27 +412,43 @@ function txList2() { const all = L.listTx(S), raw = new Map(S.tx.map(t => [t.id,
   q.oninput = () => { TXF.q = q.value; draw(); }; draw();
   return sect('العمليات', h('div', { class: 'sq' }, q), seg([['all', 'الكل'], ['expense', 'مصروف'], ['income', 'دخل'], ['transfer', 'تحويل'], ['other', 'أخرى']], TXF.t, k => { TXF.t = k; render(); }),
     seg([['m', 'هذا الشهر'], ['pm', 'الشهر الماضي'], ['all', 'كل الفترات']], TXF.per, k => { TXF.per = k; render(); }), sum, list); }
-// ---- 15: تعديل عملية = عكس الأصل (يبقى ظاهراً في السجل) + قيد جديد صحيح، في خطوة واحدة ----
-function editScreen(id) { const r = S.tx.find(x => x.id === id), back = backBtn(() => go('ops'));
-  if (!editable(r)) return h('div', {}, back, h('h1', {}, 'تعديل عملية'), h('p', { class: 'mut' }, 'لا يمكن تعديل هذه العملية. استعمل «تراجع» ثم سجّلها من جديد.'));
-  const ps = S.post.filter(p => p.tx === id), A = accOpts(), isUsd = a => a && S.acc[a] && S.acc[a].cur === 'USD', nat = (a, n) => isUsd(a) ? (Math.abs(n) / 100).toFixed(2) : String(Math.abs(n));
-  const D = { k: 'date', l: 'التاريخ', t: 'date', v: r.date, req: true }, N = { k: 'note', l: 'ملاحظة', t: 'text', v: r.note || '' };
-  const save = (fn, extra) => { if (!confirm('حفظ التعديل؟ تُعكس العملية القديمة (تبقى ظاهرة في السجل) وتُسجَّل الجديدة.')) return;
-    return act(() => { const o = S.tx.find(x => x.id === id); L.undo(S, id, L.today() > o.date ? L.today() : o.date); const nid = fn(); if (r.meta && r.meta.pyf) S.tx.find(x => x.id === nid).meta = { pyf: 1 }; S.x.audit.push({ t: Date.now(), action: 'edit', id, nid }); if (S.x.audit.length > 500) S.x.audit.shift(); return nid; }, 'عُدّلت العملية').then(x => { if (x) go('ops'); }); };
-  const rt = (a, v) => isUsd(a) ? L.parseAmount(v.rate, 2) : null, amt = (a, v) => L.parseAmount(v.amount, isUsd(a) ? 2 : 0);
-  let form;
-  if (r.type === 'expense') { const c = ps.find(p => S.acc[p.a].kind === 'expense'), a = ps.find(p => S.acc[p.a].kind === 'asset');
-    form = buildForm([D, { k: 'acct', l: 'يُصرف من', t: 'select', opts: A, v: a.a }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, v: nat(a.a, a.n) }, { k: 'cat', l: 'الفئة', t: 'select', opts: catList(true).filter(x => !S.acc[x[0]].hideCat || x[0] === (ps.find(p => S.acc[p.a].kind === 'expense') || {}).a).map(x => [x[0], x[1]]), v: c.a },
-      { ...rateDyn('date', v => isUsd(v.acct)), v: a.rate ? String(a.rate / 100) : undefined }, N], v => save(() => L.expense(S, { date: v.date, acct: v.acct, cat: v.cat, amount: amt(v.acct, v), r: rt(v.acct, v), note: v.note })), 'احفظ التعديل'); }
-  else if (r.type === 'income') { const c = ps.find(p => S.acc[p.a].kind === 'income'), a = ps.find(p => S.acc[p.a].kind === 'asset');
-    form = buildForm([D, { k: 'acct', l: 'يدخل إلى', t: 'select', opts: A, v: a.a }, { k: 'src', l: 'المصدر', t: 'select', opts: [['inc_salary', 'الراتب'], ['inc_other', 'دخل آخر']], v: c.a }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, v: nat(a.a, a.n) },
-      { ...rateDyn('date', v => isUsd(v.acct)), v: a.rate ? String(a.rate / 100) : undefined }, N], v => save(() => L.income(S, { date: v.date, acct: v.acct, src: v.src, amount: amt(v.acct, v), r: rt(v.acct, v), note: v.note })), 'احفظ التعديل'); }
-  else { const f = ps.find(p => p.n < 0), t = ps.find(p => p.n > 0); if (!f || !t || S.acc[f.a].cur !== 'IQD' || S.acc[t.a].cur !== 'IQD') return h('div', {}, back, h('h1', {}, 'تعديل عملية'), h('p', { class: 'mut' }, 'تعديل التحويل متاح بين حسابين بالدينار فقط. استعمل «تراجع» ثم سجّله من جديد.'));
-    const IQ = accOpts(a => a.cur === 'IQD'); form = buildForm([D, { k: 'from', l: 'من', t: 'select', opts: IQ, v: f.a }, { k: 'to', l: 'إلى', t: 'select', opts: IQ, v: t.a }, { k: 'amount', l: 'المبلغ', t: 'num', req: true, v: String(t.n) }, N],
-      v => save(() => L.transfer(S, { date: v.date, from: v.from, to: v.to, amount: L.parseAmount(v.amount, 0), note: v.note })), 'احفظ التعديل'); }
-  const d = L.listTx(S).find(x => x.id === id);
-  return h('div', {}, back, h('h1', {}, 'تعديل عملية'), sect('الأصل', row(d.date + ' · ' + d.label, money(d.amount)), h('p', { class: 'mut' }, (d.from ? d.from + ' ← ' : '') + d.to + (d.note ? ' — ' + d.note : ''))),
-    h('p', { class: 'mut' }, 'التعديل لا يمحو شيئاً: تُعكس العملية القديمة وتبقى في السجل للأمانة، وتُسجَّل الصحيحة مكانها.'), sect('', form)); }
+// ---- 15: تعديل عملية = عكس الأصل (يبقى ظاهراً في السجل) + قيد جديد صحيح. f1-v5: بالخطوات الثلاث نفسها التي أُدخلت بها ----
+function editScreen(id) { const r = S.tx.find(x => x.id === id), P0 = view.p || {}, back = () => go('ops', null, P0.back || { kind: 'log' });
+  const no = t => h('div', {}, backBtn(back), h('h1', {}, 'تعديل عملية'), h('p', { class: 'mut' }, t));
+  if (!editable(r)) return no('لا يمكن تعديل هذه العملية. استعمل «تراجع» ثم سجّلها من جديد.');
+  const ps = S.post.filter(p => p.tx === id), isUsd = a => !!(a && S.acc[a] && S.acc[a].cur === 'USD'), nat = (a, n) => isUsd(a) ? (Math.abs(n) / 100).toFixed(2) : String(Math.abs(n));
+  const withOrig = (A, a) => A.some(x => x[0] === a) || !S.acc[a] ? A : A.concat([[a, S.acc[a].name + (isUsd(a) ? ' ($)' : ''), accBal(a)]]);
+  const orig = L.listTx(S).find(x => x.id === id), K = 'edit:' + id, ty = r.type;
+  let init, steps, mk;
+  if (ty === 'expense' || ty === 'income') { const c = ps.find(p => S.acc[p.a].kind === ty), a = ps.find(p => S.acc[p.a].kind === 'asset'); if (!c || !a) return no('لا يمكن تعديل هذه العملية. استعمل «تراجع» ثم سجّلها من جديد.');
+    init = () => ({ amt: nat(a.a, a.n), acct: a.a, cat: c.a, date: r.date, note: r.note || '', rate: a.rate ? String(a.rate / 100) : undefined });
+    const usd = d => isUsd(d.acct), A = () => withOrig(liqOpts(), a.a);
+    const amtStep = { t: 'المبلغ', body: d => { const P = numPad(d, () => usd(d)); return h('div', {}, P.disp, P.pad); }, check: d => emptyAmt(d.amt) ? 'اكتب المبلغ' : null };
+    const chk2 = d => { try { if (!(amtOf(d, d.acct) > 0)) return 'اكتب المبلغ'; } catch (e) { return 'المبلغ لا يناسب عملة الحساب. ارجع وعدّله'; } return null; };
+    if (ty === 'expense') { const C = () => { const L0 = catOrder().filter(x => !S.acc[x[0]].hideCat || x[0] === c.a); return L0.some(x => x[0] === c.a) ? L0 : L0.concat([[c.a, S.acc[c.a].name]]); };
+      steps = [amtStep, { t: 'الفئة والحساب', body: d => h('div', {}, field('الفئة', h('div', { class: 'qcats' }, C().map(([cid, n]) => h('button', { type: 'button', class: 'chipb' + (cid === d.cat ? ' on' : ''), 'data-cat': cid, onclick: () => { d.cat = cid; render(); } }, catIco(n), n)))),
+          field('يُصرف من', pick(A(), d.acct, k => { d.acct = k; render(); }, 'data-acct')), usd(d) ? rateField(d) : null), check: chk2 }];
+      mk = d => { const meta = r.meta ? Object.assign({}, r.meta) : null; if (meta && d.cat !== c.a) { delete meta.jam; delete meta.slot; delete meta.inst; delete meta.m; } // تغيّرت الفئة: لم تعد دفعة جمعية أو قسط
+        return () => L.expense(S, { date: d.date, acct: d.acct, cat: d.cat, amount: amtOf(d, d.acct), r: usd(d) ? rateOf(d) : null, note: String(d.note || '').trim(), meta: meta && Object.keys(meta).length ? meta : null }); }; }
+    else { const SRC = [['inc_salary', 'الراتب'], ['inc_other', 'دخل آخر']], srcOk = SRC.some(x => x[0] === c.a);
+      steps = [amtStep, { t: 'الحساب', body: d => h('div', {}, field('يدخل إلى', pick(A(), d.acct, k => { d.acct = k; render(); }, 'data-acct')), srcOk ? field('المصدر', pick(SRC, d.cat, k => { d.cat = k; render(); }, 'data-src')) : null, usd(d) ? rateField(d) : null), check: chk2 }];
+      mk = d => () => L.income(S, { date: d.date, acct: d.acct, src: d.cat, amount: amtOf(d, d.acct), r: usd(d) ? rateOf(d) : null, note: String(d.note || '').trim(), meta: r.meta ? Object.assign({}, r.meta) : null }); }
+    steps.push({ t: 'التاريخ', body: d => h('div', {}, ...dayPick(d, 'date'), field('ملاحظة (اختياري)', h('input', { value: d.note || '', oninput: e => { d.note = e.target.value; } })),
+      h('div', { class: 'wzsum' }, row('كانت', money(orig.amount) + ' · ' + orig.date), row('تصبح', (() => { try { return amtStr(amtOf(d, d.acct), S.acc[d.acct].cur); } catch (e) { return ''; } })() + ' · ' + d.date),
+        row(ty === 'expense' ? 'الفئة' : 'المصدر', (S.acc[d.cat] || {}).name || ''), row(ty === 'expense' ? 'من' : 'إلى', S.acc[d.acct].name))) }); }
+  else { const f = ps.find(p => p.n < 0), t = ps.find(p => p.n > 0); if (!f || !t || S.acc[f.a].cur !== 'IQD' || S.acc[t.a].cur !== 'IQD') return no('تعديل التحويل متاح بين حسابين بالدينار فقط. استعمل «تراجع» ثم سجّله من جديد.');
+    init = () => ({ amt: String(t.n), from: f.a, to: t.a, date: r.date, note: r.note || '' });
+    const IQ = () => withOrig(withOrig(liqOpts('IQD'), f.a), t.a);
+    steps = [{ t: 'من وإلى', body: d => h('div', {}, field('من', pick(IQ(), d.from, k => { d.from = k; if (d.to === k) d.to = null; render(); }, 'data-from')), field('إلى', pick(IQ().filter(x => x[0] !== d.from), d.to, k => { d.to = k; render(); }, 'data-to'))),
+        check: d => !d.from || !d.to ? 'اختر الحسابين' : null },
+      { t: 'المبلغ', body: d => { const P = numPad(d, () => false); return h('div', {}, P.disp, P.pad); }, check: d => emptyAmt(d.amt) ? 'اكتب المبلغ' : null },
+      { t: 'التاريخ', body: d => h('div', {}, ...dayPick(d, 'date'), field('ملاحظة (اختياري)', h('input', { value: d.note || '', oninput: e => { d.note = e.target.value; } })),
+        h('div', { class: 'wzsum' }, row('كانت', money(orig.amount) + ' · ' + orig.date), row('تصبح', money(L.parseAmount(d.amt, 0)) + ' · ' + d.date), row('من', S.acc[d.from].name), row('إلى', S.acc[d.to].name))) }];
+    mk = d => () => L.transfer(S, { date: d.date, from: d.from, to: d.to, amount: L.parseAmount(d.amt, 0), note: String(d.note || '').trim() }); }
+  return wizard({ key: K, init, title: 'تعديل ' + (ty === 'expense' ? 'مصروف' : ty === 'income' ? 'دخل' : 'تحويل'), exit: back, steps, finishLabel: 'احفظ التعديل',
+    confirm: () => ['حفظ التعديل؟', 'تُعكس العملية القديمة وتبقى ظاهرة في السجل، وتُسجَّل الجديدة مكانها.', 'نعم، احفظ'],
+    finish: async d => { const fn = mk(d), x = await act(() => { const o = S.tx.find(z => z.id === id); if (!editable(o)) throw new Error('عُدّلت هذه العملية أو عُكست من قبل'); L.undo(S, id, L.today() > o.date ? L.today() : o.date); const nid = fn(); S.x.audit.push({ t: Date.now(), action: 'edit', id, nid }); if (S.x.audit.length > 500) S.x.audit.shift(); return nid; }, 'عُدّلت العملية');
+      if (x) { back(); return true; } return false; } }); }
 // ---- 19: شاشة البداية ----
 function startPanel() { const cur = (S.x.set.start === 'assets' ? 'accts' : S.x.set.start) || 'home'; // «الأصول» القديمة تُقرأ «أموالي»
   return sect('شاشة البداية', h('p', { class: 'mut' }, 'الشاشة التي يفتح عليها التطبيق.'), seg(TABS.filter(([k]) => fOn(k)).map(([k, t]) => [k, t]), cur, k => act(() => { S.x.set.start = k === 'home' ? undefined : k; if (!S.x.set.start) delete S.x.set.start; }, 'حُفظت شاشة البداية'))); }
@@ -544,7 +586,7 @@ MORE.push(['cats', 'الفئات', () => { const all = catList(true), used = {};
       catIco(n), h('div', { class: 'cn' }, h('b', {}, n), h('small', { class: 'mut' }, [g !== n ? g : null, used[id] ? used[id] + ' عملية' : 'لم تُستعمل', hid ? 'مخفية' : null].filter(Boolean).join(' · '))),
       h('div', { class: 'cb' }, btn('غيّر الاسم', () => ren(id), 'alt mini'), btn(hid ? 'أظهِر' : 'أخفِ', () => tog(id), 'alt mini'))); }))); }]);
 // التصفير: (1) التحليلات فقط، أو (2) كل شيء (الأرقام والسجل والتحليلات). قبله نسخة كاملة إلزامية، وبعده لقطة 30 يوماً للتراجع (آلية الاستعادة نفسها)
-const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later', 'flousi-ac'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later', 'flousi-ac', 'flousi-advstamp'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 const RESET = { bak: 0 };
 // حذف السجل: تُحذف العمليات القديمة وتُستبدل بعملية افتتاحية واحدة تحمل أرصدتك الحالية كما هي. تبقى قطع الذهب والجمعيات بعملياتها (لحساب أرباحها)، والتحليلات المحفوظة والأهداف والحسابات.
 // تُجرَّب على نسخة، ولا يُحفظ شيء إلا إذا تطابقت الأرصدة وصافي الثروة تماماً قبل وبعد.
@@ -552,7 +594,7 @@ function compactLog() {
   const cp = o => JSON.parse(JSON.stringify(o)), d0 = FStore.dump(S), C = FStore.build(cp(d0.tx), { state: cp(d0.state), sec: S.sec });
   if (!C.x.openDate) throw new Error('لا يوجد سجل لحذفه');
   L.snapMonths(C); const bal = X => Object.fromEntries(Object.keys(X.acc).map(id => [id, E.bal(X, id)])), nw = X => L.nwv(X, E.snap(X)), b0 = bal(C), nw0 = nw(C), n0 = C.tx.length;
-  const actv = new Set(C.tx.filter(t => !t.voided && !t.reverses).map(t => t.id)), keepIds = new Set(C.tx.filter(t => actv.has(t.id) && (t.meta && (t.meta.piece || t.meta.jam) || C.post.some(p => p.tx === t.id && p.piece))).map(t => t.id));
+  const actv = new Set(C.tx.filter(t => !t.voided && !t.reverses).map(t => t.id)), keepIds = new Set(C.tx.filter(t => actv.has(t.id) && (t.meta && (t.meta.piece || t.meta.jam || t.meta.inst || t.meta.asset) || C.post.some(p => p.tx === t.id && p.piece))).map(t => t.id));
   const net = {}; C.post.filter(p => actv.has(p.tx) && !keepIds.has(p.tx)).forEach(p => { const a = C.acc[p.a]; if (!(a.kind === 'asset' || a.kind === 'liab')) return; const z = net[p.a] || (net[p.a] = { n: 0, iqd: 0 }); z.n += p.n; z.iqd += p.iqd; });
   const DV = E.derive({ acc: C.acc, tx: C.tx.filter(t => !keepIds.has(t.id)), post: C.post.filter(p => !keepIds.has(p.tx)) }).usd, nwc0 = E.snap(C).nwc; // f1-v4.16: كلفة الدولار المحمولة
   for (const id in net) if (C.acc[id].cur === 'USD' && net[id].n !== 0) { const w = DV[id]; if (!w || BigInt(Math.abs(net[id].n)) !== w.B) throw new Error('رصيد دولار غير متسق'); net[id].iqd = (C.acc[id].kind === 'liab' ? -1 : 1) * Number(w.C); }
@@ -567,9 +609,9 @@ function compactLog() {
   C.x.audit = [...(C.x.audit || []), { t: Date.now(), action: 'reset_log', n: n0 }].slice(-500); return { C, removed: n0 - C.tx.length };
 }
 const RESET_INFO = {
-  ana: { t: 'حذف التحليلات', del: ['لقطات الأشهر وبطاقات «شهري» والإنجازات والنصائح التي أخفيتها'], keep: ['كل عملياتك وأرصدتك وحساباتك وأهدافك'], note: 'تُحسب التحليلات من جديد من عملياتك تلقائياً.' },
-  log: { t: 'حذف السجل', del: ['تاريخ العمليات القديمة (كل مصروف ودخل وتحويل)', 'مصروفات ودخل الشهر الحالي في التقارير'], keep: ['أرصدتك الحالية بالضبط وصافي ثروتك (يُتحقق منها قبل الحفظ)', 'التحليلات المحفوظة', 'الحسابات والأهداف والفئات وقطع الذهب والجمعيات'], note: 'تُستبدل العمليات القديمة بعملية افتتاحية واحدة. لن تستطيع رؤية تفاصيلها بعد الآن، لكن النسخة الاحتياطية تُرجعها.' },
-  num: { t: 'تصفير الأرقام', del: ['كل الأرصدة والعمليات والذهب والديون والجمعيات', 'المبالغ المحجوزة للأهداف'], keep: ['أسماء حساباتك وأنواعها (الفيزا والنقد وغيرها)', 'الأهداف التي أضفتها بأهدافها ومواعيدها', 'الفئات والإعدادات والأسعار والمتكررات'], note: 'يُفتح الرصيد الافتتاحي من جديد بنفس حساباتك، فتكتب أرقامك الجديدة فقط.' },
+  ana: { t: 'حذف التحليلات', del: ['لقطات الأشهر وبطاقات «حصاد الشهر» والإنجازات والنصائح التي أخفيتها'], keep: ['كل عملياتك وأرصدتك وحساباتك وأهدافك'], note: 'تُحسب التحليلات من جديد من عملياتك تلقائياً.' },
+  log: { t: 'حذف السجل', del: ['تاريخ العمليات القديمة (كل مصروف ودخل وتحويل)', 'مصروفات ودخل الشهر الحالي في التقارير'], keep: ['أرصدتك الحالية بالضبط وصافي ثروتك (يُتحقق منها قبل الحفظ)', 'التحليلات المحفوظة', 'الحسابات والأهداف والفئات وقطع الذهب والجمعيات والأقساط ودفعاتها'], note: 'تُستبدل العمليات القديمة بعملية افتتاحية واحدة. لن تستطيع رؤية تفاصيلها بعد الآن، لكن النسخة الاحتياطية تُرجعها.' },
+  num: { t: 'تصفير الأرقام', del: ['كل الأرصدة والعمليات والذهب والديون والجمعيات', 'المبالغ المحجوزة للأهداف'], keep: ['أسماء حساباتك وأنواعها (الفيزا والنقد وغيرها)', 'الأهداف التي أضفتها بأهدافها ومواعيدها', 'بطاقات الدخل الثابت والأقساط', 'الفئات والإعدادات والأسعار'], note: 'يُفتح الرصيد الافتتاحي من جديد بنفس حساباتك، فتكتب أرقامك الجديدة فقط.' },
   all: { t: 'البدء من جديد', del: ['كل شيء: الحسابات والعمليات والأهداف والذهب والديون والتحليلات والسجل'], keep: ['حسابك والنسخ الاحتياطية خارج التطبيق', 'إعداداتك (اختياري)'], note: 'يعود التطبيق كأنك فتحته أول مرة.' }
 };
 MORE.push(['reset', 'التصفير', () => { const k = view.p.k || 'ana', keep = view.p.keep !== false, bakOk = S.x.backup && S.x.backup.t >= RESET.bak && RESET.bak > 0, I = RESET_INFO[k];
@@ -582,8 +624,10 @@ MORE.push(['reset', 'التصفير', () => { const k = view.p.k || 'ana', keep 
       if (k === 'log') { const { C } = compactLog(); await commit(C, 'حُذف السجل.'); return; }
       const fresh = FStore.build([], {});
       if (k === 'num') { Object.values(S.acc).forEach(a => { if (!a.debt) fresh.acc[a.id] = cp(a); });
-        fresh.rate = S.rate; fresh.price = cp(S.price); ['set', 'limits', 'goalsDef', 'rates', 'prices', 'seq', 'recur'].forEach(f => { if (S.x[f] !== undefined) fresh.x[f] = cp(S.x[f]); });
-        fresh.x.goalsDef.forEach(g => { g.skipped = 0; }); fresh.x.audit = [...cp(S.x.audit), { t: Date.now(), action: 'reset_num', n: S.tx.length }].slice(-500); await commit(fresh, 'صُفّرت الأرقام.'); return; }
+        fresh.rate = S.rate; fresh.price = cp(S.price); ['set', 'limits', 'goalsDef', 'rates', 'prices', 'seq', 'recur', 'incs', 'insts', 'consults', 'v5'].forEach(f => { if (S.x[f] !== undefined) fresh.x[f] = cp(S.x[f]); });
+        const k0 = L.mkey(L.today()), pm = L.prevMonth(k0); // f1-v5: بطاقات الدخل والأقساط تبقى بأسمائها وتبدأ من هذا الشهر بلا متأخرات
+        fresh.x.goalsDef.forEach(g => { g.skipped = 0; if (g.t === 'gold') { g.buys = []; g.start = k0; } }); fresh.x.incs.forEach(i => { i.last = null; i.hist = []; });
+        fresh.x.insts.forEach(q => { q.pre = []; for (let m = L.mkey(q.start), i = 0; m <= pm && i < 600; i++, m = FPL.mAdd(m, 1)) q.pre.push(m); }); fresh.x.round = null; fresh.x.closed = {}; fresh.x.audit = [...cp(S.x.audit), { t: Date.now(), action: 'reset_num', n: S.tx.length }].slice(-500); await commit(fresh, 'صُفّرت الأرقام.'); return; }
       if (keep) { fresh.x.set = cp(S.x.set); fresh.x.limits = cp(S.x.limits); }
       fresh.x.audit = [{ t: Date.now(), action: 'reset_all', n: S.tx.length }]; await commit(fresh, 'صُفّر كل شيء.'); }
     catch (e) { toast('تعذّر التصفير: ' + (e.message || e) + ' — لم يتغير شيء', true); } };

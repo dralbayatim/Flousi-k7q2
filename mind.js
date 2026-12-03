@@ -9,8 +9,8 @@ const FM = (() => {
 
   // ---- الراتب: بند متكرر مُعلَّم «راتب» وفعّال، وإلا متوسط دخل آخر 3 أشهر مكتملة ----
   function salary(S, today = L.today()) {
-    const r = (S.x.recur || []).filter(x => x.salary && x.active && x.kind === 'income');
-    if (r.length) return { amount: r.reduce((a, x) => a + x.amount, 0), from: 'recurring' };
+    const fx = typeof FPL !== 'undefined' ? FPL.fixedIncome(S) : 0; // f1-v5: مجموع الدخل الثابت (بطاقات الدخل)
+    if (fx > 0) return { amount: fx, from: 'recurring' };
     const ms = months(S, 4, today).slice(0, -1).filter(m => m.income > 0); if (!ms.length) return null;
     return { amount: Math.round(ms.reduce((a, m) => a + m.income, 0) / ms.length), from: 'average' };
   }
@@ -42,10 +42,14 @@ const FM = (() => {
   }
   // ---- هدف المدخرات (يحدده المستخدم: هدف من أهدافه يُعلَّم «مدخرات») ----
   function savings(S) {
-    const id = S.x.set && S.x.set.savingsGoal; if (!id) return null; const g = L.goalView(S).find(x => x.id === id); if (!g) return null;
+    const id = S.x.set && S.x.set.savingsGoal, g = id ? L.goalView(S).find(x => x.id === id) : null; if (!g) return savingsAll(S); // f1-v5: بلا هدف مدخرات محدد = الادخار كله (صندوق واحد بأهداف متعددة)
     const amt = g.iqd ? g.iqd.allocated : g.allocated, target = g.iqd ? g.iqd.target : g.target, sal = salary(S);
     return { id, name: g.name, amount: amt, target, pct: g.pct, date: g.targetDate, monthly: g.iqd ? g.iqd.monthly : g.monthly, done: g.done, behind: g.behind, salaries: sal ? r1(amt / sal.amount) : null, goal: g };
   }
+  // f1-v5: الادخار كله: مجموع ما خُصّص لكل الأهداف (عدا الذهب الدوري)، والمستهدف هدف «طوارئ» إن وُجد، وإلا 6 رواتب
+  function savingsAll(S) { if (typeof FPL === 'undefined') return null; const G = FPL.goalsAll(S).filter(g => !g.del && g.t !== 'gold' && g.cur !== 'USD'); if (!G.length) return null;
+    const amt = G.reduce((t, g) => t + g.allocated, 0), sal = salary(S), em = G.find(g => g.purpose === 'طوارئ' && g.t === 'target'), target = em ? em.target : sal ? sal.amount * 6 : 0;
+    return { id: 'all', ids: G.map(g => g.id), name: 'الادخار', amount: amt, target, pct: target ? Math.min(100, Math.floor(amt * 100 / target)) : 0, date: em ? em.targetDate : null, monthly: G.reduce((t, g) => t + (g.monthly || 0), 0), done: target ? amt >= target : false, behind: 0, salaries: sal ? r1(amt / sal.amount) : null, goal: em || G[0] }; }
   // تحليل هدف المدخرات عند إدخاله (قرار المستخدم: هو يحدد المبلغ والموعد، والمستشار يعلّق)
   function goalAdviceText(S, target, date, today = L.today()) {
     const sal = salary(S), mths = Math.max(1, L.monthsDiff ? L.monthsDiff(today, date) : Math.round((Date.parse(date) - Date.parse(today)) / 2.63e9)), inst = Math.ceil(target / mths), out = [];
