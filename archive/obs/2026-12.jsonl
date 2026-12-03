@@ -84,3 +84,8 @@
 {"n":588,"id":"fed_target_upper","v":4,"t":"2026-12-03","at":"2026-12-03T16:02:35.664Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":589,"id":"fed_target_lower","v":3.75,"t":"2026-12-03","at":"2026-12-03T16:02:35.664Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":590,"id":"dxy","v":104.92,"t":"2026-12-03","at":"2026-12-03T16:02:35.664Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
+{"n":591,"id":"xau_usd","v":3751.58,"t":"2026-12-03T18:01:13.000Z","at":"2026-12-03T18:01:25.466Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":592,"id":"xag_usd","v":46.43,"t":"2026-12-03T18:01:12.000Z","at":"2026-12-03T18:01:25.466Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":593,"id":"ust10y","v":5.06,"t":"2026-12-01","at":"2026-12-03T18:01:25.466Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":594,"id":"ust2y","v":4.84,"t":"2026-12-01","at":"2026-12-03T18:01:25.466Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":595,"id":"real10y","v":2.88,"t":"2026-12-01","at":"2026-12-03T18:01:25.466Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
