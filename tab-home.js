@@ -37,9 +37,9 @@ function upnLine(x) { const tap = () => { if (x.open) { UPN_OPEN = UPN_OPEN === 
 // f1-v4.16: المستشار بطاقة مستقلة قبل «يهمّك الآن» (أهم نصيحتين وزر صفحته)، و«يهمّك الآن» لتذكيرات التطبيق: ثلاثة ظاهرة والباقي تحت «المزيد»
 function advisorCard(A) { if (!fOn('advisor')) return null; const X = A.filter(x => x.adv), top = X.slice(0, UPN_ADV);
   const ic = h('span', { class: 'advic', 'aria-hidden': 'true' }); ic.innerHTML = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M24 9l5 15-5 15-5-15z" fill="currentColor"/><circle cx="24" cy="24" r="2.6" fill="var(--bar)"/></svg>';
-  return h('section', { class: 'advcard' }, h('div', { class: 'advh' }, ic, h('div', {}, h('h2', {}, 'المستشار'), h('small', { class: 'mut' }, X.length ? 'نصائح مبنية على أرقامك' : 'لا نصائح تخصك الآن'))),
+  return h('section', { class: 'advcard' }, h('div', { class: 'advh' }, ic, h('div', {}, h('h2', {}, 'المستشار المالي'), h('small', { class: 'mut' }, X.length ? 'نصائح مبنية على أرقامك' : 'لا نصائح تخصك الآن'))),
     S.x.set.hideAdvice ? advHiddenNote() : top.map(upnLine), X.length > top.length ? h('p', { class: 'mut' }, 'و' + (X.length - top.length) + ' في صفحة المستشار.') : null,
-    h('button', { class: 'prim', onclick: () => go('insights', 'advisor') }, 'صفحة المستشار')); }
+    h('button', { class: 'prim', onclick: () => go('insights', 'advisor') }, 'صفحة المستشار المالي')); }
 function upnSect(st, A) { const I = A.filter(x => !x.adv), top = I.slice(0, 3), rest = I.slice(3);
   return h('section', { class: 'upns' }, h('h2', {}, 'يهمّك الآن'), I.length ? top.map(upnLine) : h('p', { class: 'mut' }, '✓ لا شيء يحتاج انتباهك الآن. ' + (L.TIPS && L.TIPS.length ? L.TIPS[new Date().getDate() % L.TIPS.length] : '')),
     rest.length ? fold('المزيد (' + rest.length + ')', false, rest.map(upnLine)) : null, UPN_OPEN === 'season' ? seasonCard() : null); }
@@ -65,13 +65,13 @@ SCREENS.home = () => {
   tickTimers.forEach(clearInterval); tickTimers = [];
   const st = L.status(S), p = L.panel(S), ex = exclInfo(), dm = p.dMonth, A = FPL.avail(S), lv = A.avail < 0 ? ['badc', 'التزامات هذا الشهر وأهدافك أكبر من سيولتك'] : availLevel(st);
   const hero = sect(ti('المتاح للصرف'), animNum(h('div', { class: 'big ' + lv[0], onclick: () => go('insights', 'wrap') }), A.avail, 'avail', money), h('p', { class: 'mut ' + lv[0] }, lv[1]),
-    h('div', { class: 'r wbig' }, h('span', {}, ti('صافي الثروة')), h('span', {}, animNum(h('b', {}), p.nw - ex.amt, 'nw', money), !dm ? null : h('small', { class: dm < 0 ? 'badc' : 'okc' }, ' ' + (dm > 0 ? '▲ +' : dm < 0 ? '▼ ' : '') + L.fmt(dm)))), nwTrend(),
+    h('div', { class: 'r wbig' }, h('span', {}, ti('الثروة الكاملة', 'صافي الثروة')), h('span', {}, animNum(h('b', {}), p.nw - ex.amt, 'nw', money), !dm ? null : h('small', { class: dm < 0 ? 'badc' : 'okc' }, ' ' + (dm > 0 ? '▲ +' : dm < 0 ? '▼ ' : '') + L.fmt(dm)))), nwTrend(),
     fold('المزيد', false, row(ti('السيولة'), money(A.liq)), A.saved ? row('محجوز للادخار', '− ' + L.fmt(A.saved)) : null, A.due ? row('التزامات مستحقة هذا الشهر', '− ' + L.fmt(A.due)) : null,
-      row('دخل هذا الشهر', money(st.income)), row('مصروف هذا الشهر', money(st.expense)), row('المتبقي من دخل الشهر', sgn(st.left)), ex.names.length ? h('p', { class: 'mut' }, 'صافي الثروة دون: ' + ex.names.join('، ')) : null, monthsShield())); hero.classList.add('hero');
+      row('دخل هذا الشهر', money(st.income)), row('مصروف هذا الشهر', money(st.expense)), row('المتبقي من دخل الشهر', sgn(st.left)), ex.names.length ? h('p', { class: 'mut' }, 'الثروة الكاملة دون: ' + ex.names.join('، ')) : null, monthsShield(), nwBlock())); hero.classList.add('hero');
   const liqIq = userAccts(a => a.kind === 'asset' && a.liquid && a.cur === 'IQD'), recon = () => liqIq.length === 1 ? go('accts', 'recon', { id: liqIq[0].id }) : go('accts', 'recon', {});
   const opn = k => () => { wzReset(k === 'expense' ? 'exp' : k === 'transfer' ? 'tr' : 'x'); go('ops', null, { kind: k }); };
   return h('div', {}, h('div', { class: 'hdr' }, h('h1', {}, 'فلوسي'), gearBtn()), ...homeBanners(),
     hero, apprLine(),
-    h('div', { class: 'qgrid2 qhome' }, qk('minus', 'مصروف', opn('expense')), qk('plus', 'دخل', opn('income')), qk('ops', 'تحويل', opn('transfer'), 1), qk('tag', 'طابق', recon, 1)),
-    h('button', { type: 'button', class: 'loglink', onclick: () => go('ops', null, { kind: 'log' }) }, '🧾 السجل ›'),
+    h('section', { class: 'hero opscard' }, h('div', { class: 'qgrid2 qhome' }, qk('minus', 'مصروف', opn('expense')), qk('plus', 'دخل', opn('income')), qk('ops', 'تحويل', opn('transfer'), 1), qk('tag', 'طابق', recon, 1)),
+      h('button', { type: 'button', class: 'loglink', onclick: () => go('ops', null, { kind: 'log' }) }, '🧾 السجل ›')),
     decisionCard(), (A2 => advisorCard(A2))(upnItems(st))); };

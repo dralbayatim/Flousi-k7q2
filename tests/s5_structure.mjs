@@ -45,7 +45,7 @@ try {
   // التعليمات: كل الأقسام تُفتح بلا خطأ
   await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الأربعة') && ht.includes('الدخل الثابت وإغلاق الشهر') && ht.includes('🔔 مركز التنبيهات') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v5'), 'help sections');
   // الإصدار
-  eq(await ev(() => VER), 'f1-v5', 'version');
+  eq(await ev(() => VER), 'f1-v5.1', 'version');
   for (const tb of ['home', 'ops', 'accts', 'nabd', 'insights']) { await ev(x => go(x), tb); await W(); ok(!(await txt()).includes('تعذّر عرض'), 'tab renders ' + tb); }
   eq((await ev(() => L.integrity(S))).length, 0, 'integrity'); ok(B.errs.length === 0, 'no page errors', B.errs.slice(0, 3));
 } catch (e) { ok(false, 'CRASH ' + (e.stack || e)); }

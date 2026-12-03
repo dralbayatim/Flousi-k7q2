@@ -9,7 +9,7 @@ export async function open(dir, port, { coach = false, time = '2026-11-21T12:00:
   if (!coach) await ctx.addInitScript(() => { try { localStorage.setItem('flousi-coach', JSON.stringify({ off: true, seen: {} })); } catch (e) {} });
   const boot = async () => { await page.goto(`http://127.0.0.1:${port}/index.html`); await page.waitForFunction(() => typeof S !== 'undefined' && S && document.querySelector('#nav button'), null, { timeout: 15000 }); };
   await boot();
-  const ev = (f, a) => page.evaluate(f, a), W = (ms = 250) => page.waitForTimeout(ms), txt = () => ev(() => document.querySelector('#app').textContent);
+  const ev = (f, a) => page.evaluate(f, a), W = (ms = 250) => page.waitForTimeout(ms), txt = () => ev(() => document.querySelector('#app').textContent + (document.getElementById('wsheet') ? document.getElementById('wsheet').textContent : ''));
   const close = async () => { await br.close(); srv.kill(); };
   return { page, ev, W, txt, errs, boot, close, ctx };
 }

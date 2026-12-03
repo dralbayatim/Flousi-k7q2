@@ -12,7 +12,7 @@ const wzReset = key => { delete WZ[key]; };
 function wizard(o) { const st = wzState(o.key, o.init), n = o.steps.length; if (st.i >= n) st.i = n - 1; const i = st.i, step = o.steps[i], last = i === n - 1;
   const exit = () => { wzReset(o.key); (o.exit || (() => go('home')))(); };
   const check = () => { const e = step.check ? step.check(st.d) : null; if (e) { toast(e, true); return false; } return true; };
-  const next = async () => { if (!check()) return; if (!last) { st.i = i + 1; render(); window.scrollTo(0, 0); return; }
+  const next = async () => { if (!check()) return; if (!last) { st.i = i + 1; render(); if (!SHEET) window.scrollTo(0, 0); return; }
     return save(); };
   const save = () => { if (o.confirm) { const q = o.confirm(st.d); if (q) return ask(q[0], q[1], q[2] || 'نعم', fin); } return fin(); }; // التأكيد بنعم أو لا قبل البيع والسداد، من «حفظ» أو من «استشر»
   const fin = async () => { if (st.busy) return; st.busy = true; try { const ok = await o.finish(st.d); if (ok) wzReset(o.key); } catch (e) { toast(e.message || String(e), true); } finally { st.busy = false; } };
@@ -22,7 +22,7 @@ function wizard(o) { const st = wzState(o.key, o.init), n = o.steps.length; if (
       h('div', { class: 'wzt' }, h('b', {}, o.title), n > 1 ? h('small', {}, (i + 1) + ' من ' + n + (step.t ? ' · ' + step.t : '')) : step.t ? h('small', {}, step.t) : null)),
     n > 1 ? h('div', { class: 'wzdots', 'aria-hidden': 'true' }, o.steps.map((_, k) => h('i', { class: k < i ? 'done' : k === i ? 'on' : '' }))) : null,
     h('div', { class: 'wzbody' }, step.body(st.d, st)),
-    h('div', { class: 'wznav' }, i > 0 ? btn('رجوع', () => { st.i = i - 1; render(); window.scrollTo(0, 0); }, 'alt wzb') : null,
+    h('div', { class: 'wznav' }, i > 0 ? btn('رجوع', () => { st.i = i - 1; render(); if (!SHEET) window.scrollTo(0, 0); }, 'alt wzb') : null,
       c ? btn('استشر', () => { if (!check()) return; consultPanel(c, save); }, 'alt wzc') : null,
       btn(last ? (o.finishLabel || 'حفظ') : 'التالي', next, 'wzn'))); }
 
@@ -110,3 +110,13 @@ function consultPanel(c, onSave, opt = {}) { if (!c) return toast('لا توجد
     h('div', { class: 'askb col' }, onSave ? btn(opt.saveLabel || 'حفظ', () => { p._close('save'); onSave(); }) : null, btn('احفظ الاستشارة في الأرشيف', () => act(() => FPL.consultSave(S, c), 'حُفظت في أرشيف الاستشارات').then(() => p._close('x')), 'alt'),
       btn(onSave ? 'تعديل' : 'إغلاق', () => p._close('x'), 'alt'))]); return p; }
 const consultBtn = (k, id, label) => btn(label || 'استشر', () => consultPanel(consultItem(k, id)), 'alt mini cbtn');
+
+// ---------- لوحات الإضافة فوق الشاشة (f1-v5.1) ----------
+// مثل لوحة «اعتمد السعر»: لوحة في وسط الشاشة، والصفحة تحتها ظاهرة. ✕ يغلقها، وكل ما بعد «حفظ» يعيدك إلى الصفحة.
+function drawSheet() { const old = document.getElementById('wsheet'); if (old) old.remove(); document.body.classList.toggle('wsopen', !!SHEET); if (!SHEET) return;
+  let c = null; try { c = SHEET.tab === 'accts' ? (typeof WSUB !== 'undefined' && WSUB[SHEET.sub] ? WSUB[SHEET.sub](SHEET.p) : null) : SCREENS.assets(SHEET.sub, SHEET.p); } catch (e) { c = h('p', { class: 'mut' }, 'تعذّر فتح اللوحة: ' + (e.message || e)); }
+  if (!c) { SHEET = null; document.body.classList.remove('wsopen'); return; }
+  const close = () => { SHEET = null; render(); }, isWz = c.classList && c.classList.contains('wz'); let title = '';
+  if (!isWz) { const hh = c.querySelector(':scope > h1'), bk = c.querySelector(':scope > .back'); title = hh ? hh.textContent : ''; if (hh) hh.remove(); if (bk) bk.remove(); }
+  const box = h('div', { class: 'wsbox' }, isWz ? null : h('div', { class: 'wsh' }, h('b', {}, title), h('button', { type: 'button', class: 'x', 'aria-label': 'إغلاق', onclick: close }, '✕')), c);
+  document.body.append(h('div', { id: 'wsheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'إضافة' }, h('div', { class: 'pdim' }), box)); }

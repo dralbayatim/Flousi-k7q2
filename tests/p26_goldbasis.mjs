@@ -20,7 +20,7 @@ try {
     const exp = L.pieces(S).filter(p => p.held && p.metal === 'G').reduce((t, p) => t + E.metalIqd(p.mg, p.fine, 400000, S.rate), 0); return { g1, g2, exp }; });
   eq(r2.g1, r2.exp, 'بالسعر المعتمد الجديد'); eq(r2.g2, r2.g1, 'نبض السوق لا يغيّر الأساس');
   // النص في تحليلاتي
-  await ev(() => go('insights', 'tm')); await W(500);
+  await ev(() => go('insights')); await W(500);
   const t = await ev(() => (document.querySelector('[data-gbasis]') || {}).textContent || '');
   ok(t.includes('بسعر الأونصة المعتمد') && t.includes('بلا مصنعية') && t.includes('للمقارنة فقط'), 'شرح الأساس', t);
   ok(!(await txt()).includes('بقيمة البيع المحسوبة الآن من نبض السوق'), 'النص القديم أُزيل');

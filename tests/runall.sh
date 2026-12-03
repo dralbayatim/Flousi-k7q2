@@ -3,7 +3,7 @@
 R=${R:-/home/claude/repo}; B=${B:-/home/claude/backup/f1-v4.17-orig}; N=${1:-1}; P=$((9000 + N * 100)); FAILS=0
 run() { local name="$1"; shift; local out; out=$("$@" 2>&1); local code=$?; local last; last=$(echo "$out" | grep -E "PASS|SELFTEST|CONTRAST|coach screens" | tail -1)
   if [ $code -ne 0 ] || echo "$last" | grep -qE "FAIL [1-9]|issue\(s\)" && ! echo "$last" | grep -q "0 issue"; then echo "✗ $name :: $last"; echo "$out" | grep "✗" | head -5; FAILS=$((FAILS+1)); else echo "✓ $name :: $last"; fi; }
-cd /home/claude/tests
+cd /home/claude/flousi-k7q2/tests
 # f1-v5: الحسابات (3 تدقيقات: سيناريوهات محددة، عشوائية، ومن الواجهة) ثم الواجهة والبنية والسمات
 run "v5 المنطق الجديد" node v5_logic.mjs $R
 run "v5 الحسابات العشوائية" node v5_random.mjs $R 60

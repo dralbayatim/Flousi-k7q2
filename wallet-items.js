@@ -77,9 +77,10 @@ WSUB.assetsell = p => { const a = S.acc[p.id]; if (!a || !(E.bal(S, p.id) > 0)) 
     consult: () => consultItem('asset', p.id), confirm: d => ['تأكيد البيع', 'بيع «' + a.name + '» بـ ' + money(d.amt) + '؟ يذهب إلى الأرشيف.', 'نعم، بِعه'],
     finish: async d => { const r = await act(() => FPL.assetSell(S, { acct: p.id, to: d.to, proceeds: d.amt, date: d.date }), 'سُجّل البيع'); if (r) { go('accts'); return true; } return false; } }); };
 WSUB.cardnew = () => wizard({ key: 'cardnew', title: 'بطاقة جديدة', exit: () => go('accts'), init: () => ({ kind: 'prop' }),
-  steps: [{ t: 'النوع والاسم', body: d => h('div', {}, field('النوع', pick(ASSET_KINDS.map(([k, ic, n]) => [k, ic + ' ' + n]), d.kind, k => { d.kind = k; d.name = d.name || ''; render(); })),
-      field('اسم البطاقة', h('input', { value: d.name || '', placeholder: (ASSET_KINDS.find(x => x[0] === d.kind) || [])[2] || '', oninput: e => { d.name = e.target.value; } }))) }],
-  finish: async d => { const k = ASSET_KINDS.find(x => x[0] === d.kind), name = String(d.name || '').trim() || k[2];
+  steps: [{ t: 'النوع والاسم', body: d => h('div', {}, field('النوع', pick(ASSET_KINDS.concat(wAll().some(c => c.id === 'debt') || !fOn('debts') ? [] : [['debt', '🤝', 'الديون']]).map(([k, ic, n]) => [k, ic + ' ' + n]), d.kind, k => { d.kind = k; d.name = d.name || ''; render(); })),
+      d.kind === 'debt' ? h('p', { class: 'mut' }, 'بطاقة «الديون» فيها ديون لك وعليك، صفاً لكل شخص.') : field('اسم البطاقة', h('input', { value: d.name || '', placeholder: (ASSET_KINDS.find(x => x[0] === d.kind) || [])[2] || '', oninput: e => { d.name = e.target.value; } }))) }],
+  finish: async d => { if (d.kind === 'debt') { const r0 = await act(() => { S.x.set.wdebt = 1; const l = S.x.set.wlay; if (l && l.hidden) S.x.set.wlay = { ...l, hidden: l.hidden.filter(x => x !== 'debt') }; return true; }, 'أُضيفت بطاقة الديون'); if (r0) { go('accts'); return true; } return false; }
+    const k = ASSET_KINDS.find(x => x[0] === d.kind), name = String(d.name || '').trim() || k[2];
     if (d.kind === 'stock' && wcards().some(c => c.kind === 'stock')) { toast('بطاقة الأسهم موجودة', true); return false; }
     const r = await act(() => { const id = 'k' + S.x.seq++; S.x.set.wcards = wcards().concat([{ id, name, ic: k[1], kind: d.kind }]); if (d.kind === 'stock' && S.x.set.feat && S.x.set.feat.stocks === false) delete S.x.set.feat.stocks; return id; }, 'أُضيفت البطاقة'); if (r) { go('accts'); return true; } return false; } });
 

@@ -14,7 +14,7 @@ try {
   await ev(() => [...document.querySelectorAll('#app button')].find(x => x.textContent.includes('توزيعات الأسهم')).click()); await W(300);
   ok((await txt()).includes('لا توزيعات بعد'), 'قائمة فارغة أولاً');
   // f1-v5: «+ توزيع جديد» ثم ثلاث خطوات: السهم والحساب ← المبلغ ← التاريخ
-  const clickT = async t => { await ev(t => [...document.querySelectorAll('#app button')].find(x => x.textContent.trim() === t).click(), t); await W(200); };
+  const clickT = async t => { await ev(t => [...document.querySelectorAll('#app button,#wsheet button')].find(x => x.textContent.trim() === t).click(), t); await W(200); };
   await clickT('+ توزيع جديد'); eq(await ev(() => document.querySelectorAll('.wzdots i').length), 3, 'التوزيع بثلاث خطوات');
   await ev(id => document.querySelector('.wzbody button[data-k="' + id + '"]').click(), sid); await W(120); await ev(c => document.querySelector('.wzbody [data-acct="' + c + '"]').click(), A.c); await W(120);
   await clickT('التالي'); await page.locator('.wzbody input.amtin').fill('45000'); await W(100); await clickT('التالي'); await clickT('حفظ'); await W(400);

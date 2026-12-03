@@ -39,7 +39,7 @@ function wealthLine(per) { const ms = wealthSeries(per === 'all' ? 1200 : per ==
 // ---- «قبل أن تصرف»: «هل أشتري؟» و«ماذا لو؟» في أداة واحدة ----
 const stripHead = el => { const b = el.querySelector(':scope > .back'), t = el.querySelector(':scope > h1'); if (b) b.remove(); if (t) t.remove(); return el; };
 function beforeSpend(mode) { const m = mode === 'whatif' ? 'whatif' : 'buy';
-  return h('div', {}, backBtn(() => go('insights')), h('h1', {}, 'استشر'), h('p', { class: 'mut' }, 'اكتب المبلغ قبل أن تقرر، فترى أثره على شهرك وأهدافك. لا يُسجَّل شيء.'),
+  return h('div', {}, h('p', { class: 'mut' }, 'اكتب المبلغ قبل أن تقرر، فترى أثره على شهرك وأهدافك. لا يُسجَّل شيء.'),
     seg([['buy', 'شراء الآن'], ['whatif', 'التزام أو تغيّر في الدخل']], m, k => go('insights', k)), stripHead(m === 'buy' ? buyScreen() : whatIfScreen()),
     sect('', btn('قائمة الرغبات (انتظر يوماً)', () => goFrom('more', 'wish'), 'alt mini'))); }
 // ---- «شهري»: بطاقة الشهر + التفاصيل والسنوي والحدود + الخُردة + الإنجازات ----
@@ -74,7 +74,7 @@ function decisionsScreen() { const focus = view.p.tx, since = daysAgo(120), D = 
     if (focus === t.id) setTimeout(() => { try { ta.focus(); } catch (e) {} }, 50);
     return h('div', { class: 'dwhy' }, ta, btn('احفظ السبب', () => { const v = ta.value.trim(); if (!v) return toast('اكتب سببك بكلمات قليلة', true); decSave(t.id, { why: v }); }, 'mini')); };
   const head = t => h('div', { class: 'r' }, h('span', {}, t.date + ' · ' + decLabel(t)), h('b', {}, money(txAmt(t.id))));
-  return h('div', {}, backBtn(() => go('insights')), h('h1', {}, 'قراراتي'), h('p', { class: 'mut' }, 'سجّل لماذا قررت وقت القرار، قبل أن تعرف النتيجة. بعد 3 أشهر وبعد سنة يُريك التطبيق ما حدث، فتعرف أين تحكم جيداً وأين تتسرع. اختياري تماماً.'),
+  return h('div', {}, backBtn(() => go('insights', 'advisor', { t: 'dec' })), h('h1', {}, 'قراراتي'), h('p', { class: 'mut' }, 'سجّل لماذا قررت وقت القرار، قبل أن تعرف النتيجة. بعد 3 أشهر وبعد سنة يُريك التطبيق ما حدث، فتعرف أين تحكم جيداً وأين تتسرع. اختياري تماماً.'),
     due.length ? sect('حان موعد نتيجتها', due.map(x => { const t = S.tx.find(y => y.id === x.tx), o = decOutcome(t), d = decOfTx(x.tx);
       return h('div', { class: 'tx' }, head(t), h('p', {}, '«' + d.why + '»'), o && o.txt ? h('p', { class: o.good ? 'okc' : 'badc' }, x.when + ': ' + o.txt) : h('p', { class: 'mut' }, x.when + ': كيف تراه الآن؟'),
         h('div', { class: 'quick' }, !(o && o.txt) ? btn('👍 كان صائباً', () => decSave(x.tx, { rate: 'good', seen: [...(d.seen || []), x.n] }), 'mini') : null, !(o && o.txt) ? btn('👎 لم يكن', () => decSave(x.tx, { rate: 'bad', seen: [...(d.seen || []), x.n] }), 'mini alt') : null,
@@ -100,7 +100,7 @@ function decisionsScreen() { const focus = view.p.tx, ty = view.p.ty, since = da
         h('details', {}, h('summary', {}, 'عدّل السبب'), whyForm(t, d.why))); }) : h('p', { class: 'mut' }, 'لا قرارات من هذا النوع.'))); }
   const score = k => { const X = items.filter(x => decType(x.t) === k); return { n: X.length, good: X.filter(x => (x.d.rate === 'good') || ((decOutcome(x.t) || {}).good === true && (decOutcome(x.t) || {}).days >= 90)).length, last: X.length ? X[X.length - 1].t.date : '', due: due.filter(z => decType(S.tx.find(y => y.id === z.tx)) === k).length }; };
   const cards = DTYPES.map(([k, ic, nm]) => ({ k, ic, nm, ...score(k) })).filter(c => c.n).sort((a, b) => b.due - a.due || (a.last < b.last ? 1 : -1));
-  return h('div', {}, backBtn(() => go('insights')), h('h1', {}, 'قراراتي'), h('p', { class: 'mut' }, 'سجّل لماذا قررت وقت القرار، قبل أن تعرف النتيجة. بعد 3 أشهر وبعد سنة يُريك التطبيق ما حدث. عرض وتقييم فقط.'),
+  return h('div', {}, backBtn(() => go('insights', 'advisor', { t: 'dec' })), h('h1', {}, 'قراراتي'), h('p', { class: 'mut' }, 'سجّل لماذا قررت وقت القرار، قبل أن تعرف النتيجة. بعد 3 أشهر وبعد سنة يُريك التطبيق ما حدث. عرض وتقييم فقط.'),
     due.length ? sect('حان موعد نتيجتها', due.map(x => { const t = S.tx.find(y => y.id === x.tx), o = decOutcome(t), d = decOfTx(x.tx);
       return h('div', { class: 'tx' }, head(t), h('p', {}, '«' + d.why + '»'), o && o.txt ? h('p', { class: o.good ? 'okc' : 'badc' }, x.when + ': ' + o.txt) : h('p', { class: 'mut' }, x.when + ': كيف تراه الآن؟'),
         h('div', { class: 'quick' }, !(o && o.txt) ? btn('👍 كان صائباً', () => decSave(x.tx, { rate: 'good', seen: [...(d.seen || []), x.n] }), 'mini') : null, !(o && o.txt) ? btn('👎 لم يكن', () => decSave(x.tx, { rate: 'bad', seen: [...(d.seen || []), x.n] }), 'mini alt') : null,
@@ -141,11 +141,9 @@ function whatHappened(per) { const today = L.today(), od = S.x.openDate, from = 
     ev.length ? h('div', { class: 'evs' }, ev.sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 12).map(([d, t, a]) => h('div', { class: 'r' }, h('span', {}, dmy(d) + ' · ' + t), h('b', {}, L.fmt(a))))) : h('p', { class: 'mut' }, 'لا أحداث كبيرة في هذه الفترة.')); }
 function timeMachine() { const per = view.p.per || 'y', sub = view.p.h; let P = null; try { P = FD.path(S); } catch (e) {}
   if (sub === 'assume' && P) return pathAssume(P, backBtn(() => go('insights', 'tm', { per })));
-  const M = insightsMain();
   return h('div', { class: 'pathv ps-dial tmv' }, backBtn(() => go('insights')), h('h1', {}, '⏳ آلة الزمن'),
     sect('', wealthCurve(per === 'all' ? 1200 : per === 'm' ? 3 : 12), seg([['m', 'الشهر'], ['y', 'السنة'], ['all', 'الكل']], per, k => go('insights', 'tm', { per: k }))),
     sect('ماذا حدث' + (per === 'm' ? ' هذا الشهر' : per === 'y' ? ' هذه السنة' : ' منذ البدء'), whatHappened(per)),
-    ...M.slice(3).filter(Boolean), // الدخل والمصروف، الفئات، توزيع الأصول، الأهداف، الديون
     sect('', fold('ثروتك حسب نوع الأصل', false, wealthLine(per))),
     P ? h('div', {}, h('h2', { class: 'sub' }, 'إلى أين؟'), h('p', { class: 'mut' }, 'أدِر القرص لتختار السنة، فتظهر ثروتك المتوقعة وقصتها ورسائل من المستقبل.'), seg([['IQD', 'د.ع'], ['USD', '$']], PV.cur, k => { PV.cur = k; render(); }), scenChips(P), pathDial(P),
       sect('الافتراضات', pathNote(P), btn('غيّر الافتراضات', () => go('insights', 'tm', { per, h: 'assume' }), 'alt mini'))) : sect('إلى أين؟', h('p', { class: 'mut' }, 'سجّل بعض الدخل والمصروف لتظهر توقعات ثروتك.'))); }
@@ -167,13 +165,17 @@ function advDecisions() { const all = advItems().filter(x => !x.sys && x.id !== 
     card('debt', '🤝', 'الديون', null, D.length ? 'لك ' + L.fmt(D.filter(d => d.dir === 'lent').reduce((t, d) => t + d.remaining, 0)) + ' · عليك ' + L.fmt(D.filter(d => d.dir !== 'lent').reduce((t, d) => t + d.remaining, 0)) : 'لا ديون مفتوحة.', D.some(d => d.overdue) ? 'warn' : 'info')];
   const O = { red: 0, warn: 1, info: 2, ok: 3 }; return C.concat(others.sort((a, b) => O[a.lv] - O[b.lv]).slice(0, 2)); }
 const lvIc = lv => lv === 'red' ? '⛔' : lv === 'warn' ? '⚠' : lv === 'ok' ? '✓' : 'ℹ';
-function advisorV5() { const cur = advCurrent(), dec = advDecisions(), C = S.x.consults || [], st = lsGet(ADV_STAMP, null), n = S.tx.length, still = st && st.n === n && st.d !== L.today();
+function advisorV5() { const sub = view.sub, t = sub === 'buy' || sub === 'whatif' ? 'buy' : (view.p.t === 'dec' || view.p.t === 'buy' ? view.p.t : 'now');
+  const cur = advCurrent(), dec = advDecisions(), C = S.x.consults || [], st = lsGet(ADV_STAMP, null), n = S.tx.length, still = st && st.n === n && st.d !== L.today(), nDec = decDue().length;
   if (!st || st.n !== n) lsSet(ADV_STAMP, { n, d: L.today() });
-  return h('div', {}, backBtn(() => go('insights')), h('h1', {}, 'المستشار'), advHiddenNote(),
-    h('h2', { class: 'sub' }, 'الوضع الحالي'), still ? h('p', { class: 'mut' }, 'لا تحركات منذ آخر تحديث.') : null,
-    S.x.set.hideAdvice ? null : h('div', { class: 'acards' }, cur.length ? cur.map(it => h('button', { type: 'button', class: 'acard lv-' + it.lv, 'data-adv': it.id, onclick: () => go('insights', 'advx', { id: it.id }) }, h('i', {}, lvIc(it.lv)), h('b', {}, it.title))) : h('p', { class: 'mut' }, 'وضعك مستقر. لا شيء يحتاج انتباهك الآن.')),
-    h('h2', { class: 'sub' }, 'القرارات'), h('div', { class: 'dgrid' }, dec.map(c => h('button', { type: 'button', class: 'dcard lv-' + c.lv, 'data-dec': c.k, onclick: () => go('insights', 'advx', { dec: c.k }) }, h('i', {}, c.ic), h('b', {}, c.n), h('small', {}, c.line)))),
-    h('h2', { class: 'sub' }, 'أرشيف الاستشارات'), sect('', C.length ? C.slice(0, 30).map((c, i) => h('button', { type: 'button', class: 'lnk srow', onclick: () => consultPanel(c) }, h('span', {}, dmy(c.d) + ' · ' + c.title), h('b', { class: 'sv ' + (VERD[c.verdict] || VERD.ok)[1] }, (VERD[c.verdict] || VERD.ok)[0]))) : h('p', { class: 'mut' }, 'لا استشارات محفوظة. اضغط «استشر» قبل أي قرار، ثم «احفظ الاستشارة في الأرشيف».')),
+  const panel = t === 'now' ? h('div', {}, still ? h('p', { class: 'mut' }, 'لا تحركات منذ آخر تحديث.') : null,
+      S.x.set.hideAdvice ? null : h('div', { class: 'acards' }, cur.length ? cur.map(it => h('button', { type: 'button', class: 'acard lv-' + it.lv, 'data-adv': it.id, onclick: () => go('insights', 'advx', { id: it.id }) }, h('i', {}, lvIc(it.lv)), h('b', {}, it.title))) : h('p', { class: 'mut' }, 'وضعك مستقر. لا شيء يحتاج انتباهك الآن.')))
+    : t === 'dec' ? h('div', {}, h('div', { class: 'dgrid' }, dec.map(c => h('button', { type: 'button', class: 'dcard lv-' + c.lv, 'data-dec': c.k, onclick: () => go('insights', 'advx', { dec: c.k }) }, h('i', {}, c.ic), h('b', {}, c.n), h('small', {}, c.line)))),
+      sect('', h('button', { type: 'button', class: 'lnk srow', onclick: () => go('insights', 'decisions') }, h('span', {}, '🧭 قراراتي'), h('b', { class: 'sv' }, nDec ? nDec + ' نتيجة جاهزة' : '›'))))
+    : beforeSpend(sub === 'whatif' ? 'whatif' : 'buy');
+  return h('div', {}, backBtn(() => go('insights')), h('h1', {}, 'المستشار المالي'), advHiddenNote(),
+    seg([['now', 'الوضع الحالي'], ['dec', 'القرارات' + (nDec ? ' (' + nDec + ')' : '')], ['buy', 'قبل أن تصرف']], t, k => go('insights', 'advisor', { t: k })), panel,
+    h('h2', { class: 'sub' }, 'أرشيف الاستشارات'), sect('', C.length ? C.slice(0, 30).map((c, i) => h('button', { type: 'button', class: 'lnk srow', onclick: () => consultPanel(c) }, h('span', {}, dmy(c.d) + ' · ' + c.title), h('b', { class: 'sv ' + (VERD[c.verdict] || VERD.ok)[1] }, (VERD[c.verdict] || VERD.ok)[0]))) : h('p', { class: 'mut' }, 'لا استشارات محفوظة بعد. حين تضغط «استشر» قبل حفظ عملية كبيرة تُحفظ هنا.')),
     h('p', { class: 'mut advd' }, 'تحليل من أرقامك داخل التطبيق ونبض السوق، وليس استشارة مالية ملزمة.')); }
 function advDetail() { const p = view.p, back = backBtn(() => go('insights', 'advisor'));
   if (p.dec) { const c = advDecisions().find(x => x.k === p.dec); if (!c) return h('div', {}, back, h('p', {}, 'تغيّر الوضع: هذه البطاقة لم تعد ضمن الأهم.'));
@@ -188,18 +190,16 @@ function insightsSummary() { const A = FPL.avail(S), p = L.panel(S), ms = FM.mon
     cur ? 'هذا الشهر: دخل ' + L.fmt(cur.income) + ' ومصروف ' + L.fmt(cur.expense) + '.' : null, A.saved ? 'مدّخرك في أهدافك ' + L.fmt(A.saved) + '.' : null,
     best ? 'أفضل شهر في السنة الأخيرة: ' + mName(best.k) + '.' : null, y1 && y1.v ? 'إن استمر وضعك كما هو: ثروتك بعد سنة نحو ' + L.fmt(Math.round(y1.v[0].show)) + '.' : null].filter(Boolean);
   cPanel('insum', [h('h2', {}, 'ملخص التحليلات'), h('ul', { class: 'clines' }, lines.map(t => h('li', {}, t))), h('p', { class: 'mut' }, 'وصف لأرقامك فقط. النصائح في المستشار.')]); }
-function insightsHub() { const nDec = decDue().length, ms = FM.months(S, 1), cur = ms[ms.length - 1];
-  return h('div', {}, h('h1', {}, 'تحليلاتي'),
-    h('div', { class: 'igrid ihub' }, [['⏳', 'آلة الزمن', () => go('insights', 'tm')], ['🎴', 'حصاد الشهر', () => go('insights', 'wrap')], ['💡', 'المستشار', () => go('insights', 'advisor')], ['🧭', 'قراراتي' + (nDec ? ' (' + nDec + ')' : ''), () => go('insights', 'decisions')], ['🔎', 'استشر', () => go('insights', 'buy')], ['🛍', 'قائمة الرغبات', () => goFrom('more', 'wish')]]
+function insightsHub() { const M = insightsMain();
+  // f1-v5.1: صفحة التحليلات السابقة كما كانت (الفترة، آلة الزمن بمربعها، ثم كل التحليلات)، وحصاد الشهر والمستشار المالي. ملخص التحليلات في الأسفل
+  return h('div', {}, h('h1', {}, 'تحليلاتي'), M[0], pathCard(),
+    h('div', { class: 'igrid ihub' }, [['🎴', 'حصاد الشهر', () => go('insights', 'wrap')], ['💡', 'المستشار المالي', () => go('insights', 'advisor')]]
       .map(([i, t, f]) => h('button', { type: 'button', class: 'itile', onclick: f }, h('i', {}, i), h('span', {}, t)))),
-    cur ? sect('هذا الشهر', h('div', { class: 'calc' }, h('div', { class: 'cr' }, h('span', {}, 'الدخل'), h('b', {}, L.fmt(cur.income))), h('div', { class: 'cr' }, h('span', {}, 'المصروف'), h('b', {}, '− ' + L.fmt(cur.expense))),
-      h('div', { class: 'cr sum' }, h('span', {}, 'الفرق'), h('b', {}, (cur.income - cur.expense < 0 ? '− ' : '') + L.fmt(Math.abs(cur.income - cur.expense))))),
-      (C => C.length ? hbars(C) : null)(Object.entries(cur.cat || {}).sort((a, b) => b[1] - a[1]).slice(0, 4))) : null,
+    ...M.slice(3).filter(Boolean),
     h('button', { type: 'button', class: 'insum', onclick: insightsSummary }, '✦ ملخص التحليلات')); }
 // ---- الشاشة ----
 SCREENS.insights = (sub) => {
-  if (sub === 'buy' || sub === 'whatif') return beforeSpend(sub);
-  if (sub === 'advisor') return advisorV5();
+  if (sub === 'buy' || sub === 'whatif' || sub === 'advisor') return advisorV5();
   if (sub === 'advx') return advDetail();
   if (sub === 'tm' || sub === 'path') return S.x.openDate ? timeMachine() : h('div', {}, backBtn(() => go('insights')), h('p', {}, 'سجّل الرصيد الافتتاحي أولاً.'));
   if (sub === 'wrap') return shahri();

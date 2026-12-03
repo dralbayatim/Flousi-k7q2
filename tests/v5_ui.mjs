@@ -53,7 +53,7 @@ try {
   await click('#app button', 'ادّخر الآن'); await page.locator('#gmove input').fill('200000'); await click('#gmove button', 'نعم'); await W(300); eq(await ev(() => L.panel(S).nw), nw0, 'الادخار لا يغيّر الثروة');
   await ev(() => { wzReset('goalnew'); go('accts', 'goalnew'); }); await W(150); await click('.wzbody button', 'شراء ذهب دوري'); await page.locator('.wzbody input').last().fill('ذهب كل شهر'); await next();
   await page.locator('.wzbody input.amtin').fill('500000'); await click('.evb', '3'); await click('.wznav .wzn', 'حفظ'); await W(300);
-  const gid = await ev(() => view.p.id); const c2 = await bal(ids.c); await click('#app button', 'اشتريت'); ok((await v()) === 'accts/pbuy', 'اشتريت يفتح شراء قطعة');
+  const gid = await ev(() => view.p.id); const c2 = await bal(ids.c); await click('#app button', 'اشتريت'); ok(await ev(() => !!SHEET && SHEET.sub === 'pbuy'), 'اشتريت يفتح شراء قطعة');
   await page.locator('.wzbody input.amtin').fill('3.5'); await next(); await page.locator('.wzbody input.amtin').fill('1000000'); await page.locator('.wzbody [data-acct="' + ids.c + '"]').click(); await W(80); await next(); await click('.wznav .wzn', 'حفظ'); await W(400);
   eq(await bal(ids.c), c2 - 1000000, 'الذهب الدوري: المبلغ الفعلي من السيولة'); ok(await ev(g => FPL.goldPlan(S.x.goalsDef.find(x => x.id === g)).now.buy !== null, gid), 'سُجّل شراء هذه المرة');
   // ---- 6) الدين ----

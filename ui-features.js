@@ -205,7 +205,7 @@ function decisionCard() { let sf; try { sf = FD.safe(S); } catch (e) { return nu
     h('p', { class: 'mut' }, 'المتبقي = دخلك منذ البدء − مصروفك − ما ادخرته بـ«ادفع لنفسك أولاً». أقساط الأهداف ' + (S.x.set.decGoals ? 'محسوبة' : 'غير محسوبة') + ' (⚙ ← «المصروف الآمن»).'));
   const el = sect('قرار اليوم', h('div', { class: 'r dsafe' }, h('span', {}, 'المصروف الآمن اليوم'), animNum(h('b', {}), sf.safe, 'safe', money)), row('صرفت اليوم', money(sf.spentToday)), row('يتبقى لليوم', money(sf.leftToday), sf.leftToday < 0 ? 'bad' : ''),
     h('div', { class: 'dnote ' + d.lv }, h('b', { class: LVC[d.lv] }, d.t), d.a ? h('p', {}, d.a) : null), how);
-  el.classList.add('dcard'); el.dataset.lv = d.lv; return el; }
+  el.classList.add('dcard', 'hero'); el.dataset.lv = d.lv; return el; }
 function wealthStrip() { const p = L.panel(S), ex = exclInfo(), shown = p.nw - ex.amt, N = FD.wealthNotes(S), dm = p.dMonth;
   const el = sect(ti('صافي الثروة'), h('div', { class: 'r wbig' }, animNum(h('b', {}), shown, 'nw', money), !dm ? null : h('span', { class: dm < 0 ? 'badc' : 'okc' }, (dm > 0 ? '▲ +' : dm < 0 ? '▼ ' : '') + L.fmt(dm) + ' هذا الشهر')),
     ex.names.length ? h('p', { class: 'mut' }, 'دون: ' + ex.names.join('، ')) : null, monthsShield(), N.filter(n => FM.savings(S) || !n.t.startsWith('سيولتك تكفي')).map(n => h('p', { class: 'wn ' + (LVC[n.lv] || '') }, (n.lv === 'warn' ? '⚠ ' : n.lv === 'ok' ? '✓ ' : 'ℹ ') + n.t)));
@@ -326,7 +326,7 @@ function signsEl(A) { if (!A.length) return null;
   return h('div', { class: 'advp' }, h('h2', { class: 'sub' }, 'إشارات على طريقك'), ...A.slice(0, 4).map(card), A.length > 4 ? fold('إشارات أخرى (' + (A.length - 4) + ')', false, ...A.slice(4).map((a, i) => card(a, i + 4))) : null, advDisc()); }
 function pathCard() { let P; try { P = FD.path(S); } catch (e) { return null; } if (!P) return null; const st = PSTYLES.find(x => x[0] === pStyle()), v = P.rows.find(r => r.id === 'y5').v, cur = v[0], mult = P.nw > 0 ? cur.show / P.nw : null;
   const el = sect('', h('div', { class: 'pc-h' }, h('span', {}, (st[0] === 'road' ? '🛣 ' : '⏳ ') + st[1] + ' · بعد 5 سنوات · ' + yearAt(60)), h('b', {}, pShort(cur.show, P)), mult != null ? h('small', { class: cur.show < P.nw ? 'badc' : 'okc' }, '× ' + mult.toFixed(1) + ' ثروتك اليوم') : null),
-    h('div', { class: 'pc-l' }, v.map(x => h('span', {}, SC_ICO[x.id] + ' ' + x.n + ' ' + pShort(x.show, P)))), btn('افتح المسار المالي', () => go('insights', 'path'), 'alt'));
+    h('div', { class: 'pc-l' }, v.map(x => h('span', {}, SC_ICO[x.id] + ' ' + x.n + ' ' + pShort(x.show, P)))), btn('افتح آلة الزمن', () => go('insights', 'tm'), 'alt'));
   el.classList.add('pcard', 'hero'); return el; }
 function pathScreen(sub) { let P; try { P = FD.path(S); } catch (e) { P = null; } const fromSet = view.p.from === 'set', back = backBtn(() => sub === 'assume' ? go('insights', 'path') : fromSet ? go('more', 'set', { s: 'pathview' }) : go('insights'));
   if (!P) return h('div', {}, back, h('h1', {}, 'المسار المالي المستقبلي'), h('p', { class: 'mut' }, 'سجّل الرصيد الافتتاحي وبعض الدخل والمصروف أولاً.'));
@@ -339,7 +339,7 @@ function pathScreen(sub) { let P; try { P = FD.path(S); } catch (e) { P = null; 
 function pathViewPanel() { const cur = pStyle(), box = h('div', { class: 'skins' });
   PSTYLES.forEach(([id, n, d]) => box.append(h('button', { class: 'sk' + (id === cur ? ' on' : ''), 'aria-pressed': id === cur ? 'true' : 'false', 'data-pv': id, onclick: () => { setPStyle(id); toast('شكل المسار: ' + n); go('insights', 'path', { from: 'set' }); } },
     id === cur ? h('span', { class: 'ck' }, '✓') : null, h('div', { class: 'pvp' }, id === 'dial' ? '⏳' : id === 'road' ? '🛣' : '🌴'), h('span', { class: 'sn' }, n + (id === 'dial' ? ' (الافتراضي)' : '')), h('span', { class: 'sd' }, d))));
-  return sect('شكل المسار المالي', h('p', { class: 'mut' }, 'الأرقام والحساب واحد في الأشكال الثلاثة، ويتغير العرض فقط. يُحفظ على هذا الجهاز.'), box, btn('افتح المسار المالي', () => go('insights', 'path'), 'alt')); }
+  return sect('شكل المسار المالي', h('p', { class: 'mut' }, 'الأرقام والحساب واحد في الأشكال الثلاثة، ويتغير العرض فقط. يُحفظ على هذا الجهاز.'), box, btn('افتح آلة الزمن', () => go('insights', 'tm'), 'alt')); }
 function pathAssume(P, back) { const c = P.cfg, gIn = h('input', { inputmode: 'decimal', value: String(c.growth) }), iIn = h('input', { inputmode: 'decimal', value: String(c.infl) });
     const save = (patch, ok) => act(() => { S.x.set.path = { ...FD.pathCfg(S), ...patch }; }, ok);
     const num = (el, k, lo, hi) => () => { const v = Number(L.norm(el.value)); if (!Number.isFinite(v) || v < lo || v > hi) return toast('أدخل رقماً من ' + lo + ' إلى ' + hi, true); save({ [k]: v }, 'حُفظ'); };

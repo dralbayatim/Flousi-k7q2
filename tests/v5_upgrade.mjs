@@ -18,7 +18,7 @@ await A.close(); eq(before.ver, 'f1-v4.17', 'البيانات من الإصدا�
 const B = await open(NEW, PORT + 1, { time: '2026-12-03T12:00:00+03:00' });
 await B.ev(async d => { await FStore.replaceAll(BE, d); }, before.dump); await B.boot(); await B.W(500);
 const after = await B.ev(() => ({ nw: L.panel(S).nw, snap: E.snap(S), bal: Object.fromEntries(Object.keys(S.acc).map(k => [k, E.bal(S, k)])), n: S.tx.length, ver: VER, incs: S.x.incs, insts: S.x.insts, recur: S.x.recur, goals: S.x.goalsDef, integ: L.integrity(S), jams: S.x.jams.length, ok: E.identity(E.snap(S)) }));
-eq(after.ver, 'f1-v5', 'يعمل بالإصدار الجديد'); eq(after.n, before.n, 'كل العمليات باقية'); eq(after.nw, before.nw, 'صافي الثروة كما هو'); eq(after.snap.liq, before.snap.liq, 'السيولة كما هي'); eq(after.snap.avail, before.snap.avail, 'السيولة بعد الادخار كما هي');
+eq(after.ver, 'f1-v5.1', 'يعمل بالإصدار الجديد'); eq(after.n, before.n, 'كل العمليات باقية'); eq(after.nw, before.nw, 'صافي الثروة كما هو'); eq(after.snap.liq, before.snap.liq, 'السيولة كما هي'); eq(after.snap.avail, before.snap.avail, 'السيولة بعد الادخار كما هي');
 ok(Object.keys(before.bal).every(k => before.bal[k] === after.bal[k]), 'كل رصيد كما هو'); ok(after.ok && !after.integ.length, 'الهوية والسلامة', after.integ);
 eq(after.incs.length, 1, 'الراتب صار بطاقة دخل ثابت'); eq(after.incs[0].last, '2026-11', 'آخر استلام نوفمبر'); eq(after.insts.length, 1, 'المصروف المتكرر صار قسطاً مفتوحاً'); eq(after.recur.length, 0, 'لا متكررات قديمة');
 ok(after.goals.some(g => g.t === 'open' && g.name === 'ادفع لنفسك أولاً' && g.monthly === 200000), 'ادفع لنفسك أولاً صار ادخاراً مفتوحاً (10%)'); ok(after.goals.some(g => g.t === 'target' && g.name === 'طوارئ'), 'الهدف القديم بمبلغ وتاريخ');

@@ -27,7 +27,7 @@ const stockHeld = () => fOn('stocks') ? FSK.view(S).filter(x => !x.hidden && x.q
 // كل البطاقات الممكنة الآن (قبل الترتيب والإخفاء)
 function wAll() { const C = [{ id: 'liq', ic: '💧', name: 'السيولة', fixed: 1 }];
   if (fOn('metals') && assetsOn()) C.push({ id: 'met', ic: '🪙', name: 'المعادن' });
-  if (fOn('debts')) C.push({ id: 'debt', ic: '🤝', name: 'الديون' });
+  if (fOn('debts') && (L.debts(S).length || (S.x.set.wdebt === 1))) C.push({ id: 'debt', ic: '🤝', name: 'الديون' }); // f1-v5.1: لا تظهر دائماً: عند وجود دين أو حين تضيفها من «أضف بطاقة»
   C.push({ id: 'com', ic: '📌', name: 'الالتزامات' });
   wcards().forEach(c => C.push({ ...c, user: 1 }));
   const known = new Set(wcards().map(c => c.id)); if (!known.has('oth') && otherAccts().some(a => !a.card || !known.has(a.card))) C.push({ id: 'oth', ic: '💼', name: 'أصول أخرى', kind: 'other', auto: 1 });
@@ -125,14 +125,6 @@ function wedTile(cid, sid) { const D = WED; if (!D) return; const it = (cardItem
   const pn = cPanel('wedtile', kids); }
 
 // ---------- الشاشة الرئيسية ----------
-function wHero() { const p = L.panel(S), ex = exclInfo(), dm = p.dMonth, V = wVals(), sn = p.cur;
-  const liqT = sn.liq, metT = goldSummary().theo + metalAccts().reduce((t, a) => t + (V[a.id] ? V[a.id].value : E.bal(S, a.id)), 0), othT = Math.max(0, sn.assets - liqT - metT), liaT = sn.liab; // نفس أرقام المحرك (snap) فيطابق المجموع صافي الثروة
-  const own = liqT + metT + othT, parts = [['liq', 'السيولة', liqT], ['gold', 'المعادن', metT], ['oth', 'أصول أخرى', othT], ['lia', 'ديون عليك', liaT]];
-  const hero = sect('', h('div', { class: 'vtop' }, h('div', {}, h('small', { class: 'hm' }, ti('صافي الثروة')), animNum(h('div', { class: 'big' }), p.nw - ex.amt, 'wnw', money),
-      dm ? h('small', { class: dm < 0 ? 'hbad' : 'hok' }, (dm > 0 ? '▲ +' : '▼ ') + L.fmt(dm) + ' هذا الشهر') : null, ex.names.length ? h('small', { class: 'hm' }, ' · دون: ' + ex.names.join('، ')) : null)),
-    h('div', { class: 'vmid' }, h('div', { class: 'vrw' }, wRing(parts.map(([k, , v]) => [k, v, vColors[k]])), h('div', { class: 'vrc' }, h('small', {}, 'ما تملكه'), h('b', {}, L.fmt(own)))),
-      h('div', { class: 'vleg' }, parts.filter(x => x[2]).map(([k, n, v]) => h('div', {}, h('i', { style: 'background:' + vColors[k] }), h('span', {}, n), h('b', {}, (own + liaT ? Math.round(v / (own + liaT) * 100) : 0) + '%'))))),
-    fold('تفاصيل صافي الثروة', false, nwBlock())); hero.classList.add('hero', 'whero'); return hero; }
 function wCard(c, edit) { const items = cardItems(c), lay = edit ? WED.tiles : wLay().tiles, ids = ordered(items.map(x => x.id), lay[c.id] || []), byId = Object.fromEntries(items.map(x => [x.id, x]));
   const tot = cardTotal(c), more = !edit && ids.length > 6 && !DMORE.has(c.id), shown = more ? ids.slice(0, 6) : ids;
   const head = h('div', { class: 'wch' }, edit ? h('span', { class: 'whandle', 'aria-label': 'اسحب لتغيير الترتيب' }, '≡') : null, h('span', { class: 'vic' }, c.ic), h('b', { class: 'wct' }, c.name),
@@ -150,7 +142,8 @@ function wCard(c, edit) { const items = cardItems(c), lay = edit ? WED.tiles : w
       if (hid) { WED.hidden = WED.hidden.filter(x => x !== c.id); return render(); } ask('إخفاء بطاقة «' + c.name + '»؟', 'تختفي من «أموالي» وتبقى محتوياتها كما هي، وتُظهرها من وضع التعديل متى شئت.', 'نعم، أخفِها', () => { WED.hidden.push(c.id); render(); }); }, 'alt mini'),
     btn('حذف', () => { if (!c.user) return toast('هذه البطاقة أساسية: يمكن إخفاؤها فقط', true); if (items.length) return toast('أفرغ البطاقة أولاً: بِع أصولها أو انقلها، ثم احذفها', true);
       ask('حذف بطاقة «' + c.name + '»؟', 'البطاقة فارغة. يُنفَّذ الحذف عند «حفظ التعديلات».', 'نعم، احذفها', () => { WED.delCards.add(c.id); render(); }, { danger: 1 }); }, 'alt mini')) : edit && c.fixed ? h('p', { class: 'mut wcf' }, 'السيولة ثابتة: تُعدَّل مربعاتها فقط.') : null;
-  return h('div', { class: 'wc' + (edit ? ' edit' : '') + (edit && WED.hidden.includes(c.id) ? ' whid' : ''), 'data-card': c.id, 'data-sid': c.id }, head, body, arch, foot); }
+  const heroC = c.id === 'liq' || c.id === 'met'; // f1-v5.1: بطاقتا السيولة والمعادن بلون بطاقة الثروة السابقة وشكلها
+  return h(heroC ? 'section' : 'div', { class: 'wc' + (heroC ? ' hero whc' : '') + (edit ? ' edit' : '') + (edit && WED.hidden.includes(c.id) ? ' whid' : ''), 'data-card': c.id, 'data-sid': c.id }, head, body, arch, foot); }
 function archCount(c) { try { if (c.id === 'met') return L.pieces(S).filter(p => !p.held).length + Object.values(S.acc).filter(a => a.om && a.sold).length;
   if (c.id === 'debt') return L.debts(S).filter(d => d.settled).length; if (c.id === 'com') return S.x.jams.filter(j => j.arch).length + S.x.insts.filter(q => q.arch).length + S.x.goalsDef.filter(g => g.arch && !g.del).length;
   if (c.id === 'liq') return Object.values(S.acc).filter(a => a.type && a.liquid && a.hidden).length;
@@ -161,7 +154,7 @@ function walletMain() { const edit = !!WED, all = wAll(), lay = edit ? WED : wLa
   if (edit) { dragSort(list, '.wc', { handle: '.whandle', done: o => { WED.order = o.concat(WED.order.filter(x => !o.includes(x))); } });
     LEAVE = { key: vkey(view), dirty: wedDirty, save: wedSave, drop: () => wedEnd(), back: 'العودة إلى أموالي', dropLabel: 'إلغاء التعديلات' }; }
   const hiddenN = !edit ? lay.hidden.filter(id => byId[id]).length : 0;
-  return h('div', { class: 'wvault' }, h('div', { class: 'hdr' }, h('h1', {}, 'أموالي')), edit ? h('p', { class: 'wedhint' }, 'وضع التعديل: اسحب ≡ لترتيب البطاقات، واسحب أي مربع لتغيير مكانه، واضغطه لتعديله.') : wHero(), list,
+  return h('div', { class: 'wvault' }, h('div', { class: 'hdr' }, h('h1', {}, 'أموالي')), edit ? h('p', { class: 'wedhint' }, 'وضع التعديل: اسحب ≡ لترتيب البطاقات، واسحب أي مربع لتغيير مكانه، واضغطه لتعديله.') : null, list,
     !edit ? h('button', { type: 'button', class: 'waddcard', onclick: () => go('accts', 'cardnew') }, '+ أضف بطاقة') : null,
     !edit && hiddenN ? h('p', { class: 'mut wcenter' }, hiddenN + ' بطاقة مخفية: تظهر في وضع التعديل.') : null,
     h('div', { class: 'wedbar' }, edit ? [btn('حفظ التعديلات', () => wedSave(), 'prim'), btn('إلغاء التعديلات', () => { if (!wedDirty()) return wedCancel(); ask('إلغاء التعديلات؟', 'يعود كل شيء كما كان قبل وضع التعديل.', 'نعم، ألغِها', wedCancel); }, 'alt')] : btn('تعديل', wedStart, 'alt wedit'))); }

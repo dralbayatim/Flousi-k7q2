@@ -25,12 +25,12 @@ function globalErr(e) { if (bootErr) return; const m = (e && (e.message || Strin
   if (m === lastErr.m && Date.now() - lastErr.t < 3000) return; lastErr = { m, t: Date.now() }; toast('حدث خطأ غير متوقع: ' + m, true); }
 let LASTTAB = null;
 function renderView() {
-  const app = $('#app'); app.replaceChildren(); const scr = SCREENS[view.tab] || SCREENS.home; app.append(...[integBanner(), scr(view.sub, view.p)].filter(Boolean)); try { setTimeout(pxAutoFill, 0); } catch (e) {} try { acBackFix(app); } catch (e) { /* الرجوع لا يُسقط الشاشة */ } // f1-v4.16: تذكير النسخة انتقل إلى مركز التنبيهات، وتبقى هنا سلامة البيانات فقط // append(null) في المتصفح يكتب النص null
+  const app = $('#app'), sy0 = window.scrollY; app.replaceChildren(); const scr = SCREENS[view.tab] || SCREENS.home; app.append(...[integBanner(), scr(view.sub, view.p)].filter(Boolean)); try { setTimeout(pxAutoFill, 0); } catch (e) {} try { acBackFix(app); } catch (e) { /* الرجوع لا يُسقط الشاشة */ } // f1-v4.16: تذكير النسخة انتقل إلى مركز التنبيهات، وتبقى هنا سلامة البيانات فقط // append(null) في المتصفح يكتب النص null
   if (S.x.openDate && !sessionDismiss && FB.status(S).level === 'block') { sessionDismiss = true; if (confirm('مضى أكثر من 14 يوماً على آخر نسخة احتياطية. فتح صفحة النسخ الآن؟')) { view = { tab: 'more', sub: 'backup', p: {} }; return render(); } }
   try { if (!view.sub && TABS.some(t => t[0] === view.tab)) { const t1 = app.querySelector('h1'), hd0 = t1 && t1.closest('.hdr'); if (t1 && !hd0) { const hd = h('div', { class: 'hdr' }); t1.replaceWith(hd); hd.append(t1, gearBtn()); } else if (hd0 && !hd0.querySelector('.gear')) hd0.append(gearBtn()); } } catch (e) { /* الترويسة لا تُسقط الشاشة */ }
   if (view.tab === 'home' && !view.sub) badgeCheck(); if (LASTTAB !== view.tab && !REDUCED()) { app.classList.remove('tabin'); void app.offsetWidth; app.classList.add('tabin'); } LASTTAB = view.tab;
   $('#nav').replaceChildren(...TABS.filter(([k]) => fOn(k) || k === navTab()).map(([k, t]) => h('button', { class: k === navTab() ? 'on' : '', onclick: () => navGo(k) }, ico(k), h('span', {}, t))));
-  privApply();
+  privApply(); try { drawSheet(); if (SHEET) window.scrollTo(0, sy0); } catch (e) { SHEET = null; }
 }
 // شاشة خطأ الإقلاع: تحل محل «…» عند أي فشل. للقراءة فقط: لا تكتب في التخزين ولا تحذف شيئاً، إلا إذا اخترتَ الاستعادة بنفسك
 let bootErr = false;

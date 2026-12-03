@@ -17,7 +17,7 @@ const HELP = [
     '• الرئيسية: «المتاح للصرف» وصافي ثروتك (والتفاصيل تحت «المزيد»)، ثم الذهب والدولار بأسعارك المعتمدة، ثم أزرار العمليات: مصروف ودخل في الأعلى، وتحويل وطابق في الأسفل، و«السجل»، ثم «قرار اليوم» والمستشار.',
     '• أموالي: بطاقات السيولة والمعادن والديون والالتزامات (الجمعيات والأقساط والادخار)، وبطاقات أصولك (عقار، سيارة، أسهم، أخرى).',
     '• نبض السوق: الذهب والفضة والدولار الآن، ولماذا تحرّك، وأثره على أموالك، و«أسعارك المعتمدة».',
-    '• تحليلاتي: آلة الزمن، وحصاد الشهر، والمستشار، وقراراتي، واستشر، وملخص التحليلات.',
+    '• تحليلاتي: الفترة وآلة الزمن، وحصاد الشهر، والمستشار المالي (الوضع الحالي، القرارات، قبل أن تصرف)، وتحليلات الدخل والمصروف والفئات والأصول والأهداف والديون، وملخص التحليلات في الأسفل.',
     '• ⚙ و🔔 في أعلى كل تبويب: الإعدادات ومركز التنبيهات.',
     '• السحب يميناً أو يساراً على الصفحة الأولى لأي تبويب ينقلك إلى المجاور. من أي صفحة فرعية: «رجوع» أو السحب من حافة الشاشة. العودة إلى تبويب تعيدك إلى ما تركته فيه، والضغط عليه مرة ثانية يعيدك إلى أوله.']],
   ['🔔 مركز التنبيهات', [
@@ -154,7 +154,7 @@ function swipeBack() { const b = $('#app .back'); if (!b) return false; b.click(
   const clear = () => { const a = app(); if (a) { a.style.transition = ''; a.style.transform = ''; a.style.opacity = ''; } pvKill(); };
   const finish = (dir, act) => { if (REDUCED()) { act(); clear(); return; } const W = innerWidth; setX(dir * W, 170);
     setTimeout(() => { if (pv && pv.d === dir) LASTTAB = pv.tab; const a = app(); if (a) a.style.transition = 'none'; act(); clear(); }, 175); };
-  document.addEventListener('touchstart', e => { on = false; edge = 0; axis = 0; dx = 0; if (e.touches.length !== 1 || !S || bootErr || !unlocked) return; const lk = $('#lock'); if (lk && !lk.hidden) return; if (document.getElementById('coach')) return;
+  document.addEventListener('touchstart', e => { on = false; edge = 0; axis = 0; dx = 0; if (e.touches.length !== 1 || !S || bootErr || !unlocked) return; const lk = $('#lock'); if (lk && !lk.hidden) return; if (document.getElementById('coach') || document.getElementById('wsheet')) return;
     const p = e.touches[0], atL = p.clientX < EDGE, atR = p.clientX > innerWidth - EDGE;
     if (atL || atR) { if ($('#app .back')) { edge = atL ? 1 : -1; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); on = true; } return; } // الحافة: رجوع فقط
     const t = e.target; if (t && t.closest && t.closest(NO)) return; const ae = document.activeElement; if (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
