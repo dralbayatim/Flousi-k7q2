@@ -9,34 +9,33 @@ try {
   const A = await seed(ev); await clr();
   const s0 = await ev(u => ({ s: E.snap(S), u: E.bal(S, u) }), A.usd);
   // ---- اقتراض 300$ إلى حساب الدولار من الواجهة ----
-  await ev(() => go('more', 'debts')); await W(300);
-  ok((await txt()).includes('بالدينار أو بالدولار، من أي حساب'), 'نص العملة');
-  await setF('النوع', 'borrowed'); await setF('الشخص', 'سامر'); await setF('عملة الدين', 'USD'); await W(50);
-  await setF('المبلغ (دولار)', '300'); await setF('يدخل إلى', A.c); await W(50);
-  ok(await ev(() => [...document.querySelectorAll('#app label.f')].some(x => !x.hidden && x.querySelector('input') && x.querySelector('input').value.includes('بسعرك المعتمد'))), 'يظهر سعر التحويل المعتمد عند اختلاف العملة');
-  await setF('يدخل إلى', A.usd); await W(50);
-  ok(await ev(() => ![...document.querySelectorAll('#app label.f')].some(x => !x.hidden && x.querySelector('input') && x.querySelector('input').value.includes('بسعرك المعتمد'))), 'لا سطر تحويل عند نفس العملة'); await click('سجّل'); await W(500);
+  // f1-v5: الدين الجديد بخطوات: مع من ← المبلغ والعملة والحساب ← التاريخ
+  const wz = async () => { await page.locator('.wznav .wzn').click(); await W(200); };
+  await ev(() => { wzReset('debtnew'); go('accts', 'debtnew'); }); await W(300);
+  await page.locator('.wzbody button', { hasText: 'اقترضتُ' }).click(); await page.locator('.wzbody input').last().fill('سامر'); await wz();
+  await page.locator('.wzbody button', { hasText: 'دولار' }).first().click(); await W(100); await page.locator('.wzbody input.amtin').fill('300'); await page.locator('.wzbody [data-k="' + A.c + '"]').click(); await W(100);
+  ok((await txt()).includes('بسعرك المعتمد'), 'يظهر سعر التحويل المعتمد عند اختلاف العملة'); ok((await txt()).includes('بالدولار'), 'نص العملة');
+  await page.locator('.wzbody [data-k="' + A.usd + '"]').click(); await W(100); ok(!(await page.locator('.wzbody').textContent()).includes('يُحوَّل بسعرك المعتمد'), 'لا سطر تحويل عند نفس العملة'); await wz(); await wz(); await W(300);
   let D = await ev(() => L.debts(S).find(d => d.person === 'سامر'));
   ok(D && D.cur === 'USD' && D.amtN === 30000 && D.remN === 30000, 'دين بالدولار 300$', D);
   const r0 = await ev(() => S.rate); eq(D.remaining, await ev(n => E.usdToIqd(n, S.rate), 30000), 'المقابل بالدينار بسعرك المعتمد');
   let s1 = await ev(u => ({ s: E.snap(S), u: E.bal(S, u) }), A.usd);
   eq(s1.u - s0.u, 30000, 'دخل 300$ حساب الدولار'); eq(s1.s.nw, s0.s.nw, 'صافي الثروة لا يتغير بالاقتراض'); eq(s1.s.liab - s0.s.liab, D.remaining, 'الالتزامات +المقابل');
   ok(await ev(() => E.identity(E.snap(S))), 'الهوية الدفترية');
-  const t = await txt(); ok(t.includes('عليّ لـ سامر ($)') && t.includes('$300.00'), 'الدين بعملته', t.slice(0, 400));
+  const t = await txt(); ok(t.includes('عليّ له') && t.includes('$300.00'), 'الدين بعملته', t.slice(0, 400));
   const eqv = () => ev(id => { const e = document.querySelector('[data-debt="' + id + '"] .eqv'); return e ? e.textContent : null; }, D.id);
   let q = await eqv(); ok(q && q.includes('≈') && q.includes('بسعرك المعتمد اليوم') && !q.includes('عن يوم الدين'), 'سطر المقابل بالدينار تحته', q);
   // ---- تغيّر سعر الصرف: الدين بالدولار بسعر اليوم، وصافي الثروة متوازن (الأصل والالتزام بالدولار نفسه) ----
   await ev(() => act(() => L.setRate(S, L.today(), 16000000))); let s2 = await ev(() => E.snap(S));
   D = await ev(() => L.debts(S).find(d => d.person === 'سامر')); eq(D.remaining, 480000, 'المتبقي بالدينار بسعر 1600'); eq(D.remN, 30000, 'الدين نفسه لا يتغير: 300$');
-  await ev(() => go('more', 'debts')); await W(300); q = await eqv(); ok(q && q.includes('480,000') && q.includes('▲') && q.includes('عن يوم الدين'), 'السطر يبيّن الزيادة عن يوم الدين', q);
+  await ev(() => go('accts', 'person', { name: 'سامر' })); await W(300); q = await eqv(); ok(q && q.includes('480,000') && q.includes('▲') && q.includes('عن يوم الدين'), 'السطر يبيّن الزيادة عن يوم الدين', q);
   ok(await ev(id => document.querySelector('[data-debt="' + id + '"] .r').textContent.includes('$300.00'), D.id), 'الرقم الأساسي باقٍ $300.00');
   ok(await ev(() => E.identity(E.snap(S))), 'الهوية بعد تغيّر السعر');
   // ---- سداد جزئي 120$ من الواجهة ----
-  await ev(id => go('more', 'debts', { id }), D.id); await W(300);
-  ok((await txt()).includes('المتبقي $300.00'), 'المتبقي بالدولار في شاشة السداد');
-  eq(await ev(() => [...document.querySelectorAll('#app label.f')].find(x => x.textContent.startsWith('المبلغ (دولار)')).querySelector('input').value), '300', 'المبلغ الافتراضي بالدولار');
-  ok(await ev(() => { const s = [...document.querySelectorAll('#app label.f')].find(x => x.textContent.startsWith('يُدفع من')).querySelector('select'); const o = [...s.options].map(o => o.textContent); return o.some(t => t.includes('($)')) && o.some(t => !t.includes('($)')); }), 'السداد من حساب دينار أو دولار');
-  await setF('المبلغ (دولار)', '120'); await setF('يُدفع من', A.usd); await click('سجّل السداد'); await W(500);
+  await ev(id => { wzReset('debtpay:' + id); go('accts', 'debtpay', { id }); }, D.id); await W(300);
+  ok((await txt()).includes('$300.00'), 'المتبقي بالدولار في شاشة السداد'); eq(await page.locator('.wzbody input.amtin').inputValue(), '300', 'المبلغ الافتراضي بالدولار');
+  ok(await page.locator('.wzbody [data-k="' + A.usd + '"]').count() === 1 && await page.locator('.wzbody [data-k="' + A.c + '"]').count() === 1, 'السداد من حساب دولار أو دينار');
+  await page.locator('.wzbody input.amtin').fill('120'); await page.locator('.wzbody [data-k="' + A.usd + '"]').click(); await W(100); await wz(); await wz(); await page.locator('#askp button', { hasText: 'نعم' }).click(); await W(500);
   D = await ev(() => L.debts(S).find(d => d.person === 'سامر')); eq(D.remN, 18000, 'المتبقي 180$'); eq(D.paidN, 12000, 'المسدّد 120$');
   ok(await ev(() => E.identity(E.snap(S)) && L.integrity(S, L.today()).length === 0), 'الهوية والسلامة بعد السداد');
   // ---- رسوم بالدولار + السداد الكامل ----
@@ -48,10 +47,8 @@ try {
   await bad(`() => L.debtNew(S, { date: L.today(), dir: 'lent', person: 'x', amount: 100, acct: 'gold', cur: 'USD' })`, 'بالدينار أو بالدولار');
   // ---- بين العملتين: دين بالدولار يُسدَّد من حساب الدينار بسعرك المعتمد، ودين بالدينار من حساب الدولار ----
   const x1 = await ev(async ([c]) => { let id; await act(() => { id = L.debtNew(S, { date: L.today(), dir: 'borrowed', person: 'مختلط', amount: 10000, acct: c, cur: 'USD' }); }); return id; }, [A.c]);
-  let c0 = await ev(c => E.bal(S, c), A.c); await ev(id => go('more', 'debts', { id }), x1); await W(300);
-  await setF('المبلغ (دولار)', '40'); await setF('يُدفع من', A.c); await W(50);
-  ok(await ev(() => [...document.querySelectorAll('#app label.f')].some(x => !x.hidden && x.querySelector('input') && x.querySelector('input').value.includes('100$ = 160,000'))), 'سطر التحويل يذكر سعرك المعتمد (100$ = 160,000)');
-  await click('سجّل السداد'); await W(500);
+  let c0 = await ev(c => E.bal(S, c), A.c); await ev(id => { wzReset('debtpay:' + id); go('accts', 'debtpay', { id }); }, x1); await W(300);
+  await page.locator('.wzbody input.amtin').fill('40'); await page.locator('.wzbody [data-k="' + A.c + '"]').click(); await W(100); await wz(); await wz(); await page.locator('#askp button', { hasText: 'نعم' }).click(); await W(500);
   eq(c0 - await ev(c => E.bal(S, c), A.c), 64000, 'سداد 40$ من حساب الدينار = 64,000 بسعرك المعتمد'); eq(await ev(id => L.debts(S).find(d => d.id === id).remN, x1), 6000, 'المتبقي 60$');
   const x2 = await ev(async u => { let id; await act(() => { id = L.debtNew(S, { date: L.today(), dir: 'lent', person: 'بالدينار', amount: 160000, acct: u }); }); return id; }, A.usd);
   eq(await ev(u => S.post.filter(p => p.tx === S.tx.length && p.a === u)[0].n, A.usd), -10000, 'دين 160,000 د.ع من حساب الدولار = 100$');
@@ -86,9 +83,9 @@ try {
   // ---- دين بالدينار كما كان ----
   const iq = await ev(async c => { let id; await act(() => { id = L.debtNew(S, { date: L.today(), dir: 'lent', person: 'قديم', amount: 50000, acct: c }); }); return L.debts(S).find(d => d.id === id); }, A.c);
   ok(iq.cur === 'IQD' && iq.remaining === 50000 && iq.remN === 50000, 'الدين بالدينار كما هو', iq);
-  await ev(() => go('more', 'debts')); await W(300);
+  await ev(n => go('accts', 'person', { name: n }), iq.person); await W(300);
   const qi = await ev(id => { const e = document.querySelector('[data-debt="' + id + '"] .eqv'); return e ? e.textContent : null; }, iq.id); ok(qi && qi.includes('≈ $') && qi.includes('بسعرك المعتمد اليوم'), 'دين بالدينار: تحته مقابله بالدولار', qi);
-  await ev(() => go('more', 'debts')); await W(300); ok((await txt()).includes('لي عند قديم'), 'يظهر في القائمة');
+  await ev(() => { go('accts'); DMORE.add('debt'); render(); }); await W(300); ok((await page.locator('[data-person="قديم"]').count()) === 1, 'يظهر في القائمة');
 } catch (e) { ok(false, 'CRASH ' + e.message.slice(0, 200)); }
 ok(!errs.length, 'no JS errors', errs.slice(0, 3));
 await close(); process.exit(done() ? 1 : 0);

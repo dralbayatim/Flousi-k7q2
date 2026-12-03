@@ -14,10 +14,10 @@ try {
   await ev(() => go('ops')); await W(900); ok(await ev(() => !document.getElementById('coach')), 'all coach stopped');
   await ev(() => go('more', 'set', { s: 'coach' })); await W(); ok((await txt()).includes('الشروح على الشاشات') && (await txt()).includes('متوقفة'), 'coach settings');
   await page.click('button:has-text("أظهر الشروح من جديد")'); await W(); await ev(() => go('ops')); await W(900); ok(await ev(() => !!document.getElementById('coach')), 'coach restored');
-  await ev(() => { const b = document.querySelector('#coach button[data-c="off"]'); if (b) b.click(); }); await W(); await ev(() => { const s = JSON.parse(localStorage.getItem('flousi-coach') || '{}'); s.off = false; localStorage.setItem('flousi-coach', JSON.stringify(s)); });
+  await ev(() => { const b = document.querySelector('#coach button[data-c="off"]'); if (b) b.click(); }); await W(); await ev(() => { const s = JSON.parse(localStorage.getItem('flousi-coach') || '{}'); s.off = false; s.seen = Object.assign(s.seen || {}, { 'home/': true }); localStorage.setItem('flousi-coach', JSON.stringify(s)); }); // الرئيسية سبق شرحها، فيظهر شرح «لماذا قررت؟» بعد الحفظ والعودة إليها
   // شرح «لماذا قررت؟» مرة واحدة عند أول ظهور
   await ev(() => go('ops')); await W(900); await page.mouse.click(200, 300); await W();
-  for (const ch of '400000') await page.click(`.qpad button[aria-label="${ch}"]`); await page.click('button.prim:has-text("تم")'); await W(900);
+  await ev(() => { const c = document.getElementById('coach'); if (c) c.remove(); if (WZ.exp) { WZ.exp.d.amt = ''; render(); } }); await W(); for (const ch of '400000') await page.click(`.qpad button[aria-label="${ch}"]`); for (let i = 0; i < 3; i++) { await ev(() => { const c = document.getElementById('coach'); if (c) c.remove(); }); await page.click('.wznav .wzn'); await W(300); } await W(900); if (process.env.DBG) console.log('DBG', await ev(() => [S.tx[S.tx.length-1].type, txAmt(S.tx[S.tx.length-1].id), (document.getElementById('snack')||{}).className, (document.getElementById('coach')||{}).textContent, view.tab]));
   ok(await ev(() => !!document.getElementById('coach') && document.getElementById('coach').textContent.includes('لماذا قررت؟')), 'why? explained on first appearance');
   ok(await ev(() => JSON.parse(localStorage.getItem('flousi-coach')).seen['snack-why'] === true), 'why? tip once');
   ok(A.errs.length === 0, 'no page errors (coach)', A.errs.slice(0, 3));
@@ -27,8 +27,8 @@ await A.close();
 const B = await open(DIR, +PORT + 1);
 try {
   const { page, ev, W, txt } = B; await seed(ev);
-  eq(await ev(() => [...document.querySelectorAll('#nav button')].map(b => b.textContent).join('|')), 'الرئيسية|العمليات|أموالي|نبض السوق|تحليلاتي', 'five tabs');
-  eq(await ev(() => PAGES.map(p => p.tab).join()), 'home,ops,accts,nabd,insights', 'swipe pages');
+  eq(await ev(() => [...document.querySelectorAll('#nav button')].map(b => b.textContent).join('|')), 'الرئيسية|أموالي|نبض السوق|تحليلاتي', 'four tabs (v5)');
+  eq(await ev(() => PAGES.map(p => p.tab).join()), 'home,accts,nabd,insights', 'swipe pages');
   await ev(() => go('more', 'set', { s: 'feat' })); await W(); const fr = await ev(() => [...document.querySelectorAll('.frow')].filter(e => e.checkVisibility()).map(e => e.dataset.f));
   eq(fr.filter(k => !['home', 'ops'].includes(k)).length, 8, 'eight main switches visible');
   await page.click('summary:has-text("متقدم")'); await W(); ok(await ev(() => ['accts', 'assets', 'goals', 'recurring', 't_visa', 't_liab'].every(k => document.querySelector(`.frow[data-f="${k}"]`).checkVisibility())), 'advanced switches reachable');
@@ -43,9 +43,9 @@ try {
   ok(!(await txt()).includes('إنجازاتي'), 'badges row moved out of settings'); ok((await txt()).includes('الشروح على الشاشات'), 'coach row in settings');
   await ev(() => act(() => { delete S.x.set.start; }));
   // التعليمات: كل الأقسام تُفتح بلا خطأ
-  await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الخمسة') && ht.includes('🔔 مركز التنبيهات') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v4.17'), 'help sections');
+  await ev(() => go('more', 'help')); await W(); const ht = await txt(); ok(ht.includes('التبويبات الأربعة') && ht.includes('الدخل الثابت وإغلاق الشهر') && ht.includes('🔔 مركز التنبيهات') && ht.includes('طابق الرصيد و«الخُردة»') && ht.includes('المستشار وقراراتي') && ht.includes('f1-v5'), 'help sections');
   // الإصدار
-  eq(await ev(() => VER), 'f1-v4.17', 'version');
+  eq(await ev(() => VER), 'f1-v5', 'version');
   for (const tb of ['home', 'ops', 'accts', 'nabd', 'insights']) { await ev(x => go(x), tb); await W(); ok(!(await txt()).includes('تعذّر عرض'), 'tab renders ' + tb); }
   eq((await ev(() => L.integrity(S))).length, 0, 'integrity'); ok(B.errs.length === 0, 'no page errors', B.errs.slice(0, 3));
 } catch (e) { ok(false, 'CRASH ' + (e.stack || e)); }

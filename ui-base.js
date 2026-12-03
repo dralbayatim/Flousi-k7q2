@@ -33,25 +33,7 @@ function opsForm(kind) {
 SCREENS.ops = (sub, p) => { if (sub === 'edit') return editScreen(view.p.id); const kind = view.p.kind || 'expense';
   return h('div', {}, h('h1', {}, 'عملية جديدة'), seg([['expense', 'مصروف'], ['income', 'دخل'], ['transfer', 'تحويل'], ['reconcile', 'مطابقة نقد'], ['fx', 'تحويل العملات']], kind, k => go('ops', null, { kind: k })), kind === 'fx' ? fxForm() : opsForm(kind), txList2()); };
 
-function openingWizard() {
-  const rows = h('div', {}), lab = (t, c) => h('label', { class: 'f' }, h('span', {}, t), c), mk = (pre = {}) => { const r = h('div', { class: 'orow card' }); const f = {};
-    f.name = h('input', { placeholder: 'مثال: نقد في الجيب', value: pre.name || '' }); f.type = h('select', {}, typeOpts().map(([k, v]) => h('option', { value: k }, v))); if (pre.type && typeOpts().some(o => o[0] === pre.type)) f.type.value = pre.type;
-    f.cur = h('select', {}, [['IQD', 'دينار عراقي'], ['USD', 'دولار']].map(([k, t]) => h('option', { value: k }, t))); if (pre.cur) f.cur.value = pre.cur; f.amount = h('input', { placeholder: 'اتركه فارغاً إن لم يوجد', inputmode: 'decimal' });
-    f.rate = h('input', { placeholder: 'مثال: 150000', inputmode: 'decimal' }); const rl = lab('متوسط سعر شرائه: دينار لكل 100 دولار (اختياري)', f.rate);
-    const sync = () => { rl.hidden = f.cur.value !== 'USD'; }; f.cur.onchange = sync; sync(); r._f = f;
-    r.append(lab('اسم الحساب', f.name), lab('النوع', f.type), lab('العملة', f.cur), lab('كم فيه الآن؟', f.amount), rl, btn('حذف هذا السطر', () => { if (confirm('حذف هذا السطر من النموذج؟\nلم يُحفظ بعد، فلن يُحذف أي حساب أو بيانات محفوظة.')) r.remove(); }, 'mini alt')); rows.append(r); };
-  const kept = Object.values(S.acc).filter(a => a.name && a.type && L.TYPES[a.type] && (a.kind === 'asset' || a.kind === 'liab') && !a.metal && !a.debt && !S.post.some(p => p.a === a.id)); // حسابات بقيت بعد «تصفير الأرقام»
-  if (kept.length) kept.forEach(a => mk({ name: a.name, type: a.type, cur: a.cur || 'IQD' })); else { if (fOn('t_asset_cash')) mk({ name: 'نقد', type: 'asset_cash' }); if (fOn('t_visa')) mk({ name: 'فيزا', type: 'visa' }); if (fOn('t_asset_cash')) mk({ name: 'دولار', type: 'asset_cash', cur: 'USD' }); } if (!rows.children.length) mk();
-  const date = h('input', { type: 'date', value: L.today(), max: L.today() }), rate = h('input', { placeholder: 'مثال: 150000', inputmode: 'decimal' });
-  return h('div', {}, sect('الخطوة 1: ما تملكه اليوم', h('p', { class: 'mut' }, 'اكتب كم عندك الآن في كل حساب. لا يُحسب دخلاً. اترك الحساب الذي لا تملكه فارغاً. الذهب والفضة والراتب يأتيان بعد هذه الخطوة.'),
-      lab('تاريخ البدء', date)), rows, btn('+ إضافة حساب آخر (عقار، التزام...)', () => mk(), 'alt'),
-    sect('', lab('سعر الصرف اليوم: كم دينار يساوي 100 دولار (مطلوب إن أدخلت دولاراً)', rate), nabdRateBtn(v => { rate.value = String(v); toast('وُضع السعر في الخانة، ويُحفظ مع «سجّل وابدأ»'); }, 'ضعه في الخانة'),
-    btn('سجّل وابدأ', () => { try {
-      const data = [...rows.children].map(r => { const f = r._f, cur = f.cur.value, kind = L.TYPES[f.type.value][1]; if (!f.amount.value.trim()) return null;
-        if (cur === 'USD' && kind === 'liab') throw new Error('الالتزام بالدولار غير مدعوم'); return { name: f.name.value, type: f.type.value, cur, amount: L.parseAmount(f.amount.value, cur === 'USD' ? 2 : 0), r: cur === 'USD' ? (f.rate.value.trim() || rate.value.trim() ? L.parseAmount(f.rate.value || rate.value, 2) : (() => { throw new Error('اكتب سعر الصرف اليوم (كم دينار يساوي 100 دولار): مطلوب لحساب «' + f.name.value + '»'); })()) : null }; }).filter(Boolean);
-      if (!data.length) throw new Error('أدخل رصيد حساب واحد على الأقل'); const hasUsd = data.some(d => d.cur === 'USD');
-      act(() => { if (hasUsd) L.setRate(S, date.value, L.parseAmount(rate.value, 2)); L.opening(S, date.value, data); }, 'سُجّل. الآن أضف الراتب والذهب من «أموالي»').then(() => { if (S.x.openDate) go('home'); /* عند الفشل يبقى المعالج بمدخلاته */ }); } catch (e) { toast(e.message, true); } })));
-}
+// f1-v5: الرصيد الافتتاحي صار بخطوات (wallet-items.js)
 SCREENS.accts = (sub) => {
   if (sub === 'open' || !S.x.openDate && sub !== 'list') return h('div', {}, h('h1', {}, 'الحسابات'), openingWizard());
   const f = buildForm([{ k: 'name', l: 'اسم الحساب', t: 'text', req: true }, { k: 'type', l: 'النوع', t: 'select', opts: typeOpts() }, { k: 'cur', l: 'العملة', t: 'select', opts: [['IQD', 'دينار'], ['USD', 'دولار']] }],
@@ -366,7 +348,7 @@ MORE.push(['debts', 'الديون', () => { const p = view.p, D = L.debts(S), cu
     v => act(() => L.debtNew(S, { date: v.date, dir: v.dir, person: v.person, cur: v.cur === 'USD' ? 'USD' : 'IQD', amount: L.parseAmount(v.amount, v.cur === 'USD' ? 2 : 0), acct: v.acct, due: v.due || null, note: v.note }), 'سُجّل الدين'), 'سجّل'));
   return h('div', {}, list, repay, add); }]);
 // ---- الجمعيات ----
-MORE.push(['jams', 'الجمعيات', () => { const p = view.p, J = S.x.jams.map(j => L.jamState(S, j)), cur = p.id && J.find(j => j.id === p.id);
+MORE.push(['jams', 'الجمعيات (النظام القديم)', () => { const p = view.p, J = S.x.jams.filter(j => j.v !== 2).map(j => L.jamState(S, j)) /* f1-v5: الجمعيات القديمة فقط؛ الجديدة في «أموالي» ← الالتزامات */, cur = p.id && J.find(j => j.id === p.id);
   if (needAcct()) return needAcct();
   const list = sect(ti('الجمعيات', 'الجمعية'), J.length ? J.map(j => h('div', { class: 'tx' }, h('div', {}, j.name), row('القسط / الحصيلة', money(j.s) + ' / ' + money(j.pot)), row('الحالة', j.done ? 'اكتملت' : j.received ? `قبضتَ. بقي ${j.remaining} قسط (${money(j.remaining * j.s)} التزام)` : `دفعتَ ${j.paid} من ${j.turn} قبل القبض`),
     j.done ? null : h('div', {}, row('القسط القادم', j.next), btn('دفع قسط', () => go('more', 'jams', { id: j.id, mode: 'pay' }), 'mini'), j.received ? null : btn('قبض الحصيلة', () => go('more', 'jams', { id: j.id, mode: 'recv' }), 'mini')))) : emptyState('🔄', 'لا جمعيات', 'أنشئ جمعية من الأسفل لتتابع أقساطها ودورك في القبض.'));
@@ -374,7 +356,7 @@ MORE.push(['jams', 'الجمعيات', () => { const p = view.p, J = S.x.jams.ma
     v => act(() => p.mode === 'pay' ? L.jamPay(S, { id: cur.id, from: v.acct, date: v.date }) : L.jamReceive(S, { id: cur.id, to: v.acct, date: v.date }), p.mode === 'pay' ? 'سُجّل القسط' : 'سُجّل القبض').then(() => go('more', 'jams')), 'سجّل')) : null;
   const add = sect('جمعية جديدة', buildForm([{ k: 'name', l: 'الاسم', t: 'text', req: true }, { k: 'N', l: 'عدد الأعضاء', t: 'num', req: true }, { k: 's', l: 'القسط الشهري', t: 'num', req: true }, { k: 'turn', l: 'رقم دورك (شهر القبض)', t: 'num', req: true }, { ...dt('start', 'تاريخ أول قسط'), future: true }],
     v => act(() => L.jamNew(S, { name: v.name, N: Number(L.norm(v.N)), s: n0(v.s), turn: Number(L.norm(v.turn)), start: v.start }), 'أُنشئت الجمعية'), 'أنشئ'));
-  return h('div', {}, list, act1, add); }]);
+  return h('div', {}, list, act1, sect('', btn('جمعية جديدة (النظام الجديد)', () => go('accts', 'jamnew'), 'alt mini'))); }]);
 // ---- الأهداف ----
 // هدف الدولار يُعرض بالدولار ومعه ما يعادله بالدينار بآخر سعر صرف. هدف الدينار بالدينار فقط
 const gm = (g, n) => g.cur === 'USD' ? L.fmtUsd(n) : money(n);
@@ -431,7 +413,8 @@ const gdLater = () => { const today = L.today(), d = new Date(today + 'T00:00:00
 const gdClose = () => { const p = document.getElementById('gdpanel'); if (p) p._close('done'); };
 // أول فتح للرئيسية كل شهر (مرة في الجلسة، ولا تظهر فوق لوحة أخرى ولا في جلسة «ما الجديد»). ✕ أو لمسة خارجها = ذكّرني غداً
 let GD_TRIED = false;
-function goalDistMaybe() { if (GD_TRIED || view.tab !== 'home' || !S.x.openDate || NEWS_SHOWN || ($('#lock') && !$('#lock').hidden)) return; GD_TRIED = true;
+function goalDistMaybe() { /* f1-v5: توزيع الأهداف أول الشهر صار جزءاً من «إغلاق الشهر» */ }
+function goalDistMaybe_old() { if (GD_TRIED || view.tab !== 'home' || !S.x.openDate || NEWS_SHOWN || ($('#lock') && !$('#lock').hidden)) return; GD_TRIED = true;
   setTimeout(() => { if (view.tab !== 'home' || cPanelOpen()) { GD_TRIED = false; return; } const c = goalDistCard(); if (!c) return;
     cPanel('gdpanel', [c], why => { if (why === 'x' || why === 'out') gdLater(); }); }, 1200); }
 // ---- المتكررات والراتب ----

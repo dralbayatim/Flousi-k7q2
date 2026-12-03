@@ -25,7 +25,7 @@ export async function seed(ev) {
       L.buyPiece(S, { date: '2026-10-05', metal: 'G', karat: 18, mg: 4500, from: c, paid: 600000, form: 'jewelry', label: 'خاتم', price: 330000, rate: 15200000 });
       L.addPiece(S, { metal: 'S', mille: 999, mg: 250000, form: 'bullion', label: 'سبيكة فضة', cost: 0, price: 3500, rate: 15000000 });
       L.setValuation(S, { acct: id('بيت'), date: '2026-10-20', value: 95000000 });
-      L.recurNew(S, { kind: 'expense', name: 'إنترنت', amount: 25000, acct: c, cat: 'c_comm', src: null, day: 25, remind: 2, salary: false });
+      FPL.instNew(S, { name: 'إنترنت', place: 'شركة الإنترنت', kind: 'm', amount: 25000, n: null, start: '2026-11-25' }); FPL.incNew(S, { name: 'راتب المستشفى', amount: 1200000, acct: c, day: 2, salary: true }); S.x.incs[0].last = '2026-11';
       L.goalNew(S, { name: 'طوارئ', cur: 'IQD', target: 1200000, targetDate: '2027-11-01', priority: 1, kind: 'long' });
       L.debtNew(S, { date: '2026-10-01', dir: 'lent', person: 'علي', amount: 200000, acct: c, due: null, note: '' });
       L.transfer(S, { date: '2026-11-03', from: c, to: v, amount: 100000, amount2: 0, r: null, note: '' }); });

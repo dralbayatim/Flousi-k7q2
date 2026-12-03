@@ -544,7 +544,7 @@ MORE.push(['cats', 'الفئات', () => { const all = catList(true), used = {};
       catIco(n), h('div', { class: 'cn' }, h('b', {}, n), h('small', { class: 'mut' }, [g !== n ? g : null, used[id] ? used[id] + ' عملية' : 'لم تُستعمل', hid ? 'مخفية' : null].filter(Boolean).join(' · '))),
       h('div', { class: 'cb' }, btn('غيّر الاسم', () => ren(id), 'alt mini'), btn(hid ? 'أظهِر' : 'أخفِ', () => tog(id), 'alt mini'))); }))); }]);
 // التصفير: (1) التحليلات فقط، أو (2) كل شيء (الأرقام والسجل والتحليلات). قبله نسخة كاملة إلزامية، وبعده لقطة 30 يوماً للتراجع (آلية الاستعادة نفسها)
-const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later', 'flousi-ac'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+const RESET_LS = ['flousi-badges', 'flousi-adv', 'flousi-wpin', 'flousi-recon-later', 'flousi-ac', 'flousi-advstamp'], resetLsClear = () => { try { Object.keys(localStorage).filter(k => RESET_LS.includes(k) || /^flousi-(wrap|season)-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 const RESET = { bak: 0 };
 // حذف السجل: تُحذف العمليات القديمة وتُستبدل بعملية افتتاحية واحدة تحمل أرصدتك الحالية كما هي. تبقى قطع الذهب والجمعيات بعملياتها (لحساب أرباحها)، والتحليلات المحفوظة والأهداف والحسابات.
 // تُجرَّب على نسخة، ولا يُحفظ شيء إلا إذا تطابقت الأرصدة وصافي الثروة تماماً قبل وبعد.
@@ -552,7 +552,7 @@ function compactLog() {
   const cp = o => JSON.parse(JSON.stringify(o)), d0 = FStore.dump(S), C = FStore.build(cp(d0.tx), { state: cp(d0.state), sec: S.sec });
   if (!C.x.openDate) throw new Error('لا يوجد سجل لحذفه');
   L.snapMonths(C); const bal = X => Object.fromEntries(Object.keys(X.acc).map(id => [id, E.bal(X, id)])), nw = X => L.nwv(X, E.snap(X)), b0 = bal(C), nw0 = nw(C), n0 = C.tx.length;
-  const actv = new Set(C.tx.filter(t => !t.voided && !t.reverses).map(t => t.id)), keepIds = new Set(C.tx.filter(t => actv.has(t.id) && (t.meta && (t.meta.piece || t.meta.jam) || C.post.some(p => p.tx === t.id && p.piece))).map(t => t.id));
+  const actv = new Set(C.tx.filter(t => !t.voided && !t.reverses).map(t => t.id)), keepIds = new Set(C.tx.filter(t => actv.has(t.id) && (t.meta && (t.meta.piece || t.meta.jam || t.meta.inst || t.meta.asset) || C.post.some(p => p.tx === t.id && p.piece))).map(t => t.id));
   const net = {}; C.post.filter(p => actv.has(p.tx) && !keepIds.has(p.tx)).forEach(p => { const a = C.acc[p.a]; if (!(a.kind === 'asset' || a.kind === 'liab')) return; const z = net[p.a] || (net[p.a] = { n: 0, iqd: 0 }); z.n += p.n; z.iqd += p.iqd; });
   const DV = E.derive({ acc: C.acc, tx: C.tx.filter(t => !keepIds.has(t.id)), post: C.post.filter(p => !keepIds.has(p.tx)) }).usd, nwc0 = E.snap(C).nwc; // f1-v4.16: كلفة الدولار المحمولة
   for (const id in net) if (C.acc[id].cur === 'USD' && net[id].n !== 0) { const w = DV[id]; if (!w || BigInt(Math.abs(net[id].n)) !== w.B) throw new Error('رصيد دولار غير متسق'); net[id].iqd = (C.acc[id].kind === 'liab' ? -1 : 1) * Number(w.C); }
@@ -567,9 +567,9 @@ function compactLog() {
   C.x.audit = [...(C.x.audit || []), { t: Date.now(), action: 'reset_log', n: n0 }].slice(-500); return { C, removed: n0 - C.tx.length };
 }
 const RESET_INFO = {
-  ana: { t: 'حذف التحليلات', del: ['لقطات الأشهر وبطاقات «شهري» والإنجازات والنصائح التي أخفيتها'], keep: ['كل عملياتك وأرصدتك وحساباتك وأهدافك'], note: 'تُحسب التحليلات من جديد من عملياتك تلقائياً.' },
-  log: { t: 'حذف السجل', del: ['تاريخ العمليات القديمة (كل مصروف ودخل وتحويل)', 'مصروفات ودخل الشهر الحالي في التقارير'], keep: ['أرصدتك الحالية بالضبط وصافي ثروتك (يُتحقق منها قبل الحفظ)', 'التحليلات المحفوظة', 'الحسابات والأهداف والفئات وقطع الذهب والجمعيات'], note: 'تُستبدل العمليات القديمة بعملية افتتاحية واحدة. لن تستطيع رؤية تفاصيلها بعد الآن، لكن النسخة الاحتياطية تُرجعها.' },
-  num: { t: 'تصفير الأرقام', del: ['كل الأرصدة والعمليات والذهب والديون والجمعيات', 'المبالغ المحجوزة للأهداف'], keep: ['أسماء حساباتك وأنواعها (الفيزا والنقد وغيرها)', 'الأهداف التي أضفتها بأهدافها ومواعيدها', 'الفئات والإعدادات والأسعار والمتكررات'], note: 'يُفتح الرصيد الافتتاحي من جديد بنفس حساباتك، فتكتب أرقامك الجديدة فقط.' },
+  ana: { t: 'حذف التحليلات', del: ['لقطات الأشهر وبطاقات «حصاد الشهر» والإنجازات والنصائح التي أخفيتها'], keep: ['كل عملياتك وأرصدتك وحساباتك وأهدافك'], note: 'تُحسب التحليلات من جديد من عملياتك تلقائياً.' },
+  log: { t: 'حذف السجل', del: ['تاريخ العمليات القديمة (كل مصروف ودخل وتحويل)', 'مصروفات ودخل الشهر الحالي في التقارير'], keep: ['أرصدتك الحالية بالضبط وصافي ثروتك (يُتحقق منها قبل الحفظ)', 'التحليلات المحفوظة', 'الحسابات والأهداف والفئات وقطع الذهب والجمعيات والأقساط ودفعاتها'], note: 'تُستبدل العمليات القديمة بعملية افتتاحية واحدة. لن تستطيع رؤية تفاصيلها بعد الآن، لكن النسخة الاحتياطية تُرجعها.' },
+  num: { t: 'تصفير الأرقام', del: ['كل الأرصدة والعمليات والذهب والديون والجمعيات', 'المبالغ المحجوزة للأهداف'], keep: ['أسماء حساباتك وأنواعها (الفيزا والنقد وغيرها)', 'الأهداف التي أضفتها بأهدافها ومواعيدها', 'بطاقات الدخل الثابت والأقساط', 'الفئات والإعدادات والأسعار'], note: 'يُفتح الرصيد الافتتاحي من جديد بنفس حساباتك، فتكتب أرقامك الجديدة فقط.' },
   all: { t: 'البدء من جديد', del: ['كل شيء: الحسابات والعمليات والأهداف والذهب والديون والتحليلات والسجل'], keep: ['حسابك والنسخ الاحتياطية خارج التطبيق', 'إعداداتك (اختياري)'], note: 'يعود التطبيق كأنك فتحته أول مرة.' }
 };
 MORE.push(['reset', 'التصفير', () => { const k = view.p.k || 'ana', keep = view.p.keep !== false, bakOk = S.x.backup && S.x.backup.t >= RESET.bak && RESET.bak > 0, I = RESET_INFO[k];
@@ -582,8 +582,10 @@ MORE.push(['reset', 'التصفير', () => { const k = view.p.k || 'ana', keep 
       if (k === 'log') { const { C } = compactLog(); await commit(C, 'حُذف السجل.'); return; }
       const fresh = FStore.build([], {});
       if (k === 'num') { Object.values(S.acc).forEach(a => { if (!a.debt) fresh.acc[a.id] = cp(a); });
-        fresh.rate = S.rate; fresh.price = cp(S.price); ['set', 'limits', 'goalsDef', 'rates', 'prices', 'seq', 'recur'].forEach(f => { if (S.x[f] !== undefined) fresh.x[f] = cp(S.x[f]); });
-        fresh.x.goalsDef.forEach(g => { g.skipped = 0; }); fresh.x.audit = [...cp(S.x.audit), { t: Date.now(), action: 'reset_num', n: S.tx.length }].slice(-500); await commit(fresh, 'صُفّرت الأرقام.'); return; }
+        fresh.rate = S.rate; fresh.price = cp(S.price); ['set', 'limits', 'goalsDef', 'rates', 'prices', 'seq', 'recur', 'incs', 'insts', 'consults', 'v5'].forEach(f => { if (S.x[f] !== undefined) fresh.x[f] = cp(S.x[f]); });
+        const k0 = L.mkey(L.today()), pm = L.prevMonth(k0); // f1-v5: بطاقات الدخل والأقساط تبقى بأسمائها وتبدأ من هذا الشهر بلا متأخرات
+        fresh.x.goalsDef.forEach(g => { g.skipped = 0; if (g.t === 'gold') { g.buys = []; g.start = k0; } }); fresh.x.incs.forEach(i => { i.last = null; i.hist = []; });
+        fresh.x.insts.forEach(q => { q.pre = []; for (let m = L.mkey(q.start), i = 0; m <= pm && i < 600; i++, m = FPL.mAdd(m, 1)) q.pre.push(m); }); fresh.x.round = null; fresh.x.closed = {}; fresh.x.audit = [...cp(S.x.audit), { t: Date.now(), action: 'reset_num', n: S.tx.length }].slice(-500); await commit(fresh, 'صُفّرت الأرقام.'); return; }
       if (keep) { fresh.x.set = cp(S.x.set); fresh.x.limits = cp(S.x.limits); }
       fresh.x.audit = [{ t: Date.now(), action: 'reset_all', n: S.tx.length }]; await commit(fresh, 'صُفّر كل شيء.'); }
     catch (e) { toast('تعذّر التصفير: ' + (e.message || e) + ' — لم يتغير شيء', true); } };

@@ -11,7 +11,7 @@ const FSelfTest3 = (() => {
     await St.run(be, S, () => { L.setRate(S, '2026-06-01', 15000000); L.opening(S, '2026-06-01', [{ name: 'نقد', type: 'asset_cash', amount: opt.cash ?? 5000000 }, { name: 'بيت', type: 'other', amount: 20000000 }]); });
     const cash = Object.values(S.acc).find(a => a.name === 'نقد').id;
     for (const m of ['2026-07', '2026-08', '2026-09', '2026-10']) await St.run(be, S, () => { L.income(S, { date: m + '-05', acct: cash, src: 'inc_salary', amount: 2000000 }); L.expense(S, { date: m + '-10', acct: cash, cat: 'c_food', amount: 600000 }); L.expense(S, { date: m + '-12', acct: cash, cat: 'c_ent', amount: 200000 }); });
-    if (opt.recur) await St.run(be, S, () => L.recurNew(S, { kind: 'income', name: 'الراتب', amount: 2500000, acct: cash, src: 'inc_salary', day: 5, remind: 2, salary: true }));
+    if (opt.recur) await St.run(be, S, () => FPL.incNew(S, { name: 'الراتب', amount: 2500000, acct: cash, day: 5, salary: true })); // f1-v5: الراتب بطاقة دخل ثابت
     return { be, S, cash }; };
   T('الراتب: من المتكرر المعلَّم «راتب»', async () => { const { S } = await seed({ recur: true }); eq(M.salary(S, today), { amount: 2500000, from: 'recurring' }); });
   T('الراتب: متوسط آخر 3 أشهر مكتملة عند غياب المتكرر', async () => { const { S } = await seed(); eq(M.salary(S, today), { amount: 2000000, from: 'average' }); });

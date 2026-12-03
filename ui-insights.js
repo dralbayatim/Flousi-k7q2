@@ -105,11 +105,8 @@ function metalsComment(p) { if (p == null) return 'لم تحدد نسبة. لن 
 function savingsSettings() { const st = S.x.set, G = L.goalView(S), cur = st.savingsGoal && G.find(g => g.id === st.savingsGoal), sv = FM.savings(S), al = FM.alloc(S);
   const mp = st.metalsPct == null ? null : st.metalsPct, now = al.total ? al.parts.filter(p => p.n === 'ذهب' || p.n === 'فضة').reduce((a, p) => a + p.p, 0) : null;
   const adv = cur ? FM.goalAdviceText(S, cur.iqd ? cur.iqd.target : cur.target, cur.targetDate) : null;
-  return h('div', {}, sect('هدف المدخرات (الطوارئ)', h('p', { class: 'mut' }, 'أنت تحدد المبلغ والموعد من «الأهداف»، ثم تختار هنا أي هدف هو مدخراتك. المعادن لا تُحسب ضمنه.'),
-      h('label', { class: 'f' }, h('span', {}, 'الهدف'), h('select', { onchange: e => act(() => { st.savingsGoal = e.target.value || null; }, 'حُفظ') }, h('option', { value: '' }, '— لم يُحدد —'), G.map(g => h('option', { value: g.id, selected: g.id === st.savingsGoal }, g.name)))),
-      sv ? row('المدخرات الآن', money(sv.amount) + (sv.salaries != null ? ' (' + sv.salaries + ' راتب)' : '')) : null, sv ? row('الهدف', money(sv.target) + ' — ' + sv.pct + '%') : null,
-      adv ? h('div', { class: 'adv a-' + adv.lv }, h('b', {}, 'تعليق المستشار'), h('p', { class: 'advt' }, adv.text)) : null,
-      !G.length ? btn('أنشئ هدفاً', () => go('more', 'goals'), 'alt mini') : null),
+  return h('div', {}, sect('الادخار', h('p', { class: 'mut' }, 'الادخار صندوق واحد بأهداف متعددة في «أموالي» ← الالتزامات ← الادخار. المستشار يقيس مجموعه على 6 رواتب (أو على هدف «طوارئ» إن وُجد).'),
+      sv ? row('المدّخر الآن', money(sv.amount) + (sv.salaries != null ? ' (' + sv.salaries + ' راتب)' : '')) : null, btn('افتح الادخار', () => go('accts', 'save'), 'alt mini')),
     sect('نسبة المعادن المستهدفة من أصولك', h('p', { class: 'mut' }, 'أنت تحددها (اتركها فارغة إن لم تقرر بعد). الآن: ' + (now == null ? '—' : (Math.round(now * 10) / 10) + '%')),
       h('label', { class: 'f' }, h('span', {}, 'النسبة %'), h('input', { value: mp == null ? '' : String(mp), inputmode: 'numeric', placeholder: 'غير محددة', onchange: e => { const v = L.norm(e.target.value).trim();
         if (v === '') return act(() => { st.metalsPct = null; }, 'أُلغيت النسبة'); const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 100) return toast('أدخل رقماً صحيحاً من 0 إلى 100', true); act(() => { st.metalsPct = n; }, 'حُفظت النسبة'); } })),
@@ -123,7 +120,9 @@ const nabdScreen = () => {
   return h('div', { class: 'pub' }, head, seg([['now', 'الآن'], ['why', 'لماذا تحرّك'], ['mine', 'أموالي']], tab, k => go('nabd', null, { t: k })), ...(tab === 'archive' ? nabdArchive() : tab === 'why' ? nabdWhy() : tab === 'mine' ? nabdMine() : [...nabdNow(), S.x.openDate ? ratesBlock() : null]), tab !== 'archive' ? sect('', btn('🗄 أرشيف السوق ومحرك الاكتشافات', () => go('nabd', null, { t: 'archive' }), 'alt')) : null);
 };
 // f1-v4.16: زر عائم «⊕ اعتمد السعر» في أسفل «نبض السوق» يفتح نافذة الأسعار
-SCREENS.nabd = (...a) => { const o = nabdScreen(...a); if (S.x.openDate && o) { o.style.paddingBottom = '64px'; } if (S.x.openDate && o) o.append(h('button', { class: 'fabw pub', onclick: () => priceSheet() }, '⊕ اعتمد السعر')); return o; };
+// f1-v5: زر «اعتمد السعر» خارج الصفحة المتحركة (في body) فلا يتحرك مع السحب ولا يبدأ منه سحب، ويظهر في «نبض السوق» فقط
+SCREENS.nabd = (...a) => { const o = nabdScreen(...a); if (S.x.openDate && o) { o.style.paddingBottom = '64px';
+    setTimeout(() => { if (!o.isConnected || !o.closest('#app') || view.tab !== 'nabd') return; let b = document.getElementById('fabw'); if (!b) { b = h('button', { id: 'fabw', class: 'fabw pub noswipe', onclick: () => priceSheet() }, '⊕ اعتمد السعر'); document.body.append(b); } }, 0); } return o; };
 // ===== الخصوصية (f1-v3.1): «إخفاء الثروة» يخفي كل الأرقام المالية بصرياً في كل الشاشات، مثل تطبيقات البنوك =====
 // بصري فقط: يغيّر النص المعروض على الشاشة، ولا يلمس الحسابات ولا البيانات ولا التقارير ولا المستشار.
 // أسعار السوق العامة (نبض السوق، سعر الصرف) ليست من ثروتك فتبقى ظاهرة (وسم pub)، أما ما يخصك داخلها فيُخفى (وسم priv).
