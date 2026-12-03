@@ -60,3 +60,32 @@
 {"n":564,"id":"xag_usd","v":44.53,"t":"2026-12-02T18:58:15.000Z","at":"2026-12-02T18:58:26.714Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":565,"id":"xau_usd","v":3662.17,"t":"2026-12-02T21:02:16.000Z","at":"2026-12-02T21:02:40.219Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":566,"id":"xag_usd","v":44.71,"t":"2026-12-02T21:02:15.000Z","at":"2026-12-02T21:02:40.219Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":567,"id":"xau_usd","v":3660.83,"t":"2026-12-02T22:52:46.000Z","at":"2026-12-02T22:52:59.155Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":568,"id":"xag_usd","v":44.54,"t":"2026-12-02T22:52:45.000Z","at":"2026-12-02T22:52:59.155Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":569,"id":"xau_usd","v":3641.02,"t":"2026-12-03T00:58:46.000Z","at":"2026-12-03T00:59:06.195Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":570,"id":"xag_usd","v":44.2,"t":"2026-12-03T00:58:45.000Z","at":"2026-12-03T00:59:06.195Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":571,"id":"breakeven10y","v":2.16,"t":"2026-12-02","at":"2026-12-03T00:59:06.195Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":572,"id":"xau_usd","v":3671.66,"t":"2026-12-03T03:35:46.000Z","at":"2026-12-03T03:36:11.794Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":573,"id":"xag_usd","v":45.74,"t":"2026-12-03T03:35:45.000Z","at":"2026-12-03T03:36:11.794Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":574,"id":"xau_usd","v":3650.92,"t":"2026-12-03T05:59:46.000Z","at":"2026-12-03T05:59:55.076Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":575,"id":"xag_usd","v":45.46,"t":"2026-12-03T05:59:46.000Z","at":"2026-12-03T05:59:55.076Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":576,"id":"xau_usd","v":3655.56,"t":"2026-12-03T08:27:12.000Z","at":"2026-12-03T08:27:35.039Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":577,"id":"xag_usd","v":45.53,"t":"2026-12-03T08:27:11.000Z","at":"2026-12-03T08:27:35.039Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":578,"id":"usd_iqd_parallel","v":166700,"t":"2026-12-03T07:39:51.000Z","at":"2026-12-03T08:27:35.039Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-drops-in-Baghdad-Erbil","kind":"obs"}
+{"n":579,"id":"usd_iqd_shops_baghdad","v":{"sell":167250,"buy":166250},"t":"2026-12-03T07:39:51.000Z","at":"2026-12-03T08:27:35.039Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-drops-in-Baghdad-Erbil","kind":"obs"}
+{"n":580,"id":"xau_usd","v":3732.4,"t":"2026-12-03T11:04:42.000Z","at":"2026-12-03T11:05:06.947Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":581,"id":"xag_usd","v":46.38,"t":"2026-12-03T11:04:42.000Z","at":"2026-12-03T11:05:06.947Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":582,"id":"xau_usd","v":3764.28,"t":"2026-12-03T13:30:43.000Z","at":"2026-12-03T13:30:48.908Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":583,"id":"xag_usd","v":46.38,"t":"2026-12-03T13:30:42.000Z","at":"2026-12-03T13:30:48.908Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":584,"id":"xau_usd","v":3753.56,"t":"2026-12-03T16:02:13.000Z","at":"2026-12-03T16:02:35.664Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":585,"id":"xag_usd","v":46.33,"t":"2026-12-03T16:02:12.000Z","at":"2026-12-03T16:02:35.664Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":586,"id":"usd_iqd_parallel","v":167000,"t":"2026-12-03T13:55:11.000Z","at":"2026-12-03T16:02:35.664Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-climbs-against-Iraqi-dinar-in-Baghdad-Erbil-6","kind":"obs"}
+{"n":587,"id":"usd_iqd_shops_baghdad","v":{"sell":167500,"buy":166500},"t":"2026-12-03T13:55:11.000Z","at":"2026-12-03T16:02:35.664Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-climbs-against-Iraqi-dinar-in-Baghdad-Erbil-6","kind":"obs"}
+{"n":588,"id":"fed_target_upper","v":4,"t":"2026-12-03","at":"2026-12-03T16:02:35.664Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":589,"id":"fed_target_lower","v":3.75,"t":"2026-12-03","at":"2026-12-03T16:02:35.664Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":590,"id":"dxy","v":104.92,"t":"2026-12-03","at":"2026-12-03T16:02:35.664Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
+{"n":591,"id":"xau_usd","v":3751.58,"t":"2026-12-03T18:01:13.000Z","at":"2026-12-03T18:01:25.466Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":592,"id":"xag_usd","v":46.43,"t":"2026-12-03T18:01:12.000Z","at":"2026-12-03T18:01:25.466Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":593,"id":"ust10y","v":5.06,"t":"2026-12-01","at":"2026-12-03T18:01:25.466Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":594,"id":"ust2y","v":4.84,"t":"2026-12-01","at":"2026-12-03T18:01:25.466Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":595,"id":"real10y","v":2.88,"t":"2026-12-01","at":"2026-12-03T18:01:25.466Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
