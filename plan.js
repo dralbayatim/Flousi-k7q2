@@ -185,7 +185,6 @@ const FPL = (() => {
   const salaryOf = S => { const i = S.x.incs.find(x => !x.arch && x.salary) || S.x.incs.find(x => !x.arch); return i ? iqd(S, i.acct, i.amount) : 0; };
   function monthlyCommit(S, today = L.today()) { let jam = 0, inst = 0, save = 0;
     S.x.jams.filter(j => isV2(j) && !j.arch).forEach(j => { const I = jamInfo(S, j, today); if (!I.ended) jam += I.pay; });
-    S.x.jams.filter(j => !isV2(j) && !j.arch).forEach(j => { try { if (!L.jamState(S, j).done) jam += j.s; } catch (e) {} });
     S.x.insts.filter(q => !q.arch && q.active !== false).forEach(q => { const I = instInfo(S, q, today); if (!I.done) inst += q.kind === 'y' ? Math.round(q.amount / 12) : q.amount; });
     goalsAll(S, today).filter(g => !g.arch && !g.done).forEach(g => { save += g.monthly || 0; });
     return { jam, inst, save, total: jam + inst + save }; }

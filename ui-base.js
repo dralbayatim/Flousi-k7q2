@@ -347,16 +347,8 @@ MORE.push(['debts', 'الديون', () => { const p = view.p, D = L.debts(S), cu
       { k: 'due', l: 'تاريخ الاستحقاق (اختياري)', t: 'date', future: true }, { k: 'note', l: 'ملاحظة', t: 'text' }],
     v => act(() => L.debtNew(S, { date: v.date, dir: v.dir, person: v.person, cur: v.cur === 'USD' ? 'USD' : 'IQD', amount: L.parseAmount(v.amount, v.cur === 'USD' ? 2 : 0), acct: v.acct, due: v.due || null, note: v.note }), 'سُجّل الدين'), 'سجّل'));
   return h('div', {}, list, repay, add); }]);
-// ---- الجمعيات ----
-MORE.push(['jams', 'الجمعيات (النظام القديم)', () => { const p = view.p, J = S.x.jams.filter(j => j.v !== 2).map(j => L.jamState(S, j)) /* f1-v5: الجمعيات القديمة فقط؛ الجديدة في «أموالي» ← الالتزامات */, cur = p.id && J.find(j => j.id === p.id);
-  if (needAcct()) return needAcct();
-  const list = sect(ti('الجمعيات', 'الجمعية'), J.length ? J.map(j => h('div', { class: 'tx' }, h('div', {}, j.name), row('القسط / الحصيلة', money(j.s) + ' / ' + money(j.pot)), row('الحالة', j.done ? 'اكتملت' : j.received ? `قبضتَ. بقي ${j.remaining} قسط (${money(j.remaining * j.s)} التزام)` : `دفعتَ ${j.paid} من ${j.turn} قبل القبض`),
-    j.done ? null : h('div', {}, row('القسط القادم', j.next), btn('دفع قسط', () => go('more', 'jams', { id: j.id, mode: 'pay' }), 'mini'), j.received ? null : btn('قبض الحصيلة', () => go('more', 'jams', { id: j.id, mode: 'recv' }), 'mini')))) : emptyState('🔄', 'لا جمعيات', 'أنشئ جمعية من الأسفل لتتابع أقساطها ودورك في القبض.'));
-  const act1 = cur ? sect(cur.name + ' — ' + (p.mode === 'pay' ? 'دفع قسط' : 'قبض'), buildForm([dt(), { k: 'acct', l: p.mode === 'pay' ? 'يُدفع من' : 'تدخل إلى', t: 'select', opts: iqOpts() }],
-    v => act(() => p.mode === 'pay' ? L.jamPay(S, { id: cur.id, from: v.acct, date: v.date }) : L.jamReceive(S, { id: cur.id, to: v.acct, date: v.date }), p.mode === 'pay' ? 'سُجّل القسط' : 'سُجّل القبض').then(() => go('more', 'jams')), 'سجّل')) : null;
-  const add = sect('جمعية جديدة', buildForm([{ k: 'name', l: 'الاسم', t: 'text', req: true }, { k: 'N', l: 'عدد الأعضاء', t: 'num', req: true }, { k: 's', l: 'القسط الشهري', t: 'num', req: true }, { k: 'turn', l: 'رقم دورك (شهر القبض)', t: 'num', req: true }, { ...dt('start', 'تاريخ أول قسط'), future: true }],
-    v => act(() => L.jamNew(S, { name: v.name, N: Number(L.norm(v.N)), s: n0(v.s), turn: Number(L.norm(v.turn)), start: v.start }), 'أُنشئت الجمعية'), 'أنشئ'));
-  return h('div', {}, list, act1, sect('', btn('جمعية جديدة (النظام الجديد)', () => go('accts', 'jamnew'), 'alt mini'))); }]);
+// ---- الجمعيات: f1-v5 النظام الجديد وحده، في «أموالي» ← الالتزامات. الرابط القديم يُحوَّل إليها ----
+MORE.push(['jams', 'الجمعيات', () => { setTimeout(() => { BACKNAV = false; go('accts'); }, 0); return h('p', { class: 'mut' }, '…'); }]);
 // ---- الأهداف ----
 // هدف الدولار يُعرض بالدولار ومعه ما يعادله بالدينار بآخر سعر صرف. هدف الدينار بالدينار فقط
 const gm = (g, n) => g.cur === 'USD' ? L.fmtUsd(n) : money(n);

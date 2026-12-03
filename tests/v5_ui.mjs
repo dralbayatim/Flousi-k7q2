@@ -79,6 +79,27 @@ try {
   // ---- 10) الإعدادات: الرجوع إلى المصدر، وزر الأسعار ----
   await ev(() => go('insights')); await W(150); await page.locator('button.gear').click(); await W(150); await page.locator('#app .back').click(); await W(150); eq(await v(), 'insights/', 'رجوع الإعدادات يعيد إلى تحليلاتي');
   await ev(() => go('nabd')); await W(300); ok(await ev(() => !!document.getElementById('fabw') && !document.querySelector('#app .fabw')), 'زر الأسعار خارج الصفحة'); await ev(() => go('home')); await W(150); ok(await ev(() => !document.getElementById('fabw')), 'الزر يختفي خارج نبض السوق');
+  // ---- 10ب) تعديل عملية بثلاث خطوات، والأسهم بخطوات، وتحويل رابط الجمعيات القديمة ----
+  { const tid = await ev(() => S.tx.slice().reverse().find(t => t.type === 'expense' && !t.voided && !t.reverses && !(t.meta && (t.meta.jam || t.meta.inst))).id), a0 = await ev(i => { const p = S.post.find(x => x.tx === i && S.acc[x.a].kind === 'asset'); return [p.a, -p.n]; }, tid);
+    const b0 = await bal(a0[0]); await ev(i => { wzReset('edit:' + i); go('ops', 'edit', { id: i, back: { kind: 'log' } }); }, tid); await W(200);
+    eq(await page.locator('.wzdots i').count(), 3, 'تعديل العملية: ثلاث خطوات'); ok((await page.locator('.qamt b').textContent()).replace(/,/g, '') === String(a0[1]), 'المبلغ الأصلي معبّأ');
+    for (let i = 0; i < 12; i++) await page.locator('.qpad button[aria-label="مسح"]').click(); await padN('1234'); await next(); ok(await page.locator('.qcats button.on').count() >= 1, 'الفئة الأصلية مختارة'); await next();
+    ok((await txt()).includes('كانت') && (await txt()).includes('تصبح'), 'الخلاصة: كانت وتصبح'); await click('.wznav .wzn', 'احفظ التعديل'); ok(await page.locator('#askp').count() === 1, 'تأكيد بنعم أو لا'); await click('#askp button', 'نعم، احفظ'); await W(300);
+    ok(await ev(i => S.tx.find(t => t.id === i).voided, tid), 'القديمة معكوسة'); eq(await bal(a0[0]), b0 + a0[1] - 1234, 'الرصيد بعد التعديل'); ok((await txt()).includes('السجل'), 'يعود إلى السجل'); }
+  { const jt = await ev(() => { const t = S.tx.find(t => t.type === 'expense' && !t.voided && !t.reverses && t.meta && t.meta.jam); return t ? t.id : null; });
+    if (jt) { const m0 = await ev(i => JSON.stringify(S.tx.find(t => t.id === i).meta), jt); await ev(i => { wzReset('edit:' + i); go('ops', 'edit', { id: i, back: { kind: 'log' } }); }, jt); await W(200); await next(); await next(); await click('.wznav .wzn', 'احفظ التعديل'); await click('#askp button', 'نعم، احفظ'); await W(300);
+      eq(await ev(() => JSON.stringify(S.tx[S.tx.length - 1].meta)), m0, 'تعديل دفعة الجمعية يحفظ ربطها'); } else ok(false, 'لا دفعة جمعية للاختبار'); }
+  { const c1 = await bal(ids.c); await ev(() => stockGo('new')); await W(200); eq(await page.locator('.wzdots i').count(), 3, 'سهم جديد: ثلاث خطوات');
+    await page.locator('.wzbody input').first().fill('شركة اختبار'); await next(); const ii = page.locator('.wzbody input.amtin'); await ii.nth(0).fill('10'); await ii.nth(1).fill('5000'); await W(100); await next();
+    await click('[data-acct="' + ids.c + '"]'); await next(); await W(300); const sk = await ev(() => FSK.view(S).find(x => S.acc[x.id].name === 'شركة اختبار'));
+    ok(sk && sk.qty === 10000 && sk.cost === 50000, 'السهم: 10 أسهم بتكلفة 50,000', sk); eq(await bal(ids.c), c1 - 50000, 'دُفع من النقد');
+    await ev(i => stockGo('sell', i), sk.id); await W(200); eq(await page.locator('.wzdots i').count(), 3, 'بيع: ثلاث خطوات'); await page.locator('.wzbody input.amtin').nth(1).fill('6000'); await W(100); await next(); await click('[data-acct="' + ids.c + '"]'); await next();
+    await click('.wznav .wzn', 'أكّد البيع'); await click('#askp button', 'نعم، بِع'); await W(300); const s2 = await ev(i => FSK.view(S).find(x => x.id === i), sk.id);
+    ok(s2.qty === 0 && s2.realized === 10000, 'البيع: محقق 10,000', s2); eq(await bal(ids.c), c1 + 10000, 'النقد بعد البيع');
+    await ev(i => stockGo('price', i), sk.id); await W(150); ok(await page.locator('.wz').count() === 1, 'تحديث السعر معالج'); await click('.wzx');
+    await ev(() => stockGo('divnew')); await W(150); eq(await page.locator('.wzdots i').count(), 3, 'التوزيع: ثلاث خطوات'); await click('.wzx'); }
+  await ev(() => go('more', 'jams')); await W(200); eq(await v(), 'accts/', 'رابط الجمعيات القديم يفتح «أموالي»');
+  ok(!(await ev(() => MORE.find(x => x[0] === 'jams')[1])).includes('القديم'), 'لا «النظام القديم»');
   // ---- 11) سلامة نهائية ----
   ok(await ev(() => L.integrity(S).length === 0 && E.identity(E.snap(S))), 'السلامة والهوية في النهاية', await ev(() => L.integrity(S)));
   ok(!errs.length, 'لا أخطاء JS', errs);

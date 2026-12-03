@@ -81,7 +81,7 @@ WSUB.cardnew = () => wizard({ key: 'cardnew', title: 'بطاقة جديدة', ex
       field('اسم البطاقة', h('input', { value: d.name || '', placeholder: (ASSET_KINDS.find(x => x[0] === d.kind) || [])[2] || '', oninput: e => { d.name = e.target.value; } }))) }],
   finish: async d => { const k = ASSET_KINDS.find(x => x[0] === d.kind), name = String(d.name || '').trim() || k[2];
     if (d.kind === 'stock' && wcards().some(c => c.kind === 'stock')) { toast('بطاقة الأسهم موجودة', true); return false; }
-    const r = await act(() => { const id = 'k' + S.x.seq++; S.x.set.wcards = wcards().concat([{ id, name, ic: k[1], kind: d.kind }]); return id; }, 'أُضيفت البطاقة'); if (r) { go('accts'); return true; } return false; } });
+    const r = await act(() => { const id = 'k' + S.x.seq++; S.x.set.wcards = wcards().concat([{ id, name, ic: k[1], kind: d.kind }]); if (d.kind === 'stock' && S.x.set.feat && S.x.set.feat.stocks === false) delete S.x.set.feat.stocks; return id; }, 'أُضيفت البطاقة'); if (r) { go('accts'); return true; } return false; } });
 
 // ---------- الديون: الأشخاص، دين جديد، السداد ----------
 WSUB.person = p => { const D = L.debts(S).filter(d => d.person === p.name), open = D.filter(d => !d.settled), U = d => d.cur === 'USD', amt = (d, n) => U(d) ? L.fmtUsd(n) : money(n);
@@ -150,7 +150,7 @@ function jamWizard(key, title, j) { const st = wzState(key, () => jamDraft(j)), 
       const r = await act(() => j ? (FPL.jamEdit2(S, j.id, o), j.id) : FPL.jamNew2(S, o), j ? 'حُفظ التعديل' : 'أُنشئت الجمعية'); if (r) { go('accts', 'jam', { id: r }); return true; } return false; } }); }
 WSUB.jamnew = () => jamWizard('jamnew', 'جمعية جديدة');
 WSUB.jamedit = p => { const j = S.x.jams.find(x => x.id === p.id); return j && FPL.isV2(j) ? jamWizard('jamedit:' + j.id, 'تعديل ' + j.name, j) : h('p', {}, 'الجمعية غير موجودة.'); };
-WSUB.jam = p => { const j = S.x.jams.find(x => x.id === p.id); if (!j) return h('div', {}, backTo('accts'), h('p', {}, 'الجمعية غير موجودة.')); if (!FPL.isV2(j)) { go('more', 'jams', { id: j.id }); return h('div'); }
+WSUB.jam = p => { const j = S.x.jams.find(x => x.id === p.id); if (!j || !FPL.isV2(j)) return h('div', {}, backTo('accts'), h('p', {}, 'الجمعية غير موجودة.'));
   const I = FPL.jamInfo(S, j), k = L.mkey(L.today());
   const pay = x => jamAct(j, x, 'pay'), recv = x => jamAct(j, x, 'recv');
   return h('div', {}, backTo('accts'), h('h1', {}, j.name),

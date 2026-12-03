@@ -50,7 +50,7 @@ function cardItems(c) { const V = wVals();
     return [...P.map(p => ({ id: p.id, piece: p.id, el: () => tileBtn('mt ' + (p.metal === 'G' ? 'gold' : 'silver'), { 'data-piece': p.id, onclick: () => go('accts', 'piece', { id: p.id }) }, [h('i', { class: 'mic' }, p.form === 'bullion' ? '▬' : '◯'), h('span', { class: 'wn' }, p.label || (p.metal === 'G' ? 'ذهب' : 'فضة')), h('b', {}, L.fmt(p.theo)), h('small', {}, fineTxt(p)), h('small', {}, gramsOf(p.mg))]) })),
       ...metalAccts().map(a => ({ id: a.id, acct: a.id, el: () => tileBtn('mt other', { 'data-acct': a.id, onclick: () => go('accts', 'acct', { id: a.id }) }, [h('i', { class: 'mic' }, '◇'), h('span', { class: 'wn' }, a.name), h('b', {}, L.fmt(V[a.id] ? V[a.id].value : E.bal(S, a.id))), h('small', {}, a.om)]) }))]; }
   if (c.id === 'com') return comItems();
-  if (c.kind === 'stock') return stockHeld().map(x => ({ id: x.id, el: () => tileBtn('', { 'data-stock': x.id, onclick: () => go('assets', 'stock', { mode: 'view', id: x.id }) }, [h('span', { class: 'wn' }, x.name), h('b', {}, L.fmt(x.mkt)), h('small', {}, 'غير محقق ' + sgn(x.unreal))]) }));
+  if (c.kind === 'stock') return stockHeld().map(x => ({ id: x.id, el: () => tileBtn('', { 'data-stock': x.id, onclick: () => go('accts', 'stocks') }, [h('span', { class: 'wn' }, x.name), h('b', {}, L.fmt(x.mkt)), h('small', {}, 'غير محقق ' + sgn(x.unreal))]) }));
   if (c.id === 'debt') return [];
   return cardAccts(c).map(a => ({ id: a.id, acct: a.id, el: () => tileBtn('', { 'data-acct': a.id, onclick: () => go('accts', 'acct', { id: a.id }) }, [h('span', { class: 'wn' }, a.name), h('b', {}, L.fmt(V[a.id] ? V[a.id].value : E.bal(S, a.id))), h('small', {}, V[a.id] ? 'تقييم ' + dmy(V[a.id].last.d) : 'بالتكلفة')]) })); }
 const buyDate = pid => { const t = S.tx.find(x => x.meta && x.meta.piece === pid && x.type !== 'sell_metal' && !x.voided); return t ? t.date : '9999'; };
@@ -58,15 +58,15 @@ const buyDate = pid => { const t = S.tx.find(x => x.meta && x.meta.piece === pid
 function cardAdd(c) { if (c.id === 'liq') return tileBtn('add', { onclick: () => go('accts', 'newacct') }, [h('b', {}, '+'), h('small', {}, 'حساب')]);
   if (c.id === 'met') return tileBtn('add', { 'data-add': 'piece', onclick: () => go('accts', 'addpiece') }, [h('b', {}, '+'), h('small', {}, 'أضف قطعة')]);
   if (c.id === 'com') return tileBtn('add', { onclick: () => go('accts', 'comnew') }, [h('b', {}, '+'), h('small', {}, 'جمعية، قسط، هدف')]);
-  if (c.kind === 'stock') return tileBtn('add', { onclick: () => go('assets', 'stock', { mode: 'new' }) }, [h('b', {}, '+'), h('small', {}, 'سهم')]);
+  if (c.kind === 'stock') return tileBtn('add', { onclick: () => stockGo('new') }, [h('b', {}, '+'), h('small', {}, 'سهم')]);
   return tileBtn('add', { onclick: () => go('accts', 'assetnew', { card: c.id }) }, [h('b', {}, '+'), h('small', {}, 'أصل')]); }
 // بطاقات الالتزامات الصغيرة: جمعية لكل جمعية، والأقساط، والادخار
 function comItems() { const out = [];
-  if (fOn('jams')) S.x.jams.filter(j => !j.arch).forEach(j => out.push({ id: 'jam:' + j.id, el: () => jamMini(j) }));
+  if (fOn('jams')) S.x.jams.filter(j => FPL.isV2(j) && !j.arch).forEach(j => out.push({ id: 'jam:' + j.id, el: () => jamMini(j) }));
   if (fOn('recurring')) { const Q = S.x.insts.filter(q => !q.arch && q.active !== false); if (Q.length) out.push({ id: 'insts', el: () => instsMini(Q) }); }
   if (fOn('goals')) out.push({ id: 'save', el: () => saveMini() });
   return out; }
-function jamMini(j) { if (!FPL.isV2(j)) { const st = L.jamState(S, j); return tileBtn('cm', { 'data-jam': j.id, onclick: () => go('more', 'jams', { id: j.id }) }, [h('b', {}, j.name), h('small', {}, 'مدفوع ' + st.paid + ' من ' + st.N + (st.received ? ' · استلمت' : ''))]); }
+function jamMini(j) {
   const I = FPL.jamInfo(S, j), cur = I.cur, line = !cur ? (I.ended ? 'انتهت' : 'تبدأ ' + dmy(j.start + '-01')) : cur.mine ? (cur.done ? 'استلمت هذا الشهر ✓' : 'شهرك: استلم ' + L.fmt(I.recv)) : cur.done ? 'دفعت هذا الشهر ✓' : 'لم تدفع · ' + L.fmt(I.pay);
   return tileBtn('cm' + (cur && !cur.mine && !cur.done ? ' due' : ''), { 'data-jam': j.id, onclick: () => go('accts', 'jam', { id: j.id }) }, [h('b', {}, j.name), h('small', {}, line), I.nextRecv && !(cur && cur.mine) ? h('small', { class: 'cm2' }, 'استلامك ' + dmy(I.nextRecv.m + '-01')) : null]); }
 function instsMini(Q) { const I = Q.map(q => FPL.instInfo(S, q)), due = I.filter(x => x.owe.length), m = I.reduce((t, x) => t + (x.done ? 0 : x.kind === 'y' ? 0 : x.amount), 0);

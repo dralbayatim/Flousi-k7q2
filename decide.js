@@ -15,7 +15,6 @@ const FD = (() => {
   // ---- الالتزامات القادمة حتى آخر الشهر (البند 31 كما عُدّل): المتكررة غير المسجّلة، أقساط الجمعيات، الديون التي عليك، وأقساط الأهداف بخيار ----
   function commitments(S, today = L.today(), withGoals = !!(S.x.set && S.x.set.decGoals)) { const m = L.mkey(today), end = dEnd(today), out = [];
     if (typeof FPL !== 'undefined') FPL.dueNow(S, today).forEach(x => out.push({ k: x.k === 'jam' ? 'jam' : 'recur', t: (x.k === 'jam' ? 'قسط جمعية «' : 'قسط «') + x.name + '»', d: x.m + '-01' < today ? today : x.m + '-01', amt: x.amount })); // f1-v5: المستحق غير المدفوع (جمعيات وأقساط)
-    (S.x.jams || []).filter(j => j.v !== 2).map(j => L.jamState(S, j)).filter(j => !j.done && j.paid < j.N && j.next <= end).forEach(j => out.push({ k: 'jam', t: 'قسط جمعية «' + j.name + '»', d: j.next, amt: j.s }));
     L.debts(S, today).filter(d => d.dir === 'borrowed' && !d.settled && d.due && d.due <= end).forEach(d => out.push({ k: 'debt', t: 'دين لـ ' + d.person, d: d.due, amt: d.remaining }));
     if (withGoals) L.goalView(S, today).filter(g => !g.done && g.behind > 0).forEach(g => out.push({ k: 'goal', t: 'قسط هدف «' + g.name + '»', d: end, amt: g.cur === 'USD' ? E.usdToIqd(g.behind, S.rate) : g.behind }));
     return out.sort((a, b) => a.d < b.d ? -1 : 1); }

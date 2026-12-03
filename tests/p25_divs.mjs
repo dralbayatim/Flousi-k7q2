@@ -13,9 +13,11 @@ try {
   const b = await ev(() => [...document.querySelectorAll('#app button')].find(x => x.textContent.includes('توزيعات الأسهم'))); ok(!!b, 'زر توزيعات الأسهم');
   await ev(() => [...document.querySelectorAll('#app button')].find(x => x.textContent.includes('توزيعات الأسهم')).click()); await W(300);
   ok((await txt()).includes('لا توزيعات بعد'), 'قائمة فارغة أولاً');
-  const setF = (lbl, v) => ev(([l, v]) => { const w = [...document.querySelectorAll('#app label.f')].find(x => x.textContent.includes(l)); const c = w.querySelector('input,select'); c.value = v; c.dataset.touched = '1'; c.dispatchEvent(new Event(c.tagName === 'SELECT' ? 'change' : 'input')); }, [lbl, v]);
-  await setF('السهم', sid); await setF('المبلغ المستلم', '45000'); await setF('الحساب', A.c);
-  await ev(() => [...document.querySelectorAll('#app button')].find(x => x.textContent === 'سجّل التوزيع').click()); await W(500);
+  // f1-v5: «+ توزيع جديد» ثم ثلاث خطوات: السهم والحساب ← المبلغ ← التاريخ
+  const clickT = async t => { await ev(t => [...document.querySelectorAll('#app button')].find(x => x.textContent.trim() === t).click(), t); await W(200); };
+  await clickT('+ توزيع جديد'); eq(await ev(() => document.querySelectorAll('.wzdots i').length), 3, 'التوزيع بثلاث خطوات');
+  await ev(id => document.querySelector('.wzbody button[data-k="' + id + '"]').click(), sid); await W(120); await ev(c => document.querySelector('.wzbody [data-acct="' + c + '"]').click(), A.c); await W(120);
+  await clickT('التالي'); await page.locator('.wzbody input.amtin').fill('45000'); await W(100); await clickT('التالي'); await clickT('حفظ'); await W(400);
   const D = await ev(() => FSK.divs(S)); eq(D.length, 1, 'سُجّل توزيع واحد'); eq(D[0].iqd, 45000, 'المبلغ'); eq(D[0].stock, sid, 'موسوم بالسهم');
   const t = await ev(id => S.tx.find(x => x.id === id), D[0].tx); eq(t.type, 'income', 'دخل عادي'); ok(t.meta && t.meta.div === sid && !t.meta.stock, 'وسم div لا stock', t.meta);
   const after = await ev(id => ({ v: FSK.view(S).find(x => x.id === id), s: E.snap(S), cash: E.bal(S, Object.values(S.acc).find(a => a.name === 'نقد').id), src: S.acc.inc_div }), sid);
@@ -33,8 +35,8 @@ try {
   await bad({ id: sid, date: '2026-11-20', amount: 0, acct: A.c }, 'موجباً'); await bad({ id: sid, date: '2026-01-01', amount: 5, acct: A.c }, 'قبل بدء'); await bad({ id: 'nope', date: '2026-11-20', amount: 5, acct: A.c }, 'غير معروف');
   await bad({ id: sid, date: '2026-11-20', amount: 5, acct: A.home }, 'سيولة');
   // ---- التراجع من القائمة ----
-  await ev(() => go('assets', 'stock', { mode: 'divs' })); await W(300); page.once('dialog', d => d.accept());
-  await ev(id => document.querySelector('[data-div="' + id + '"] button').click(), D[0].tx); await W(500);
+  await ev(() => go('assets', 'stock', { mode: 'divs' })); await W(300);
+  await ev(id => document.querySelector('[data-div="' + id + '"] button').click(), D[0].tx); await W(200); await ev(() => [...document.querySelectorAll('#askp button')].find(x => x.textContent.includes('نعم')).click()); await W(400);
   eq(await ev(id => FSK.divs(S, id).length, sid), 0, 'بعد التراجع لا توزيع'); eq(await ev(id => FSK.view(S).find(x => x.id === id).divs, sid), 0, 'المجموع صفر');
   eq(await ev(() => E.snap(S).inc), before.s.inc + r.iqd, 'الدخل يعود');
   // ---- النسخة والاستعادة: التوزيع والوسم يبقيان ----
