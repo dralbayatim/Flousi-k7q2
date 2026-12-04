@@ -121,3 +121,5 @@
 {"n":625,"id":"dxy","v":105.2,"t":"2026-12-04","at":"2026-12-04T15:05:49.668Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
 {"n":626,"id":"xau_usd","v":3756.87,"t":"2026-12-04T16:21:45.000Z","at":"2026-12-04T16:21:57.615Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":627,"id":"xag_usd","v":45.86,"t":"2026-12-04T16:21:44.000Z","at":"2026-12-04T16:21:57.615Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":628,"id":"xau_usd","v":3769.45,"t":"2026-12-04T17:29:45.000Z","at":"2026-12-04T17:29:51.980Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":629,"id":"xag_usd","v":46.32,"t":"2026-12-04T17:29:44.000Z","at":"2026-12-04T17:29:51.980Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
