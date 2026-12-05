@@ -190,3 +190,5 @@
 {"n":694,"id":"cot_silver","v":{"net_noncommercial":14527,"change_week":-1312,"open_interest":107794},"t":"2026-12-01","at":"2026-12-05T18:51:31.265Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
 {"n":695,"id":"xau_usd","v":3795.15,"t":"2026-12-05T19:54:17.000Z","at":"2026-12-05T19:54:33.851Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":696,"id":"xag_usd","v":46.35,"t":"2026-12-05T19:54:16.000Z","at":"2026-12-05T19:54:33.851Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":697,"id":"xau_usd","v":3795.15,"t":"2026-12-05T20:49:17.000Z","at":"2026-12-05T20:49:37.573Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":698,"id":"xag_usd","v":46.35,"t":"2026-12-05T20:49:16.000Z","at":"2026-12-05T20:49:37.573Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
