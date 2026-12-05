@@ -176,3 +176,5 @@
 {"n":680,"id":"xag_usd","v":46.35,"t":"2026-12-05T14:30:46.000Z","at":"2026-12-05T14:30:57.453Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":681,"id":"usd_iqd_parallel","v":167100,"t":"2026-12-05T14:08:58.000Z","at":"2026-12-05T14:30:57.453Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-exchange-rates-climb-in-Baghdad-Erbil-3-5","kind":"obs"}
 {"n":682,"id":"usd_iqd_shops_baghdad","v":{"sell":167750,"buy":166750},"t":"2026-12-05T14:08:58.000Z","at":"2026-12-05T14:30:57.453Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-exchange-rates-climb-in-Baghdad-Erbil-3-5","kind":"obs"}
+{"n":683,"id":"xau_usd","v":3795.15,"t":"2026-12-05T15:17:47.000Z","at":"2026-12-05T15:17:52.582Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":684,"id":"xag_usd","v":46.35,"t":"2026-12-05T15:17:46.000Z","at":"2026-12-05T15:17:52.582Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
