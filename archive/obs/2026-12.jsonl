@@ -184,3 +184,7 @@
 {"n":688,"id":"xag_usd","v":46.35,"t":"2026-12-05T17:07:16.000Z","at":"2026-12-05T17:07:42.134Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":689,"id":"xau_usd","v":3795.15,"t":"2026-12-05T17:59:47.000Z","at":"2026-12-05T18:00:03.769Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":690,"id":"xag_usd","v":46.35,"t":"2026-12-05T17:59:46.000Z","at":"2026-12-05T18:00:03.769Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":691,"id":"xau_usd","v":3795.15,"t":"2026-12-05T18:51:17.000Z","at":"2026-12-05T18:51:31.265Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":692,"id":"xag_usd","v":46.35,"t":"2026-12-05T18:51:16.000Z","at":"2026-12-05T18:51:31.265Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":693,"id":"cot_gold","v":{"net_noncommercial":151238,"change_week":-6111,"open_interest":349733},"t":"2026-12-01","at":"2026-12-05T18:51:31.265Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
+{"n":694,"id":"cot_silver","v":{"net_noncommercial":14527,"change_week":-1312,"open_interest":107794},"t":"2026-12-01","at":"2026-12-05T18:51:31.265Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
