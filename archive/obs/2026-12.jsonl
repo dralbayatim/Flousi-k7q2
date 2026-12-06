@@ -234,3 +234,5 @@
 {"n":738,"id":"usd_iqd_shops_baghdad","v":{"sell":168250,"buy":167250},"t":"2026-12-06T13:59:12.000Z","at":"2026-12-06T14:49:52.221Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-edges-higher-in-Baghdad-Erbil-7","kind":"obs"}
 {"n":739,"id":"fed_target_upper","v":4,"t":"2026-12-06","at":"2026-12-06T14:49:52.221Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":740,"id":"fed_target_lower","v":3.75,"t":"2026-12-06","at":"2026-12-06T14:49:52.221Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":741,"id":"xau_usd","v":3795.15,"t":"2026-12-06T15:45:18.000Z","at":"2026-12-06T15:45:44.487Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":742,"id":"xag_usd","v":46.35,"t":"2026-12-06T15:45:18.000Z","at":"2026-12-06T15:45:44.487Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
