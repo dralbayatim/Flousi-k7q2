@@ -278,3 +278,6 @@
 {"n":782,"id":"xag_usd","v":45.11,"t":"2026-12-07T13:55:49.000Z","at":"2026-12-07T13:55:57.682Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":783,"id":"usd_iqd_parallel","v":167200,"t":"2026-12-07T13:28:04.000Z","at":"2026-12-07T13:55:57.682Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-slips-in-Baghdad-Erbil-markets-9","kind":"obs"}
 {"n":784,"id":"usd_iqd_shops_baghdad","v":{"sell":167750,"buy":166750},"t":"2026-12-07T13:28:04.000Z","at":"2026-12-07T13:55:57.682Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-slips-in-Baghdad-Erbil-markets-9","kind":"obs"}
+{"n":785,"id":"xau_usd","v":3783.48,"t":"2026-12-07T15:03:20.000Z","at":"2026-12-07T15:03:29.814Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":786,"id":"xag_usd","v":45.38,"t":"2026-12-07T15:03:19.000Z","at":"2026-12-07T15:03:29.814Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":787,"id":"dxy","v":104.68,"t":"2026-12-07","at":"2026-12-07T15:03:29.814Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
