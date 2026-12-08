@@ -325,3 +325,7 @@
 {"n":829,"id":"xag_usd","v":45.62,"t":"2026-12-08T12:01:24.000Z","at":"2026-12-08T12:01:51.113Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":830,"id":"xau_usd","v":3769.5,"t":"2026-12-08T13:20:25.000Z","at":"2026-12-08T13:20:47.504Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":831,"id":"xag_usd","v":45.3,"t":"2026-12-08T13:20:24.000Z","at":"2026-12-08T13:20:47.504Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":832,"id":"xau_usd","v":3791,"t":"2026-12-08T14:41:55.000Z","at":"2026-12-08T14:42:24.529Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":833,"id":"xag_usd","v":45.34,"t":"2026-12-08T14:42:24.000Z","at":"2026-12-08T14:42:24.529Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":834,"id":"usd_iqd_parallel","v":167450,"t":"2026-12-08T14:08:19.000Z","at":"2026-12-08T14:42:24.529Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-edges-higher-in-Baghdad-Erbil-markets-1","kind":"obs"}
+{"n":835,"id":"usd_iqd_shops_baghdad","v":{"sell":168000,"buy":167000},"t":"2026-12-08T14:08:19.000Z","at":"2026-12-08T14:42:24.529Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-edges-higher-in-Baghdad-Erbil-markets-1","kind":"obs"}
