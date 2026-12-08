@@ -301,3 +301,5 @@
 {"n":805,"id":"usd_broad","v":124.5892,"t":"2026-12-04","at":"2026-12-07T23:01:38.747Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":806,"id":"xau_usd","v":3778.51,"t":"2026-12-07T23:58:24.000Z","at":"2026-12-07T23:58:38.511Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":807,"id":"xag_usd","v":45.42,"t":"2026-12-07T23:58:23.000Z","at":"2026-12-07T23:58:38.511Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":808,"id":"xau_usd","v":3767.92,"t":"2026-12-08T01:09:54.000Z","at":"2026-12-08T01:10:18.803Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":809,"id":"xag_usd","v":45.31,"t":"2026-12-08T01:09:53.000Z","at":"2026-12-08T01:10:18.803Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
