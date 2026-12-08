@@ -347,3 +347,5 @@
 {"n":851,"id":"real10y","v":2.89,"t":"2026-12-07","at":"2026-12-08T20:05:08.997Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
 {"n":852,"id":"xau_usd","v":3758.99,"t":"2026-12-08T21:09:25.000Z","at":"2026-12-08T21:09:40.817Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":853,"id":"xag_usd","v":45.07,"t":"2026-12-08T21:09:25.000Z","at":"2026-12-08T21:09:40.817Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":854,"id":"xau_usd","v":3759.04,"t":"2026-12-08T22:13:56.000Z","at":"2026-12-08T22:14:16.345Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":855,"id":"xag_usd","v":45.11,"t":"2026-12-08T22:13:55.000Z","at":"2026-12-08T22:14:16.345Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
