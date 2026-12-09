@@ -362,3 +362,7 @@
 {"n":866,"id":"xag_usd","v":45.49,"t":"2026-12-09T04:51:55.000Z","at":"2026-12-09T04:52:08.033Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":867,"id":"xau_usd","v":3751.53,"t":"2026-12-09T06:42:05.000Z","at":"2026-12-09T06:42:08.918Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":868,"id":"xag_usd","v":44.98,"t":"2026-12-09T06:42:04.000Z","at":"2026-12-09T06:42:08.918Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":869,"id":"xau_usd","v":3774.43,"t":"2026-12-09T08:51:05.000Z","at":"2026-12-09T08:51:13.764Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":870,"id":"xag_usd","v":45.21,"t":"2026-12-09T08:51:04.000Z","at":"2026-12-09T08:51:13.764Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":871,"id":"usd_iqd_parallel","v":167650,"t":"2026-12-09T08:01:57.000Z","at":"2026-12-09T08:51:13.764Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/ar/Economy/US-dollar-gains-ground-in-Baghdad-and-Erbil","kind":"obs"}
+{"n":872,"id":"usd_iqd_shops_baghdad","v":{"sell":168000,"buy":167000},"t":"2026-12-09T08:01:57.000Z","at":"2026-12-09T08:51:13.764Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/ar/Economy/US-dollar-gains-ground-in-Baghdad-and-Erbil","kind":"obs"}
