@@ -383,3 +383,8 @@
 {"n":887,"id":"xag_usd","v":45.82,"t":"2026-12-09T18:44:35.000Z","at":"2026-12-09T18:44:58.547Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":888,"id":"xau_usd","v":3775.79,"t":"2026-12-09T19:55:36.000Z","at":"2026-12-09T19:55:57.080Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":889,"id":"xag_usd","v":45.67,"t":"2026-12-09T19:55:36.000Z","at":"2026-12-09T19:55:57.080Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":890,"id":"xau_usd","v":3839.12,"t":"2026-12-09T21:09:36.000Z","at":"2026-12-09T21:09:44.282Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":891,"id":"xag_usd","v":47.03,"t":"2026-12-09T21:09:36.000Z","at":"2026-12-09T21:09:44.282Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":892,"id":"ust10y","v":4.92,"t":"2026-12-09","at":"2026-12-09T21:09:44.282Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":893,"id":"ust2y","v":4.78,"t":"2026-12-09","at":"2026-12-09T21:09:44.282Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":894,"id":"real10y","v":2.81,"t":"2026-12-09","at":"2026-12-09T21:09:44.282Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
