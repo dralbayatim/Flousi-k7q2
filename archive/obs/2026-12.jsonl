@@ -401,3 +401,5 @@
 {"n":905,"id":"xag_usd","v":45.74,"t":"2026-12-10T04:48:06.000Z","at":"2026-12-10T04:48:11.087Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":906,"id":"xau_usd","v":3770.93,"t":"2026-12-10T06:34:37.000Z","at":"2026-12-10T06:34:50.399Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":907,"id":"xag_usd","v":45.41,"t":"2026-12-10T06:34:37.000Z","at":"2026-12-10T06:34:50.399Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":908,"id":"usd_iqd_parallel","v":168000,"t":"2026-12-10T08:10:10.000Z","at":"2026-12-10T08:58:45.872Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-climbs-in-Baghdad-and-Erbil-7","kind":"obs"}
+{"n":909,"id":"usd_iqd_shops_baghdad","v":{"sell":168500,"buy":167500},"t":"2026-12-10T08:10:10.000Z","at":"2026-12-10T08:58:45.872Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-climbs-in-Baghdad-and-Erbil-7","kind":"obs"}
