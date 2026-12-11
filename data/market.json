@@ -1,6 +1,6 @@
 {
  "schema": "nabd-market/1",
- "generated_at": "2026-12-11T04:41:21.928Z",
+ "generated_at": "2026-12-11T06:23:01.975Z",
  "run": {
   "forced": false,
   "log": [
@@ -28,24 +28,24 @@
   "metals": {
    "label": "الذهب والفضة العالمي",
    "every_min": 30,
-   "last_attempt_at": "2026-12-11T04:41:21.928Z",
-   "last_ok_at": "2026-12-11T04:41:21.928Z",
+   "last_attempt_at": "2026-12-11T06:23:01.975Z",
+   "last_ok_at": "2026-12-11T06:23:01.975Z",
    "last_error": null,
    "ran": true
   },
   "dxy": {
    "label": "مؤشر الدولار الأمريكي DXY",
    "every_min": 60,
-   "last_attempt_at": "2026-12-11T04:41:21.928Z",
-   "last_ok_at": "2026-12-11T04:41:21.928Z",
+   "last_attempt_at": "2026-12-11T06:23:01.975Z",
+   "last_ok_at": "2026-12-11T06:23:01.975Z",
    "last_error": null,
    "ran": true
   },
   "shafaq_usd": {
    "label": "الدولار في السوق العراقي (الموازي)",
    "every_min": 30,
-   "last_attempt_at": "2026-12-11T04:41:21.928Z",
-   "last_ok_at": "2026-12-11T04:41:21.928Z",
+   "last_attempt_at": "2026-12-11T06:23:01.975Z",
+   "last_ok_at": "2026-12-11T06:23:01.975Z",
    "last_error": null,
    "ran": true
   },
@@ -109,18 +109,18 @@
     "url": "https://gold-api.com",
     "reliability": "عالية (تطابق مع مصدرين للمقارنة)"
    },
-   "value": 3650.41,
-   "data_time": "2026-12-11T04:40:54.000Z",
-   "fetched_at": "2026-12-11T04:41:21.928Z",
-   "fetched_ok_at": "2026-12-11T04:41:21.928Z",
+   "value": 3652.29,
+   "data_time": "2026-12-11T06:22:54.000Z",
+   "fetched_at": "2026-12-11T06:23:01.975Z",
+   "fetched_ok_at": "2026-12-11T06:23:01.975Z",
    "update": "ok",
    "error": null,
    "note": null,
    "link": null,
    "check": {
     "source": "Swissquote (مقارنة داخلية)",
-    "mid": 3654.2,
-    "diff_pct": -0.1
+    "mid": 3652.34,
+    "diff_pct": 0
    },
    "every_min": 30,
    "max_age_min": 180,
@@ -138,10 +138,10 @@
     "url": "https://gold-api.com",
     "reliability": "عالية (تطابق مع مصدرين للمقارنة)"
    },
-   "value": 42.76,
-   "data_time": "2026-12-11T04:40:53.000Z",
-   "fetched_at": "2026-12-11T04:41:21.928Z",
-   "fetched_ok_at": "2026-12-11T04:41:21.928Z",
+   "value": 42.65,
+   "data_time": "2026-12-11T06:22:53.000Z",
+   "fetched_at": "2026-12-11T06:23:01.975Z",
+   "fetched_ok_at": "2026-12-11T06:23:01.975Z",
    "update": "ok",
    "error": null,
    "note": null,
@@ -165,8 +165,8 @@
    },
    "value": 168000,
    "data_time": "2026-12-10T14:29:42.000Z",
-   "fetched_at": "2026-12-11T04:41:21.928Z",
-   "fetched_ok_at": "2026-12-11T04:41:21.928Z",
+   "fetched_at": "2026-12-11T06:23:01.975Z",
+   "fetched_ok_at": "2026-12-11T06:23:01.975Z",
    "update": "ok",
    "error": null,
    "note": null,
@@ -176,7 +176,7 @@
    "max_age_min": 2160,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 852
+   "age_min": 953
   },
   {
    "id": "usd_iqd_shops_baghdad",
@@ -193,8 +193,8 @@
     "buy": 167500
    },
    "data_time": "2026-12-10T14:29:42.000Z",
-   "fetched_at": "2026-12-11T04:41:21.928Z",
-   "fetched_ok_at": "2026-12-11T04:41:21.928Z",
+   "fetched_at": "2026-12-11T06:23:01.975Z",
+   "fetched_ok_at": "2026-12-11T06:23:01.975Z",
    "update": "ok",
    "error": null,
    "note": null,
@@ -204,7 +204,7 @@
    "max_age_min": 2160,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 852
+   "age_min": 953
   },
   {
    "id": "usd_iqd_official",
@@ -229,7 +229,7 @@
    "max_age_min": 11520,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 232
+   "age_min": 334
   },
   {
    "id": "ust10y",
@@ -254,7 +254,7 @@
    "max_age_min": 7200,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 1721
+   "age_min": 1823
   },
   {
    "id": "ust2y",
@@ -279,7 +279,7 @@
    "max_age_min": 7200,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 1721
+   "age_min": 1823
   },
   {
    "id": "real10y",
@@ -304,7 +304,7 @@
    "max_age_min": 7200,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 1721
+   "age_min": 1823
   },
   {
    "id": "fed_target_upper",
@@ -330,7 +330,7 @@
    "max_age_min": 8640,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 3161
+   "age_min": 3263
   },
   {
    "id": "fed_target_lower",
@@ -356,7 +356,7 @@
    "max_age_min": 8640,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 3161
+   "age_min": 3263
   },
   {
    "id": "dxy",
@@ -370,8 +370,8 @@
    },
    "value": 104.89,
    "data_time": "2026-12-10",
-   "fetched_at": "2026-12-11T04:41:21.928Z",
-   "fetched_ok_at": "2026-12-11T04:41:21.928Z",
+   "fetched_at": "2026-12-11T06:23:01.975Z",
+   "fetched_ok_at": "2026-12-11T06:23:01.975Z",
    "update": "ok",
    "error": null,
    "note": "يُحدَّث مرة يومياً بعد نشر أسعار البنك المركزي الأوروبي (~16:00 بتوقيت أوروبا)",
@@ -381,7 +381,7 @@
    "max_age_min": 5760,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 1721
+   "age_min": 1823
   },
   {
    "id": "breakeven10y",
@@ -407,7 +407,7 @@
    "max_age_min": 8640,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 1721
+   "age_min": 1823
   },
   {
    "id": "usd_broad",
@@ -433,7 +433,7 @@
    "max_age_min": 17280,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 10361
+   "age_min": 10463
   },
   {
    "id": "cpi_yoy",
@@ -459,7 +459,7 @@
    "max_age_min": 144000,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 57881
+   "age_min": 57983
   },
   {
    "id": "fed_funds",
@@ -485,7 +485,7 @@
    "max_age_min": 144000,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 57881
+   "age_min": 57983
   },
   {
    "id": "unrate",
@@ -511,7 +511,7 @@
    "max_age_min": 144000,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 57881
+   "age_min": 57983
   },
   {
    "id": "gdp",
@@ -537,7 +537,7 @@
    "max_age_min": 288000,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 235001
+   "age_min": 235103
   },
   {
    "id": "cot_gold",
@@ -566,7 +566,7 @@
    "max_age_min": 20160,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 14681
+   "age_min": 14783
   },
   {
    "id": "cot_silver",
@@ -595,7 +595,7 @@
    "max_age_min": 20160,
    "status": "current",
    "status_ar": "حالية",
-   "age_min": 14681
+   "age_min": 14783
   }
  ],
  "derived": [
@@ -642,17 +642,17 @@
    },
    "inputs": {
     "xau_usd": {
-     "value": 3650.41,
-     "data_time": "2026-12-11T04:40:54.000Z",
+     "value": 3652.29,
+     "data_time": "2026-12-11T06:22:54.000Z",
      "status": "current"
     },
     "xag_usd": {
-     "value": 42.76,
-     "data_time": "2026-12-11T04:40:53.000Z",
+     "value": 42.65,
+     "data_time": "2026-12-11T06:22:53.000Z",
      "status": "current"
     }
    },
-   "value": 85.37,
+   "value": 85.63,
    "status": "current",
    "status_ar": "حالية",
    "time_gap_hours": 0
@@ -668,8 +668,8 @@
    },
    "inputs": {
     "xau_usd": {
-     "value": 3650.41,
-     "data_time": "2026-12-11T04:40:54.000Z",
+     "value": 3652.29,
+     "data_time": "2026-12-11T06:22:54.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -680,12 +680,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 3650.41,
-    "iqd": 6132689
+    "usd": 3652.29,
+    "iqd": 6135847
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "gold24_gram",
@@ -698,8 +698,8 @@
    },
    "inputs": {
     "xau_usd": {
-     "value": 3650.41,
-     "data_time": "2026-12-11T04:40:54.000Z",
+     "value": 3652.29,
+     "data_time": "2026-12-11T06:22:54.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -710,12 +710,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 117.36,
-    "iqd": 197171
+    "usd": 117.42,
+    "iqd": 197272
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "gold21_gram",
@@ -728,8 +728,8 @@
    },
    "inputs": {
     "xau_usd": {
-     "value": 3650.41,
-     "data_time": "2026-12-11T04:40:54.000Z",
+     "value": 3652.29,
+     "data_time": "2026-12-11T06:22:54.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -740,12 +740,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 102.69,
-    "iqd": 172524
+    "usd": 102.75,
+    "iqd": 172613
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "gold21_mithqal",
@@ -758,8 +758,8 @@
    },
    "inputs": {
     "xau_usd": {
-     "value": 3650.41,
-     "data_time": "2026-12-11T04:40:54.000Z",
+     "value": 3652.29,
+     "data_time": "2026-12-11T06:22:54.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -770,12 +770,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 513.46,
-    "iqd": 862621
+    "usd": 513.73,
+    "iqd": 863065
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "gold24_mithqal",
@@ -788,8 +788,8 @@
    },
    "inputs": {
     "xau_usd": {
-     "value": 3650.41,
-     "data_time": "2026-12-11T04:40:54.000Z",
+     "value": 3652.29,
+     "data_time": "2026-12-11T06:22:54.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -800,12 +800,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 586.82,
-    "iqd": 985853
+    "usd": 587.12,
+    "iqd": 986360
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "silver_ounce_iqd",
@@ -818,8 +818,8 @@
    },
    "inputs": {
     "xag_usd": {
-     "value": 42.76,
-     "data_time": "2026-12-11T04:40:53.000Z",
+     "value": 42.65,
+     "data_time": "2026-12-11T06:22:53.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -830,12 +830,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 42.76,
-    "iqd": 71837
+    "usd": 42.65,
+    "iqd": 71652
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "silver999_kg",
@@ -848,8 +848,8 @@
    },
    "inputs": {
     "xag_usd": {
-     "value": 42.76,
-     "data_time": "2026-12-11T04:40:53.000Z",
+     "value": 42.65,
+     "data_time": "2026-12-11T06:22:53.000Z",
      "status": "current"
     },
     "usd_iqd_ref": {
@@ -860,12 +860,12 @@
    },
    "note": "تحويل حسابي من السعر العالمي بالسعر المرجعي للدولار (متوسط البيع والشراء). لا يشمل المصنعية",
    "value": {
-    "usd": 1373.39,
-    "iqd": 2307297
+    "usd": 1369.86,
+    "iqd": 2301362
    },
    "status": "current",
    "status_ar": "حالية",
-   "time_gap_hours": 14.2
+   "time_gap_hours": 15.9
   },
   {
    "id": "official_parallel_gap",
