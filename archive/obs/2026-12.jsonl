@@ -526,3 +526,7 @@
 {"n":1030,"id":"xag_usd","v":43.85,"t":"2026-12-13T14:11:28.000Z","at":"2026-12-13T14:11:36.237Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1031,"id":"usd_iqd_parallel","v":167900,"t":"2026-12-13T13:21:52.000Z","at":"2026-12-13T14:11:36.237Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-ticks-up-in-Baghdad-Erbil","kind":"obs"}
 {"n":1032,"id":"usd_iqd_shops_baghdad","v":{"sell":168500,"buy":167500},"t":"2026-12-13T13:21:52.000Z","at":"2026-12-13T14:11:36.237Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-ticks-up-in-Baghdad-Erbil","kind":"obs"}
+{"n":1033,"id":"xau_usd","v":3731.42,"t":"2026-12-13T15:28:58.000Z","at":"2026-12-13T15:29:15.614Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1034,"id":"xag_usd","v":43.85,"t":"2026-12-13T15:28:58.000Z","at":"2026-12-13T15:29:15.614Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1035,"id":"fed_target_upper","v":4.25,"t":"2026-12-13","at":"2026-12-13T15:29:15.614Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1036,"id":"fed_target_lower","v":4,"t":"2026-12-13","at":"2026-12-13T15:29:15.614Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
