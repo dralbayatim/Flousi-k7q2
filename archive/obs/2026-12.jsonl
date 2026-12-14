@@ -578,3 +578,8 @@
 {"n":1082,"id":"xau_usd","v":3666.03,"t":"2026-12-14T22:02:01.000Z","at":"2026-12-14T22:02:06.026Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1083,"id":"xag_usd","v":41.96,"t":"2026-12-14T22:02:00.000Z","at":"2026-12-14T22:02:06.026Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1084,"id":"usd_broad","v":125.1602,"t":"2026-12-11","at":"2026-12-14T22:02:06.026Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1085,"id":"xau_usd","v":3660.67,"t":"2026-12-14T23:25:31.000Z","at":"2026-12-14T23:25:42.064Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1086,"id":"xag_usd","v":41.85,"t":"2026-12-14T23:25:30.000Z","at":"2026-12-14T23:25:42.064Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1087,"id":"ust10y","v":4.86,"t":"2026-12-14","at":"2026-12-14T23:25:42.064Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":1088,"id":"ust2y","v":4.72,"t":"2026-12-14","at":"2026-12-14T23:25:42.064Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":1089,"id":"real10y","v":2.78,"t":"2026-12-14","at":"2026-12-14T23:25:42.064Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
