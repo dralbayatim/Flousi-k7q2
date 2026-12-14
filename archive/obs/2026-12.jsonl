@@ -512,3 +512,41 @@
 {"n":1016,"id":"xag_usd","v":43.85,"t":"2026-12-13T04:18:27.000Z","at":"2026-12-13T04:18:35.322Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1017,"id":"xau_usd","v":3731.42,"t":"2026-12-13T06:29:58.000Z","at":"2026-12-13T06:30:27.915Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1018,"id":"xag_usd","v":43.85,"t":"2026-12-13T06:30:27.000Z","at":"2026-12-13T06:30:27.915Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1019,"id":"xau_usd","v":3731.42,"t":"2026-12-13T08:34:58.000Z","at":"2026-12-13T08:35:04.220Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1020,"id":"xag_usd","v":43.85,"t":"2026-12-13T08:34:57.000Z","at":"2026-12-13T08:35:04.220Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1021,"id":"usd_iqd_parallel","v":167800,"t":"2026-12-13T07:49:04.000Z","at":"2026-12-13T08:35:04.220Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-slips-in-Baghdad-rises-in-Erbil-0","kind":"obs"}
+{"n":1022,"id":"usd_iqd_shops_baghdad","v":{"sell":168250,"buy":167250},"t":"2026-12-13T07:49:04.000Z","at":"2026-12-13T08:35:04.220Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-slips-in-Baghdad-rises-in-Erbil-0","kind":"obs"}
+{"n":1023,"id":"xau_usd","v":3731.42,"t":"2026-12-13T10:09:28.000Z","at":"2026-12-13T10:09:49.330Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1024,"id":"xag_usd","v":43.85,"t":"2026-12-13T10:09:27.000Z","at":"2026-12-13T10:09:49.330Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1025,"id":"xau_usd","v":3731.42,"t":"2026-12-13T11:38:28.000Z","at":"2026-12-13T11:38:57.784Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1026,"id":"xag_usd","v":43.85,"t":"2026-12-13T11:38:57.000Z","at":"2026-12-13T11:38:57.784Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1027,"id":"xau_usd","v":3731.42,"t":"2026-12-13T12:45:58.000Z","at":"2026-12-13T12:46:13.681Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1028,"id":"xag_usd","v":43.85,"t":"2026-12-13T12:45:57.000Z","at":"2026-12-13T12:46:13.681Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1029,"id":"xau_usd","v":3731.42,"t":"2026-12-13T14:11:28.000Z","at":"2026-12-13T14:11:36.237Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1030,"id":"xag_usd","v":43.85,"t":"2026-12-13T14:11:28.000Z","at":"2026-12-13T14:11:36.237Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1031,"id":"usd_iqd_parallel","v":167900,"t":"2026-12-13T13:21:52.000Z","at":"2026-12-13T14:11:36.237Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-ticks-up-in-Baghdad-Erbil","kind":"obs"}
+{"n":1032,"id":"usd_iqd_shops_baghdad","v":{"sell":168500,"buy":167500},"t":"2026-12-13T13:21:52.000Z","at":"2026-12-13T14:11:36.237Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-ticks-up-in-Baghdad-Erbil","kind":"obs"}
+{"n":1033,"id":"xau_usd","v":3731.42,"t":"2026-12-13T15:28:58.000Z","at":"2026-12-13T15:29:15.614Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1034,"id":"xag_usd","v":43.85,"t":"2026-12-13T15:28:58.000Z","at":"2026-12-13T15:29:15.614Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1035,"id":"fed_target_upper","v":4.25,"t":"2026-12-13","at":"2026-12-13T15:29:15.614Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1036,"id":"fed_target_lower","v":4,"t":"2026-12-13","at":"2026-12-13T15:29:15.614Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1037,"id":"xau_usd","v":3731.42,"t":"2026-12-13T16:35:59.000Z","at":"2026-12-13T16:36:18.526Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1038,"id":"xag_usd","v":43.85,"t":"2026-12-13T16:35:58.000Z","at":"2026-12-13T16:36:18.526Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1039,"id":"xau_usd","v":3731.42,"t":"2026-12-13T17:44:29.000Z","at":"2026-12-13T17:44:33.880Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1040,"id":"xag_usd","v":43.85,"t":"2026-12-13T17:44:28.000Z","at":"2026-12-13T17:44:33.880Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1041,"id":"xau_usd","v":3731.42,"t":"2026-12-13T18:41:29.000Z","at":"2026-12-13T18:41:57.169Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1042,"id":"xag_usd","v":43.85,"t":"2026-12-13T18:41:28.000Z","at":"2026-12-13T18:41:57.169Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1043,"id":"xau_usd","v":3731.42,"t":"2026-12-13T20:00:29.000Z","at":"2026-12-13T20:00:38.471Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1044,"id":"xag_usd","v":43.85,"t":"2026-12-13T20:00:28.000Z","at":"2026-12-13T20:00:38.471Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1045,"id":"xau_usd","v":3731.42,"t":"2026-12-13T20:56:29.000Z","at":"2026-12-13T20:56:55.666Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1046,"id":"xag_usd","v":43.85,"t":"2026-12-13T20:56:28.000Z","at":"2026-12-13T20:56:55.666Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1047,"id":"xau_usd","v":3731.42,"t":"2026-12-13T22:02:29.000Z","at":"2026-12-13T22:02:34.501Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1048,"id":"xag_usd","v":43.85,"t":"2026-12-13T22:02:28.000Z","at":"2026-12-13T22:02:34.501Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1049,"id":"xau_usd","v":3729.8,"t":"2026-12-13T23:07:59.000Z","at":"2026-12-13T23:08:15.194Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1050,"id":"xag_usd","v":43.88,"t":"2026-12-13T23:07:58.000Z","at":"2026-12-13T23:08:15.194Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1051,"id":"xau_usd","v":3744.4,"t":"2026-12-14T00:16:29.000Z","at":"2026-12-14T00:16:57.844Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1052,"id":"xag_usd","v":44.03,"t":"2026-12-14T00:16:29.000Z","at":"2026-12-14T00:16:57.844Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1053,"id":"xau_usd","v":3705.31,"t":"2026-12-14T02:10:29.000Z","at":"2026-12-14T02:10:45.573Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1054,"id":"xag_usd","v":43.33,"t":"2026-12-14T02:10:29.000Z","at":"2026-12-14T02:10:45.573Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1055,"id":"xau_usd","v":3705.11,"t":"2026-12-14T03:57:59.000Z","at":"2026-12-14T03:58:01.144Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1056,"id":"xag_usd","v":43.35,"t":"2026-12-14T03:57:59.000Z","at":"2026-12-14T03:58:01.144Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
