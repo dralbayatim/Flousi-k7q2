@@ -602,3 +602,8 @@
 {"n":1106,"id":"xag_usd","v":42.67,"t":"2026-12-15T11:38:32.000Z","at":"2026-12-15T11:38:54.643Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1107,"id":"xau_usd","v":3708.1,"t":"2026-12-15T13:08:32.000Z","at":"2026-12-15T13:08:33.947Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1108,"id":"xag_usd","v":42.98,"t":"2026-12-15T13:08:32.000Z","at":"2026-12-15T13:08:33.947Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1109,"id":"xau_usd","v":3695.73,"t":"2026-12-15T15:03:33.000Z","at":"2026-12-15T15:03:59.557Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1110,"id":"xag_usd","v":42.99,"t":"2026-12-15T15:03:32.000Z","at":"2026-12-15T15:03:59.557Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1111,"id":"usd_iqd_parallel","v":168300,"t":"2026-12-15T14:04:20.000Z","at":"2026-12-15T15:03:59.557Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-falls-against-Iraqi-dinar-in-Baghdad-Erbil","kind":"obs"}
+{"n":1112,"id":"usd_iqd_shops_baghdad","v":{"sell":168750,"buy":167750},"t":"2026-12-15T14:04:20.000Z","at":"2026-12-15T15:03:59.557Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-falls-against-Iraqi-dinar-in-Baghdad-Erbil","kind":"obs"}
+{"n":1113,"id":"dxy","v":106.04,"t":"2026-12-15","at":"2026-12-15T15:03:59.557Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
