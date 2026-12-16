@@ -688,3 +688,10 @@
 {"n":1192,"id":"xag_usd","v":42.4,"t":"2026-12-16T22:19:35.000Z","at":"2026-12-16T22:19:55.838Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1193,"id":"xau_usd","v":3659.77,"t":"2026-12-16T23:02:36.000Z","at":"2026-12-16T23:02:48.338Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1194,"id":"xag_usd","v":42.4,"t":"2026-12-16T23:02:35.000Z","at":"2026-12-16T23:02:48.338Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1195,"id":"xau_usd","v":3668.84,"t":"2026-12-16T23:36:06.000Z","at":"2026-12-16T23:36:21.122Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1196,"id":"xag_usd","v":42.75,"t":"2026-12-16T23:36:05.000Z","at":"2026-12-16T23:36:21.122Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1197,"id":"ust10y","v":4.9,"t":"2026-12-16","at":"2026-12-16T23:36:21.122Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":1198,"id":"ust2y","v":4.71,"t":"2026-12-16","at":"2026-12-16T23:36:21.122Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":1199,"id":"real10y","v":2.81,"t":"2026-12-16","at":"2026-12-16T23:36:21.122Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
+{"n":1200,"id":"cot_gold","v":{"net_noncommercial":167713,"change_week":7453,"open_interest":364820},"t":"2026-12-14","at":"2026-12-16T23:36:21.122Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
+{"n":1201,"id":"cot_silver","v":{"net_noncommercial":13905,"change_week":1278,"open_interest":114162},"t":"2026-12-14","at":"2026-12-16T23:36:21.122Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
