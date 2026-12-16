@@ -663,3 +663,5 @@
 {"n":1167,"id":"usd_iqd_shops_baghdad","v":{"sell":168500,"buy":167500},"t":"2026-12-16T13:53:06.000Z","at":"2026-12-16T14:22:56.532Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-extends-decline-in-Baghdad-and-Erbil","kind":"obs"}
 {"n":1168,"id":"fed_target_upper","v":4.25,"t":"2026-12-16","at":"2026-12-16T14:22:56.532Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":1169,"id":"fed_target_lower","v":4,"t":"2026-12-16","at":"2026-12-16T14:22:56.532Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1170,"id":"xau_usd","v":3628.97,"t":"2026-12-16T15:16:35.000Z","at":"2026-12-16T15:16:50.190Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1171,"id":"xag_usd","v":41.86,"t":"2026-12-16T15:16:34.000Z","at":"2026-12-16T15:16:50.190Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
