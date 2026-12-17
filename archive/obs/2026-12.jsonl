@@ -722,3 +722,6 @@
 {"n":1226,"id":"usd_iqd_shops_baghdad","v":{"sell":168750,"buy":167750},"t":"2026-12-17T14:25:10.000Z","at":"2026-12-17T14:59:52.897Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-edges-higher-in-Baghdad-Erbil-markets-6","kind":"obs"}
 {"n":1227,"id":"fed_target_upper","v":4.25,"t":"2026-12-17","at":"2026-12-17T14:59:52.897Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":1228,"id":"fed_target_lower","v":4,"t":"2026-12-17","at":"2026-12-17T14:59:52.897Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1229,"id":"xau_usd","v":3712.53,"t":"2026-12-17T19:40:08.000Z","at":"2026-12-17T19:40:17.127Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1230,"id":"xag_usd","v":43.7,"t":"2026-12-17T19:40:07.000Z","at":"2026-12-17T19:40:17.127Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1231,"id":"dxy","v":106.15,"t":"2026-12-17","at":"2026-12-17T19:40:17.127Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
