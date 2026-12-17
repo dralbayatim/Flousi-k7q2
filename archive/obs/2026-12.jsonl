@@ -716,3 +716,9 @@
 {"n":1220,"id":"xag_usd","v":43.38,"t":"2026-12-17T06:54:06.000Z","at":"2026-12-17T06:54:10.764Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1221,"id":"xau_usd","v":3681.79,"t":"2026-12-17T07:57:06.000Z","at":"2026-12-17T07:57:08.868Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1222,"id":"xag_usd","v":43.18,"t":"2026-12-17T07:57:06.000Z","at":"2026-12-17T07:57:08.868Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1223,"id":"xau_usd","v":3672.73,"t":"2026-12-17T14:59:37.000Z","at":"2026-12-17T14:59:52.897Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1224,"id":"xag_usd","v":43.34,"t":"2026-12-17T14:59:36.000Z","at":"2026-12-17T14:59:52.897Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1225,"id":"usd_iqd_parallel","v":168200,"t":"2026-12-17T14:25:10.000Z","at":"2026-12-17T14:59:52.897Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-edges-higher-in-Baghdad-Erbil-markets-6","kind":"obs"}
+{"n":1226,"id":"usd_iqd_shops_baghdad","v":{"sell":168750,"buy":167750},"t":"2026-12-17T14:25:10.000Z","at":"2026-12-17T14:59:52.897Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-edges-higher-in-Baghdad-Erbil-markets-6","kind":"obs"}
+{"n":1227,"id":"fed_target_upper","v":4.25,"t":"2026-12-17","at":"2026-12-17T14:59:52.897Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1228,"id":"fed_target_lower","v":4,"t":"2026-12-17","at":"2026-12-17T14:59:52.897Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
