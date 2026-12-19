@@ -750,3 +750,7 @@
 {"n":1254,"id":"real10y","v":2.84,"t":"2026-12-18","at":"2026-12-19T02:34:09.612Z","src":"U.S. Department of the Treasury","url":"https://home.treasury.gov","kind":"obs"}
 {"n":1255,"id":"cot_gold","v":{"net_noncommercial":168557,"change_week":844,"open_interest":365321},"t":"2026-12-16","at":"2026-12-19T02:34:09.612Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
 {"n":1256,"id":"cot_silver","v":{"net_noncommercial":13527,"change_week":-378,"open_interest":112728},"t":"2026-12-16","at":"2026-12-19T02:34:09.612Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
+{"n":1257,"id":"xau_usd","v":3657.75,"t":"2026-12-19T08:30:40.000Z","at":"2026-12-19T08:30:49.856Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1258,"id":"xag_usd","v":42.91,"t":"2026-12-19T08:30:40.000Z","at":"2026-12-19T08:30:49.856Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1259,"id":"usd_iqd_parallel","v":168200,"t":"2026-12-19T08:02:58.000Z","at":"2026-12-19T08:30:49.856Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-rises-in-Baghdad-Erbil-markets-8","kind":"obs"}
+{"n":1260,"id":"usd_iqd_shops_baghdad","v":{"sell":168750,"buy":167750},"t":"2026-12-19T08:02:58.000Z","at":"2026-12-19T08:30:49.856Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/Dollar-rises-in-Baghdad-Erbil-markets-8","kind":"obs"}
