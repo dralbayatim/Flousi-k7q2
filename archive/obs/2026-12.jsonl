@@ -787,3 +787,10 @@
 {"n":1291,"id":"xag_usd","v":42.66,"t":"2026-12-21T09:35:33.000Z","at":"2026-12-21T09:35:40.579Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1292,"id":"usd_iqd_parallel","v":168600,"t":"2026-12-21T08:00:47.000Z","at":"2026-12-21T09:35:40.579Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-steadies-in-Baghdad-and-slips-in-Erbil","kind":"obs"}
 {"n":1293,"id":"usd_iqd_shops_baghdad","v":{"sell":169000,"buy":168000},"t":"2026-12-21T08:00:47.000Z","at":"2026-12-21T09:35:40.579Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-steadies-in-Baghdad-and-slips-in-Erbil","kind":"obs"}
+{"n":1294,"id":"xau_usd","v":3616.87,"t":"2026-12-21T19:30:05.000Z","at":"2026-12-21T19:30:06.431Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1295,"id":"xag_usd","v":42.04,"t":"2026-12-21T19:30:04.000Z","at":"2026-12-21T19:30:06.431Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1296,"id":"usd_iqd_parallel","v":168250,"t":"2026-12-21T13:42:42.000Z","at":"2026-12-21T19:30:06.431Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-closes-lower-in-Baghdad-and-Erbil","kind":"obs"}
+{"n":1297,"id":"usd_iqd_shops_baghdad","v":{"sell":168750,"buy":167750},"t":"2026-12-21T13:42:42.000Z","at":"2026-12-21T19:30:06.431Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-closes-lower-in-Baghdad-and-Erbil","kind":"obs"}
+{"n":1298,"id":"fed_target_upper","v":4.25,"t":"2026-12-21","at":"2026-12-21T19:30:06.431Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1299,"id":"fed_target_lower","v":4,"t":"2026-12-21","at":"2026-12-21T19:30:06.431Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1300,"id":"dxy","v":106.14,"t":"2026-12-21","at":"2026-12-21T19:30:06.431Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
