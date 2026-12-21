@@ -783,3 +783,7 @@
 {"n":1287,"id":"xag_usd","v":43.35,"t":"2026-12-20T23:20:32.000Z","at":"2026-12-20T23:20:54.399Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1288,"id":"xau_usd","v":3653.87,"t":"2026-12-21T02:32:32.000Z","at":"2026-12-21T02:32:39.040Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1289,"id":"xag_usd","v":43.16,"t":"2026-12-21T02:32:32.000Z","at":"2026-12-21T02:32:39.040Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1290,"id":"xau_usd","v":3648.1,"t":"2026-12-21T09:35:33.000Z","at":"2026-12-21T09:35:40.579Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1291,"id":"xag_usd","v":42.66,"t":"2026-12-21T09:35:33.000Z","at":"2026-12-21T09:35:40.579Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1292,"id":"usd_iqd_parallel","v":168600,"t":"2026-12-21T08:00:47.000Z","at":"2026-12-21T09:35:40.579Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-steadies-in-Baghdad-and-slips-in-Erbil","kind":"obs"}
+{"n":1293,"id":"usd_iqd_shops_baghdad","v":{"sell":169000,"buy":168000},"t":"2026-12-21T08:00:47.000Z","at":"2026-12-21T09:35:40.579Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-steadies-in-Baghdad-and-slips-in-Erbil","kind":"obs"}
