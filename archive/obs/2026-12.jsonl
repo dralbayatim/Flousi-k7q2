@@ -812,3 +812,5 @@
 {"n":1316,"id":"fed_target_upper","v":4.25,"t":"2026-12-22","at":"2026-12-22T15:47:12.240Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":1317,"id":"fed_target_lower","v":4,"t":"2026-12-22","at":"2026-12-22T15:47:12.240Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":1318,"id":"dxy","v":106.21,"t":"2026-12-22","at":"2026-12-22T15:47:12.240Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
+{"n":1319,"id":"xau_usd","v":3599.12,"t":"2026-12-22T21:05:07.000Z","at":"2026-12-22T21:05:33.063Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1320,"id":"xag_usd","v":41.44,"t":"2026-12-22T21:05:06.000Z","at":"2026-12-22T21:05:33.063Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
