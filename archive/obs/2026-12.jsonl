@@ -834,3 +834,6 @@
 {"n":1338,"id":"gdp","v":33067.806,"t":"2026-07-01","at":"2026-12-23T20:45:53.339Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
 {"n":1339,"id":"cot_gold","v":{"net_noncommercial":169813,"change_week":1256,"open_interest":370718},"t":"2026-12-21","at":"2026-12-23T20:45:53.339Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
 {"n":1340,"id":"cot_silver","v":{"net_noncommercial":11837,"change_week":-1690,"open_interest":113162},"t":"2026-12-21","at":"2026-12-23T20:45:53.339Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
+{"n":1341,"id":"xau_usd","v":3613.73,"t":"2026-12-24T00:56:09.000Z","at":"2026-12-24T00:56:33.298Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1342,"id":"xag_usd","v":41.93,"t":"2026-12-24T00:56:08.000Z","at":"2026-12-24T00:56:33.298Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1343,"id":"breakeven10y","v":2.17,"t":"2026-12-23","at":"2026-12-24T00:56:33.298Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
