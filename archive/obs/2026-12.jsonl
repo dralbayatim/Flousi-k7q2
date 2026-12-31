@@ -961,3 +961,5 @@
 {"n":1465,"id":"dxy","v":107.08,"t":"2026-12-31","at":"2026-12-31T18:05:41.344Z","src":"البنك المركزي الأوروبي (أسعار مرجعية عبر Frankfurter)","url":"https://www.ecb.europa.eu","kind":"obs"}
 {"n":1466,"id":"cot_gold","v":{"net_noncommercial":166059,"change_week":-3754,"open_interest":370175},"t":"2026-12-28","at":"2026-12-31T18:05:41.344Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
 {"n":1467,"id":"cot_silver","v":{"net_noncommercial":11237,"change_week":-600,"open_interest":115999},"t":"2026-12-28","at":"2026-12-31T18:05:41.344Z","src":"CFTC Commitments of Traders","url":"https://www.cftc.gov","kind":"obs"}
+{"n":1468,"id":"xau_usd","v":3577.63,"t":"2026-12-31T23:40:58.000Z","at":"2026-12-31T23:41:20.560Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1469,"id":"xag_usd","v":42.26,"t":"2026-12-31T23:40:57.000Z","at":"2026-12-31T23:41:20.560Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
