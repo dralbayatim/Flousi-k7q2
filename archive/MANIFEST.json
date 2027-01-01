@@ -10,9 +10,14 @@
    "lines": 965,
    "bytes": 168208,
    "sha256": "a5bc5269d1768e96d717ba8a3fde944d155369631d79ae658c7ba72f2733e4a2"
+  },
+  "2027-01.jsonl": {
+   "lines": 3,
+   "bytes": 506,
+   "sha256": "fffa8b1dbbf76354834838a0d5b9f22dce4d8e638fbeca0d0a2f3168e1b28104"
   }
  },
  "rtfx": {},
- "count": 1469,
- "head": "6af65c421ff36e0a64d383d259ff42d859227fe1b76846e74422edb6c3de61c8"
+ "count": 1472,
+ "head": "adf6cd42655ba4d3b3923aa0dce8b8e62ebbf518f137965bff3d3c7bf646b3e3"
 }
