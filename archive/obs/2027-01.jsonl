@@ -13,3 +13,9 @@
 {"n":1482,"id":"xag_usd","v":42.26,"t":"2027-01-02T08:34:00.000Z","at":"2027-01-02T08:34:10.850Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
 {"n":1483,"id":"usd_iqd_parallel","v":168450,"t":"2027-01-02T07:49:50.000Z","at":"2027-01-02T08:34:10.850Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-rises-against-Iraqi-dinar-in-Baghdad-Erbil-8","kind":"obs"}
 {"n":1484,"id":"usd_iqd_shops_baghdad","v":{"sell":169750,"buy":168750},"t":"2027-01-02T07:49:50.000Z","at":"2027-01-02T08:34:10.850Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/US-dollar-rises-against-Iraqi-dinar-in-Baghdad-Erbil-8","kind":"obs"}
+{"n":1485,"id":"xau_usd","v":3577.63,"t":"2027-01-02T15:47:01.000Z","at":"2027-01-02T15:47:22.216Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1486,"id":"xag_usd","v":42.26,"t":"2027-01-02T15:47:01.000Z","at":"2027-01-02T15:47:22.216Z","src":"Gold-API","url":"https://gold-api.com","kind":"obs"}
+{"n":1487,"id":"usd_iqd_parallel","v":169200,"t":"2027-01-02T13:40:02.000Z","at":"2027-01-02T15:47:22.216Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-exchange-rates-climb-in-Baghdad-Erbil-6-3","kind":"obs"}
+{"n":1488,"id":"usd_iqd_shops_baghdad","v":{"sell":170000,"buy":169000},"t":"2027-01-02T13:40:02.000Z","at":"2027-01-02T15:47:22.216Z","src":"Shafaq News (مسح السوق)","url":"https://shafaq.com/en/Economy/USD-IQD-exchange-rates-climb-in-Baghdad-Erbil-6-3","kind":"obs"}
+{"n":1489,"id":"fed_target_upper","v":4.25,"t":"2027-01-02","at":"2027-01-02T15:47:22.216Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
+{"n":1490,"id":"fed_target_lower","v":4,"t":"2027-01-02","at":"2027-01-02T15:47:22.216Z","src":"FRED — Federal Reserve Bank of St. Louis","url":"https://fred.stlouisfed.org","kind":"obs"}
